@@ -6,6 +6,7 @@ from sqlmodel import col, func, select
 
 from app import crud
 from app.api.deps import (
+    BusinessUser,
     CurrentUser,
     SessionDep,
     get_current_active_superuser,
@@ -61,13 +62,15 @@ def create_user(*, session: SessionDep, user_in: UserCreate) -> Any:
             detail="The user with this email already exists in the system.",
         )
 
+    if user_in.is_superuser:
+        raise HTTPException(status_code=422, detail="只能开通普通账号")
     user = crud.create_user(session=session, user_create=user_in)
     return user
 
 
 @router.patch("/me", response_model=UserPublic)
 def update_user_me(
-    *, session: SessionDep, user_in: UserUpdateMe, current_user: CurrentUser
+    *, session: SessionDep, user_in: UserUpdateMe, current_user: BusinessUser
 ) -> Any:
     """
     Update own user.
@@ -96,13 +99,15 @@ def update_password_me(
     """
     verified, _ = verify_password(body.current_password, current_user.hashed_password)
     if not verified:
-        raise HTTPException(status_code=400, detail="Incorrect password")
+        raise HTTPException(status_code=400, detail="当前密码不正确")
     if body.current_password == body.new_password:
         raise HTTPException(
-            status_code=400, detail="New password cannot be the same as the current one"
+            status_code=400, detail="新密码不能与当前密码相同"
         )
     hashed_password = get_password_hash(body.new_password)
     current_user.hashed_password = hashed_password
+    current_user.must_change_password = False
+    current_user.credential_version += 1
     session.add(current_user)
     session.commit()
     return Message(message="Password updated successfully")
@@ -118,7 +123,7 @@ def read_user_me(current_user: CurrentUser) -> Any:
 
 @router.get("/{user_id}", response_model=UserPublic)
 def read_user_by_id(
-    user_id: uuid.UUID, session: SessionDep, current_user: CurrentUser
+    user_id: uuid.UUID, session: SessionDep, current_user: BusinessUser
 ) -> Any:
     """
     Get a specific user by id.
@@ -157,6 +162,8 @@ def update_user(
             status_code=404,
             detail="The user with this id does not exist in the system",
         )
+    if db_user.is_superuser:
+        raise HTTPException(status_code=403, detail="不能通过账号管理修改管理员")
     if user_in.email:
         existing_user = crud.get_user_by_email(session=session, email=user_in.email)
         if existing_user and existing_user.id != user_id:

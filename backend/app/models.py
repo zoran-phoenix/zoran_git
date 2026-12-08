@@ -1,7 +1,7 @@
 import uuid
 from datetime import UTC, datetime
 
-from pydantic import EmailStr
+from pydantic import ConfigDict, EmailStr, StrictInt
 from sqlmodel import Field, SQLModel
 
 
@@ -19,14 +19,15 @@ class UserBase(SQLModel):
 
 # Properties to receive via API on creation
 class UserCreate(UserBase):
+    model_config = ConfigDict(extra="forbid")
     password: str = Field(min_length=8, max_length=128)
 
 
 # Properties to receive via API on update, all are optional
 class UserUpdate(SQLModel):
+    model_config = ConfigDict(extra="forbid")
     email: EmailStr | None = Field(default=None, max_length=255)
     is_active: bool | None = None
-    is_superuser: bool | None = None
     full_name: str | None = Field(default=None, max_length=255)
     password: str | None = Field(default=None, min_length=8, max_length=128)
 
@@ -45,12 +46,15 @@ class UpdatePassword(SQLModel):
 class User(UserBase, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     hashed_password: str
+    must_change_password: bool = True
+    credential_version: int = 0
     created_at: datetime | None = Field(default_factory=get_datetime_utc)
 
 
 # Properties to return via API, id is always required
 class UserPublic(UserBase):
     id: uuid.UUID
+    must_change_password: bool
     created_at: datetime | None = None
 
 
@@ -72,4 +76,5 @@ class Token(SQLModel):
 
 # Contents of JWT token
 class TokenPayload(SQLModel):
-    sub: str | None = None
+    sub: uuid.UUID
+    credential_version: StrictInt

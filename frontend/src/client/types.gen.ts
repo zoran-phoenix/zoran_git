@@ -133,6 +133,10 @@ export type UserPublic = {
      */
     id: string;
     /**
+     * Must Change Password
+     */
+    must_change_password: boolean;
+    /**
      * Created At
      */
     created_at?: string | null;
@@ -150,10 +154,6 @@ export type UserUpdate = {
      * Is Active
      */
     is_active?: boolean | null;
-    /**
-     * Is Superuser
-     */
-    is_superuser?: boolean | null;
     /**
      * Full Name
      */

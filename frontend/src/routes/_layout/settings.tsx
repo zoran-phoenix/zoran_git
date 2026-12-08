@@ -6,8 +6,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import useAuth from "@/hooks/useAuth"
 
 const tabsConfig = [
-  { value: "my-profile", title: "My profile", component: UserInformation },
-  { value: "password", title: "Password", component: ChangePassword },
+  { value: "my-profile", title: "个人资料", component: UserInformation },
+  { value: "password", title: "密码", component: ChangePassword },
 ]
 
 export const Route = createFileRoute("/_layout/settings")({
@@ -15,7 +15,7 @@ export const Route = createFileRoute("/_layout/settings")({
   head: () => ({
     meta: [
       {
-        title: "Settings - FastAPI Template",
+        title: "账号设置 - 物流工作台",
       },
     ],
   }),
@@ -30,11 +30,11 @@ function UserSettings() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="identity-surface flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">User Settings</h1>
+        <h1 className="text-2xl font-bold tracking-tight">账号设置</h1>
         <p className="text-muted-foreground">
-          Manage your account settings and preferences
+          管理个人资料和登录密码
         </p>
       </div>
 

@@ -49,10 +49,35 @@ export PLAYWRIGHT_BASE_URL=http://127.0.0.1:18000
 node node_modules/@playwright/test/cli.js test --config frontend/playwright.config.ts frontend/tests/sidebar.spec.ts --project chromium --no-deps --reporter line --workers 1
 ```
 
-预期 `4 passed`。`sidebar.spec.ts` 每次使用空浏览器状态和 `.env` 中 `TEST_FIRST_SUPERUSER` / `TEST_FIRST_SUPERUSER_PASSWORD` 真实登录，并断言登录响应为 200 且与测试前端同源；`--no-deps` 跳过模板 setup，不依赖 `playwright/.auth/user.json` 或临时 Compose 文件。
+仅侧栏回归预期 `4 passed`。`sidebar.spec.ts` 每次使用空浏览器状态和 `.env` 中 `TEST_FIRST_SUPERUSER` / `TEST_FIRST_SUPERUSER_PASSWORD` 真实登录，并断言登录响应为 200 且与测试前端同源；`--no-deps` 跳过模板 setup，不依赖 `playwright/.auth/user.json` 或临时 Compose 文件。
 
 端口冲突时先用 `docker ps` 核对 Compose 项目标签，不停止其他项目；只在本项目 `.env` 中设置未占用的 `TEST_FRONTEND_PORT`（例如 18001），再 `up -d --wait api frontend`，并将上述基地址和健康检查 URL 同步改为该端口。结束后使用同一项目参数执行 `docker compose --env-file .env -p wm-test -f compose.test.yml down`，保留卷，不使用 `down -v`。
 
 规划文档检查用 `python -B -m unittest discover -s tests -p test_logistics_plan.py -v`；OpenSpec 检查用 `openspec validate build-logistics-agent-demo --strict`。
 
 当前模板后端测试可能显示 AnyIO 与 pytest 的 `CallSpec2` 弃用警告；该警告不影响现有 37 项通过结果，升级 pytest 10 前必须处理依赖兼容性。
+
+
+## 账号生命周期（Task2）
+
+首管理员也必须首次改密。显式 `python -m app.initial_data` 仅在账号不存在时创建；重复初始化不恢复环境密码、不清除改密标记。已有库先运行 `alembic upgrade head`，新迁移将已有账号标为需改密并拒绝不含 credential_version 的旧 JWT。
+
+使用环境中显式初始凭据登录后，只能查看自身身份、修改密码和退出；直接访问工作台、设置、账号管理会转到中文改密页。输入当前密码、至少 8 位且不同的新密码，成功后旧 token 失效、前端清理登录态，使用新密码重新登录。密码上限 128 位。
+
+管理员完成改密后，在“账号管理”开通普通账号，输入邮箱、姓名和初始密码。账号默认启用且必须首次改密；不能创建管理员、修改管理员账号或授予业务权限。停用提交成功后，后续请求立即返回 401；重新启用不会恢复旧会话。重置密码后旧会话立即撤销，新初始密码仍需修改。接口不返回密码或密码散列。临时初始密码应通过受控方式交付用户，勿写入日志或截图。
+
+后续业务路由统一使用 `BusinessUser` / `require_business_user`，每请求查询 active、credential_version 并拒绝未改密账号，无 superuser 旁路。Task2 尚无 Shipment 实体，未提供假任务列表；`owned_shipment` 在 Task3 随真实实体实现。
+
+完整浏览器回归（先 pytest、再初始化、再启动同一测试栈，勿并发）：
+
+```powershell
+$env:PLAYWRIGHT_BASE_URL = "http://127.0.0.1:18000"
+$env:PLAYWRIGHT_EXECUTABLE_PATH = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
+node node_modules/@playwright/test/cli.js test --config frontend/playwright.config.ts --project chromium --no-deps --reporter line --workers 1
+```
+
+预期 `6 passed`。identity.spec.ts 使用真实管理员 UI 开通账号、普通用户 UI 首登改密、API 验证停用、UI 重置与再次改密限制；覆盖桌面和 390px 移动端减少动态效果。初始化后的首管理员会通过真实 UI 改密，再通过真实 API 恢复 TEST 环境密码以便侧栏回归使用；不直接更新数据库标记。只对隔离测试库运行。测试不保存 trace/video/screenshot，避免密码进入附件。
+
+测试后端：`docker compose --env-file .env -p wm-test -f compose.test.yml run --rm api uv run --frozen pytest -q`。会清理测试账号，之后须重新初始化。多个测试项目已存在时使用自己的项目名与未占用端口，例如 `wm-test-task2` 与终端 `TEST_FRONTEND_PORT=18001`，不停止其他项目。
+
+重新生成前端 client：在根目录执行 `docker compose --env-file .env -p wm-test -f compose.test.yml run --rm api uv run --frozen python -c "import json; from app.main import app; print(json.dumps(app.openapi()))" > frontend/openapi.json`，然后在 frontend 目录运行 `node ../node_modules/@hey-api/openapi-ts/bin/run.js`；生成文件按项目格式清除空行末尾空格。使用 `docker compose --env-file .env -p wm-test -f compose.test.yml build frontend` 执行冻结依赖、TypeScript 和 Vite 构建。本机 node_modules 若缺 Windows rolldown 原生绑定，使用此容器构建，无须改锁或安装全局工具。

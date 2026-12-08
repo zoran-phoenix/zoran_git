@@ -23,6 +23,10 @@ def update_user(*, session: Session, db_user: User, user_in: UserUpdate) -> Any:
         password = user_data["password"]
         hashed_password = get_password_hash(password)
         extra_data["hashed_password"] = hashed_password
+        extra_data["must_change_password"] = True
+        extra_data["credential_version"] = db_user.credential_version + 1
+    elif user_data.get("is_active") is False and db_user.is_active:
+        extra_data["credential_version"] = db_user.credential_version + 1
     db_user.sqlmodel_update(user_data, update=extra_data)
     session.add(db_user)
     session.commit()

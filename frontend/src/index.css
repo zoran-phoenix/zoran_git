@@ -83,7 +83,7 @@
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.65 0.10687 182.4689);
+  --primary: oklch(0.55 0.2 260);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
@@ -102,7 +102,7 @@
   --chart-5: oklch(0.645 0.246 16.439);
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.65 0.10687 182.4689);
+  --sidebar-primary: oklch(0.55 0.2 260);
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.269 0 0);
   --sidebar-accent-foreground: oklch(0.985 0 0);
@@ -121,4 +121,20 @@
   [role="button"] {
     cursor: pointer;
   }
+}
+
+/* Account lifecycle surfaces use only compositor motion. */
+.identity-surface {
+  animation: identity-enter 200ms ease-out;
+}
+.identity-surface button, .identity-surface [role="button"] {
+  min-width: 44px;
+  min-height: 44px;
+  transition: transform 150ms, opacity 150ms;
+}
+.identity-surface button:active { transform: scale(.97); }
+.identity-surface input { min-height: 44px; font-size: 16px; transition: opacity 150ms; }
+@keyframes identity-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .identity-surface, .identity-surface * { animation: none !important; transition: none !important; }
 }

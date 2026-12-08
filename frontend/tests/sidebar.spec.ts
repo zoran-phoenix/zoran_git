@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
   const loginResponse = page.waitForResponse((response) =>
     new URL(response.url()).pathname === "/api/v1/login/access-token",
   )
-  await page.getByRole("button", { name: "Log In", exact: true }).click()
+  await page.getByRole("button", { name: "登录", exact: true }).click()
   const response = await loginResponse
   expect(new URL(response.url()).origin).toBe(new URL(page.url()).origin)
   expect(response.status()).toBe(200)
