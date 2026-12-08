@@ -55,3 +55,75 @@
 - `python -B -m unittest discover -s tests -p test_logistics_plan.py -v`：exit0，3 passed；`openspec validate build-logistics-agent-demo --strict`：exit0。
 
 范围限制：本轮只验证 Chromium 桌面与手机视口；独立复审由控制器负责。原始 Task1 RED 日志仍无法验证，本轮不补造。未提交任何环境配置或浏览器失败快照。
+
+
+## Fix round2
+
+2026-12-08；BASE `29b12a70f0fac938fd1a3e7f1c3b34e1c6f96328`。只处理 rereview-1 新增 Important：提交完整可复现的浏览器测试栈。未创建子代理，未改计划/spec/业务组件或全局配置。
+
+### 修改与复现
+
+- 修复前执行 `docker compose --env-file .env -p wm-test-fix2-20261208-01 -f compose.test.yml build frontend`：exit1，`no such service: frontend`。
+- `docker ps` 标签确认 8000 的 `wm-test-frontend-1` 属于本仓库 wm-test，config_files 包含 TEMP 的 wm-fix1-browser.yml；未停止/重建它或其他项目。本轮全新项目使用独立 18000。
+- compose.test.yml 提交 frontend，复用正式 frontend/Dockerfile 与 nginx.conf；API 增加真实 HTTP healthcheck，frontend 等待 API healthy。默认绑定 `127.0.0.1:${TEST_FRONTEND_PORT:-18000}:80`，API/DB 不发布宿主机端口。
+- .dockerignore 排除 frontend/.env 与 frontend/.env.*，避免本机 VITE_API_URL 污染构建，固定由现有同源代理连接同项目测试 API。未改正式 Dockerfile/nginx 或依赖锁。
+- sidebar.spec.ts 保留每例空 storageState 与 TEST_ 账号真实登录；新增断言登录响应 200、与当前测试前端同源。沿用环境变量 PLAYWRIGHT_EXECUTABLE_PATH，路径没有硬编码到配置。
+- runbook 补齐根目录完整命令：新项目/空卷、冻结构建、迁移、pytest、重新初始化、启动前端/API、Bun 冻结安装、Playwright Chromium 下载或系统浏览器、Windows/Linux 运行命令、端口冲突处理。不读取临时 yml 或未提交 auth 文件。
+- 按要求先查找 GitHub 上游参考：模板 master 与固定提交的 frontend/Dockerfile raw URL 均 404；未因此新增依赖或另造实现，使用仓库已提交的正式 Dockerfile/nginx 与 Playwright 环境变量配置。
+
+### 实际验证命令与输出
+
+以下 Compose 命令均在仓库根目录执行，仅使用已存在的 ignored `.env`，未输出展开环境或秘密。项目 `wm-test-fix2-20261208-01` 在运行前没有卷。
+
+```text
+docker compose --env-file .env -p wm-test-fix2-20261208-01 -f compose.test.yml config --quiet
+exit0，无输出。
+
+docker compose --env-file .env -p wm-test-fix2-20261208-01 -f compose.test.yml build api frontend
+exit0：api Built；frontend Built。
+前端 RUN bun install --frozen-lockfile 输入命中缓存；实际执行 tsc -p tsconfig.build.json && vite build；2696 modules transformed，built in 441ms。
+
+docker compose --env-file .env -p wm-test-fix2-20261208-01 -f compose.test.yml up -d --wait db
+exit0：Created network wm-test-fix2-20261208-01_default；Created volume wm-test-fix2-20261208-01_test-db-data；db Healthy。
+
+docker compose --env-file .env -p wm-test-fix2-20261208-01 -f compose.test.yml run --rm api uv run --frozen alembic upgrade head
+exit0：新建 test-uploads 卷；从首迁移升级到 ca0f36d8b901。
+
+docker compose --env-file .env -p wm-test-fix2-20261208-01 -f compose.test.yml run --rm api uv run --frozen pytest -q
+exit0：41 passed, 1 warning in 4.47s。
+警告：AnyIO pytest_plugin 的 PytestRemovedIn10Warning / CallSpec2，未隐藏。
+
+docker compose --env-file .env -p wm-test-fix2-20261208-01 -f compose.test.yml run --rm api uv run --frozen python -m app.initial_data
+exit0：Creating initial data；Initial data created。
+
+docker compose --env-file .env -p wm-test-fix2-20261208-01 -f compose.test.yml up -d --wait api frontend
+docker compose --env-file .env -p wm-test-fix2-20261208-01 -f compose.test.yml ps
+均 exit0；API/DB healthy；frontend 127.0.0.1:18000->80/tcp，API 无宿主机端口。
+
+docker run --rm --mount "type=bind,source=.,target=/app" -w /app oven/bun:1 bun install --frozen-lockfile
+exit0：bun v1.4.5；Checked 337 installs across 551 packages (no changes)。提示锁中 emails workspace 不在磁盘，未改锁。
+
+$env:PLAYWRIGHT_BASE_URL = 'http://127.0.0.1:18000'
+$env:PLAYWRIGHT_EXECUTABLE_PATH = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
+node node_modules/@playwright/test/cli.js test --config frontend/playwright.config.ts frontend/tests/sidebar.spec.ts --project chromium --no-deps --reporter line --workers 1
+exit0：Running 4 tests using 1 worker；4 passed (4.6s)。
+覆盖桌面/移动、普通/减少动态效果；每例真实登录且新增同源/200断言通过。NO_COLOR/FORCE_COLOR 提示仍存在。
+
+(Invoke-WebRequest http://127.0.0.1:18000/api/v1/utils/health-check/ -UseBasicParsing).StatusCode
+输出 200。
+
+docker inspect wm-test-fix2-20261208-01-frontend-1 --format '{{index .Config.Labels "com.docker.compose.project.config_files"}} {{json .NetworkSettings.Networks}}'
+exit0：config_files 仅本仓库 compose.test.yml；网络仅 wm-test-fix2-20261208-01_default；前端 IP 172.22.0.4。
+
+docker compose --env-file .env -p wm-test-fix2-20261208-01 -f compose.test.yml logs --no-color api | Select-String 'POST /api/v1/login/access-token|GET /api/v1/users/me'
+exit0：本轮测试 API 收到来自 172.22.0.4 的四次 POST /api/v1/login/access-token，全部 200 OK；GET /api/v1/users/me 均 200 OK。
+这与浏览器同源断言、测试网络隔离共同证明 TEST_ 账号连接本轮测试 API，而非 8000 的既有栈。
+
+docker compose --env-file .env config --quiet
+exit0；正式配置仍可解析。
+
+git diff --check
+exit0；仅 Git 工作区 LF/CRLF 提示，无空白错误。
+```
+
+限制：浏览器实际验证平台为 Windows Edge Chromium，Linux 命令已提供但本轮未执行 Linux 浏览器或 Chromium 下载；未声称跨平台实机验证。保留本轮隔离测试栈供复核，不删除数据卷。无 secret、auth 状态、TEMP yml 或失败快照进入提交。

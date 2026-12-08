@@ -13,7 +13,13 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/login")
   await page.getByTestId("email-input").fill(env.TEST_FIRST_SUPERUSER)
   await page.getByTestId("password-input").fill(env.TEST_FIRST_SUPERUSER_PASSWORD)
+  const loginResponse = page.waitForResponse((response) =>
+    new URL(response.url()).pathname === "/api/v1/login/access-token",
+  )
   await page.getByRole("button", { name: "Log In", exact: true }).click()
+  const response = await loginResponse
+  expect(new URL(response.url()).origin).toBe(new URL(page.url()).origin)
+  expect(response.status()).toBe(200)
   await expect(page.locator('[data-sidebar="trigger"]')).toBeVisible()
 })
 
