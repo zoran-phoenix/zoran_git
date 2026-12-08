@@ -15,7 +15,7 @@ from app.domain.tracking.models import (
     TrackingClock,
     TrackingEvent,
 )
-from app.domain.tracking.rules import conditions
+from app.domain.tracking.rules import EXPLICIT, conditions
 from app.domain.tracking.schemas import (
     AdvanceInput,
     AlertView,
@@ -103,6 +103,122 @@ def get_tracking(session: Session, actor: User, shipment_id: UUID) -> TrackingVi
     return tracking_view(session, owned_shipment(session, actor, shipment_id))
 
 
+def recovery_event(alert, events):
+    source_index = next(
+        i for i, event in enumerate(events) if event.id == alert.source_event_id
+    )
+    recoveries = EXPLICIT[alert.rule][0] if alert.rule in EXPLICIT else {"delivered"}
+    return next(
+        (
+            event
+            for event in events[source_index + 1 :]
+            if alert.rule == "no_update" or event.code in recoveries
+        ),
+        None,
+    )
+
+
+def checkpoints(events, target, days_max):
+    points = {target}
+    for event in events:
+        points.update(
+            (
+                event.event_time - timedelta(microseconds=1),
+                event.event_time,
+                event.event_time + timedelta(hours=72, microseconds=1),
+            )
+        )
+        if event.code == "dispatched" and days_max is not None:
+            points.add(event.event_time + timedelta(days=days_max, microseconds=1))
+    return sorted(point for point in points if point <= target)
+
+
+def replay_package(session, shipment, package_id, now, events, days_max, selection):
+    """Rebuild rule transitions, retaining persisted rows and their stable IDs."""
+    history = session.exec(
+        select(TrackingAlert)
+        .where(
+            TrackingAlert.package_id == package_id,
+        )
+        .order_by(TrackingAlert.triggered_at, TrackingAlert.id)
+    ).all()
+    rounds = []
+    current = {}
+    for point in checkpoints(events, now, days_max):
+        visible = [event for event in events if event.event_time <= point]
+        wanted = conditions(visible, point, days_max)
+        for rule in list(current):
+            if rule not in wanted:
+                alert = current.pop(rule)
+                recovery = recovery_event(alert, visible)
+                alert.closed_at = recovery.event_time if recovery else point
+                alert.recovery_event_id = recovery.id if recovery else None
+        for rule, (kind, reason, source, triggered_at) in wanted.items():
+            if rule in current:
+                continue
+            alert = TrackingAlert(
+                shipment_id=shipment.id,
+                package_id=package_id,
+                rule=rule,
+                kind=kind,
+                reason=reason,
+                source_event_id=source.id,
+                triggered_at=triggered_at,
+                updated_at=now,
+                quote_id=selection.quote_id if rule == "delay" else None,
+                channel_id=selection.channel_id if rule == "delay" else None,
+            )
+            rounds.append(alert)
+            current[rule] = alert
+    # Close before opening another round to respect the partial unique index.
+    for alert in history:
+        if alert.closed_at is None and not (
+            alert.rule == "delay"
+            and days_max is None
+            and not any(e.code == "delivered" for e in events)
+        ):
+            recovery = recovery_event(alert, events)
+            if recovery:
+                alert.closed_at = recovery.event_time
+                alert.recovery_event_id = recovery.id
+                session.add(alert)
+    session.flush()
+    used = set()
+    for rebuilt in rounds:
+        original = next(
+            (
+                alert
+                for alert in history
+                if alert.id not in used
+                and alert.rule == rebuilt.rule
+                and (
+                    alert.source_event_id == rebuilt.source_event_id
+                    or rebuilt.triggered_at <= alert.triggered_at
+                    and (
+                        rebuilt.closed_at is None
+                        or alert.triggered_at < rebuilt.closed_at
+                    )
+                )
+            ),
+            None,
+        )
+        if original is None:
+            session.add(rebuilt)
+        else:
+            used.add(original.id)
+            for field in (
+                "source_event_id",
+                "triggered_at",
+                "closed_at",
+                "recovery_event_id",
+            ):
+                setattr(original, field, getattr(rebuilt, field))
+            original.updated_at = now
+            original.version += 1
+            session.add(original)
+        session.flush()
+
+
 def reconcile(session, shipment, now, events, days_max, selection):
     packages = session.exec(
         select(Package).where(Package.shipment_id == shipment.id)
@@ -123,8 +239,9 @@ def reconcile(session, shipment, now, events, days_max, selection):
             if alert.rule == "delay" and days_max is None and not delivered:
                 continue
             if alert.rule not in wanted:
-                alert.closed_at = now
-                alert.recovery_event_id = own[-1].id if own else None
+                recovery = recovery_event(alert, own)
+                alert.closed_at = recovery.event_time if recovery else now
+                alert.recovery_event_id = recovery.id if recovery else None
             alert.updated_at = now
             alert.version += 1
             session.add(alert)
@@ -169,21 +286,9 @@ def advance_demo(
     events = visible_events(session, shipment.id, target)
     _, days_max, selection = selected_channel(session, shipment)
     # Visit each boundary so a large step cannot erase an intermediate incident.
-    checkpoints = {target}
-    for event in events:
-        for point in (
-            event.event_time - timedelta(microseconds=1),
-            event.event_time,
-            event.event_time + timedelta(hours=72, microseconds=1),
-        ):
-            if clock.demo_now < point <= target:
-                checkpoints.add(point)
-        if event.code == "dispatched" and days_max is not None:
-            point = event.event_time + timedelta(days=days_max, microseconds=1)
-            if clock.demo_now < point <= target:
-                checkpoints.add(point)
-    for point in sorted(checkpoints):
-        reconcile(session, shipment, point, events, days_max, selection)
+    for point in checkpoints(events, target, days_max):
+        if point > clock.demo_now:
+            reconcile(session, shipment, point, events, days_max, selection)
     clock.demo_now = target
     clock.tracking_version += 1
     session.add(clock)
@@ -207,7 +312,7 @@ def record_events(
             select(Package).where(Package.shipment_id == shipment.id)
         ).all()
     }
-    added = False
+    added = set()
     for item in events:
         data = EventInput.model_validate(item.model_dump())
         if data.package_id not in packages:
@@ -226,21 +331,26 @@ def record_events(
             )
         )
         session.flush()
-        added = True
+        added.add((data.package_id, data.event_time))
     if not added:
         result = tracking_view(session, shipment)
         session.commit()
         return result
     clock = session.get(TrackingClock, shipment.id)
     _, days_max, selection = selected_channel(session, shipment)
-    reconcile(
-        session,
-        shipment,
-        clock.demo_now,
-        visible_events(session, shipment.id, clock.demo_now),
-        days_max,
-        selection,
-    )
+    visible = visible_events(session, shipment.id, clock.demo_now)
+    for package_id in {
+        package_id for package_id, event_time in added if event_time <= clock.demo_now
+    }:
+        replay_package(
+            session,
+            shipment,
+            package_id,
+            clock.demo_now,
+            [event for event in visible if event.package_id == package_id],
+            days_max,
+            selection,
+        )
     clock.tracking_version += 1
     session.add(clock)
     session.flush()

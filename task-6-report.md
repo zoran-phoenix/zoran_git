@@ -46,3 +46,32 @@
 一次完整浏览器误与补充pytest重叠，后者清理账号导致前者4项失败并被中止；该轮未当作产品成功，重新初始化后顺序运行完整22项通过。未删除或重置任何用户卷。
 
 范围裁定：重试幂等返回当前聚合而非历史响应；带轨迹包裹删除明确拒绝；失效渠道不隐式关闭历史延误。助手尚未实现，其未来调用必须复用当前可见TrackingView；未声称已验证不存在的AI。通知/审核/真实承运商均属后续阶段，3.3审核保持pending。无已知未修复minor。
+
+## Task6 两项 P2 修复（2026-12-09）
+
+基线 `06adf39`，独立实施，无子代理。已阅读本报告及 `.superpowers/sdd/2026-12-08-build-logistics-agent-demo/task-6-review-result.md` 两项 P2、同目录 `task-6-brief.md`。根目录无同名 review，实际读取上述文件。复核既有开源基础 FastAPI full-stack-template 固定提交 `a79cf1cd4c4b3884b24a9361844726736ae423fb` 的 `backend/app/api/routes/items.py`，`Invoke-WebRequest -Method Head` 返回 HTTP200；本次复用本项目规则和 SQLModel，不增加依赖。
+
+### 修复与验证目标
+
+- `record_events` 只对新增且已可见事件涉及的包裹，重放事件时间、事件前一微秒、严格72小时和发运时效边界；复用原 `conditions`。事件顺序仍为 event_time/id，不引入通用事件引擎。
+- 内存计算轮次，按 source 或覆盖原触发时刻匹配既有告警，原位保留 ID；先关闭应恢复的活动项并 flush，再补轮次，遵守 PostgreSQL 活动部分唯一索引。不删除历史，也不更新任何已记录 TrackingEvent。
+- 清关受阻按放行/后续派送/送达恢复，派送失败按后续派送/送达恢复；无更新取后续首个更新，延误取送达。`closed_at` 使用恢复事件时间，`recovery_event_id` 不再使用最后一条扫描。推进路径也复用该定位。
+- 重复补录提前返回，版本及轮次不变；仅未来事件入库不改变当前告警。沿用当前有效渠道判断，失效渠道不作为解除旧延误的证据，补录送达仍可关闭旧延误。
+
+### 真实命令与结果
+
+所有数据库测试均使用真实 PostgreSQL 18，限定 `--env-file .env.task6 -p wm-test-task6 -f compose.test.yml`；下列命令前缀统一为 `docker compose --env-file .env.task6 -p wm-test-task6 -f compose.test.yml run --rm api`。
+
+1. 先增加9个回归，生产代码未改：`uv run pytest tests/domain/test_tracking.py -q -k 'late_events_replay or late_recovery_uses' --tb=short` → **9 failed, 20 deselected, 1 warning in 3.24s**。失败证据包含 `0 == 1`（丢失历史）、`1 == 2`（未拆轮）、第六天关闭而非第四天，以及恢复 UUID 指向第五天扫描。四组合覆盖第六天补第三天受阻/第四天放行，已有受阻补放行/第二次受阻，batch（逆序）与 incremental；并覆盖重复补录、未来放行过滤及后续推进。
+2. 最小实现后 `uv run pytest tests/domain/test_tracking.py -q --tb=short` → **29 passed, 1 warning in 9.07s**。
+3. 追加延误补送达与纯未来录入回归：`uv run pytest tests/domain/test_tracking.py -q -k late_delivery_closes --tb=short` → **1 failed, 29 deselected, 1 warning in 0.74s**。新发现纯未来输入会增加既有告警版本；修复为只有可见新增事件才触发重放。
+4. 再跑 Task6 → **30 passed, 1 warning in 9.14s**。另在已有失效报价用例追加真实补扫描保留延误ID、补送达关闭对应延误的断言；该补充在下面两轮回归通过，未单独声称 RED。
+5. `uv run pytest tests/domain/test_tracking.py tests/domain/test_quotes.py tests/domain/test_shipments.py tests/api/test_ownership.py -q --tb=short` → **140 passed, 1 warning in 12.66s**。
+6. 仅对这两个 Python 文件运行 ruff format（容器额外挂本项目 backend 到 `/format` 可写），输出 **2 files reformatted**。格式化后 `uv run pytest -q --tb=short` → **222 passed, 1 warning in 28.77s**，无跳过、无失败。
+7. 格式化后 `uv run ruff check app/domain/tracking/service.py tests/domain/test_tracking.py` → **All checks passed!**；`git diff --check` 通过。唯一警告为基线既有 AnyIO 导入 pytest CallSpec2 的弃用警告。
+
+### 独立自审
+
+已检查 record_events/advance_demo 的调用及条件规则；保持 owner 锁、事务提交、事件冲突409与不可改写、未来 DTO 过滤和活动唯一索引。新增测试检查真实历史数量、第一轮稳定ID、来源/触发时间、第二轮活动唯一、恢复事件ID及关闭时间，而非仅检查“不减少”；原有去重拒绝改写、大步推进、并发/回滚用例均在全量中通过。补录失效报价不误关延误的实际测试亦通过。
+
+只改 service、相关测试和本报告；无迁移、依赖、前端或样例变更。未操作其他 Compose 项目，未删卷；`.env.task6` 经 `git check-ignore .env.task6` 确认 ignored，未 stage 或打印秘密。UI 无变，按要求未重复22项浏览器测试或 build。作者自审不等同独立外部评审；本次未验证尚未实现的助手或真实承运商接入。无已知未修复的本次两项 P2。
