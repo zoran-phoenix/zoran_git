@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query"
 import { AxiosError } from "axios"
-import { useId, useState } from "react"
+import { useId, useRef, useState } from "react"
 
 import {
   type ShipmentInput,
@@ -49,6 +49,24 @@ const fields = {
 }
 type Errors = Record<string, string>
 
+export function exitShipment(element: HTMLElement, done: () => void) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    done()
+    return
+  }
+  if (element.dataset.exiting) return
+  element.dataset.exiting = "true"
+  element.inert = true
+  const animation = element.animate(
+    [
+      { opacity: 1, transform: "translateY(0) scale(1)" },
+      { opacity: 0, transform: "translateY(4px) scale(.98)" },
+    ],
+    { duration: 180, easing: "ease-in", fill: "forwards" },
+  )
+  void animation.finished.then(done)
+}
+
 function Field({
   label,
   value,
@@ -81,7 +99,7 @@ function Field({
 }
 
 export function ShipmentForm({
-  initial,
+  initial: incoming,
   onSaved,
   onCancel,
 }: {
@@ -89,6 +107,9 @@ export function ShipmentForm({
   onSaved: (saved: ShipmentView) => void
   onCancel: () => void
 }) {
+  // Fields and optimistic version must retain the same original snapshot on refetch.
+  const [initial] = useState(incoming)
+  const form = useRef<HTMLFormElement>(null)
   const [header, setHeader] = useState(() =>
     Object.fromEntries(
       Object.keys(fields).map((key) => [
@@ -143,7 +164,8 @@ export function ShipmentForm({
           })
         : ShipmentsService.createShipment({ body })
     },
-    onSuccess: (response) => onSaved(response.data),
+    onSuccess: (response) =>
+      exitShipment(form.current!, () => onSaved(response.data)),
     onError: (error: unknown) => {
       if (!(error instanceof AxiosError)) throw error
       const detail = error.response?.data?.detail
@@ -168,6 +190,7 @@ export function ShipmentForm({
   })
   return (
     <form
+      ref={form}
       noValidate
       className="space-y-6"
       onSubmit={(event) => {
@@ -223,7 +246,11 @@ export function ShipmentForm({
             <Button
               type="button"
               variant="outline"
-              onClick={() => setItems(items.filter((_, n) => n !== i))}
+              onClick={(event) =>
+                exitShipment(event.currentTarget.closest("fieldset")!, () =>
+                  setItems((current) => current.filter((r) => r.id !== row.id)),
+                )
+              }
             >
               移除商品 {i + 1}
             </Button>
@@ -271,7 +298,13 @@ export function ShipmentForm({
             <Button
               type="button"
               variant="outline"
-              onClick={() => setPackages(packages.filter((_, n) => n !== i))}
+              onClick={(event) =>
+                exitShipment(event.currentTarget.closest("fieldset")!, () =>
+                  setPackages((current) =>
+                    current.filter((r) => r.id !== row.id),
+                  ),
+                )
+              }
             >
               移除包裹 {i + 1}
             </Button>
@@ -342,8 +375,12 @@ export function ShipmentForm({
             <Button
               type="button"
               variant="outline"
-              onClick={() =>
-                setAllocations(allocations.filter((_, n) => n !== i))
+              onClick={(event) =>
+                exitShipment(event.currentTarget.closest("fieldset")!, () =>
+                  setAllocations((current) =>
+                    current.filter((r) => r.id !== row.id),
+                  ),
+                )
               }
             >
               移除装箱行 {i + 1}
@@ -368,7 +405,11 @@ export function ShipmentForm({
         <Button type="submit" disabled={save.isPending}>
           保存任务
         </Button>
-        <Button type="button" variant="outline" onClick={onCancel}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => exitShipment(form.current!, onCancel)}
+        >
           取消
         </Button>
       </div>

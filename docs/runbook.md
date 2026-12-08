@@ -105,4 +105,6 @@ $env:PLAYWRIGHT_EXECUTABLE_PATH = "C:/Program Files (x86)/Microsoft/Edge/Applica
 node node_modules/@playwright/test/cli.js test --config frontend/playwright.config.ts --project chromium --no-deps --reporter line --workers 1
 ```
 
-预期后端 131 passed，浏览器 8 passed。浏览器覆盖两商品两箱保存/刷新/编辑、实重字段错误，桌面及 390px 减少动态效果、44px 点击目标和 16px 输入。pytest 与浏览器不要并发；后端并发测试使用真实 PostgreSQL 的独立连接和同步屏障。
+预期后端 139 passed，浏览器 8 passed。浏览器覆盖两商品两箱保存/刷新/编辑、实重字段错误、编辑期间后台刷新后的 409 防覆盖、删行和创建/编辑退出过渡，桌面及 390px 减少动态效果、44px 点击目标和 16px 输入。pytest 与浏览器不要并发；后端并发测试使用真实 PostgreSQL 的独立连接和同步屏障。
+
+表单字段及 expected_version 固定在打开编辑时的同一快照，后台刷新不改变提交基准。商品数量/单价仍允许最多 24 位、8 位小数；金额以局部 Decimal 精度计算并在提交前构造响应。列表、详情及历史读取对所属任务加 PostgreSQL FOR SHARE 锁，事务结束释放；直接服务调用者应及时结束读取事务，避免阻塞写入。写入仍按 User → Shipment 加锁，读取不获取 User 写锁。3.3 的选择性结果失效及对应测试待报价/审核结果实体实现，源任务保持未完成。

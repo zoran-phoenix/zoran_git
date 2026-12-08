@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { ShipmentsService } from "@/client"
-import { ShipmentForm } from "@/components/Shipments/ShipmentForm"
+import { exitShipment, ShipmentForm } from "@/components/Shipments/ShipmentForm"
 import { Button } from "@/components/ui/button"
 
 export const Route = createFileRoute("/_layout/shipments/$shipmentId")({
@@ -53,13 +53,22 @@ function ShipmentDetail() {
             }}
           />
         ) : (
-          <>
+          <div className="shipment-mode space-y-6">
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="break-all text-2xl font-semibold">
                 {shipment.order_reference}
               </h1>
               <span>版本 {shipment.version}</span>
-              <Button onClick={() => setEditing(true)}>编辑任务</Button>
+              <Button
+                onClick={(event) =>
+                  exitShipment(
+                    event.currentTarget.closest(".shipment-mode")!,
+                    () => setEditing(true),
+                  )
+                }
+              >
+                编辑任务
+              </Button>
             </div>
             <dl className="grid gap-3 break-words md:grid-cols-2">
               {Object.entries({
@@ -125,7 +134,7 @@ function ShipmentDetail() {
                 </div>
               ))}
             </section>
-          </>
+          </div>
         ))}
     </div>
   )

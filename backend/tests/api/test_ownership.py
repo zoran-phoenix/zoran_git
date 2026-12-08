@@ -94,3 +94,31 @@ def test_business_identity_rechecked(client, db, business_accounts):
     db.add(user)
     db.commit()
     assert client.get("/api/v1/shipments/", headers=headers).status_code == 401
+
+
+@pytest.mark.parametrize("value,total", [
+    ("9999999999999999", "199999999999999960000000000000002.00"),
+    ("9999999999999999.99999999", "199999999999999999999999600000000.00"),
+    ("0.00000001", "0.00"),
+])
+def test_decimal_extremes_create_update_list_detail(client, business_accounts, value, total):
+    _, headers = business_accounts[0]
+    data = shipment_input()
+    for row in data["items"]:
+        row.update(quantity=value, unit_price=value)
+    for row in data["allocations"]:
+        row["quantity"] = value
+    created = client.post("/api/v1/shipments/", headers=headers, json=data)
+    assert created.status_code == 201, created.text
+    saved = created.json()
+    assert saved["total_amount"] == total
+    path = f"/api/v1/shipments/{saved['id']}"
+    changed = client.put(path, headers=headers, json={**data, "expected_version": 1})
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["total_amount"] == total
+    assert client.get(path, headers=headers).json() == changed.json()
+    listed = client.get("/api/v1/shipments/", headers=headers)
+    assert listed.status_code == 200
+    assert next(s for s in listed.json() if s["id"] == saved["id"]) == changed.json()
+    history = client.get(path + "/revisions", headers=headers).json()
+    assert history[0]["new_value"]["total_amount"] == total

@@ -147,7 +147,7 @@
 }
 .shipment-surface button { min-width: 44px; }
 .shipment-surface button:active { transform: scale(.97); }
-.shipment-surface fieldset { animation: identity-enter 200ms ease-out; min-width: 0; }
+.shipment-surface form, .shipment-mode, .shipment-surface fieldset { animation: identity-enter 200ms ease-out; min-width: 0; }
 .shipment-surface button[type="submit"] { background: #1d4ed8; color: white; }
 @media (prefers-reduced-motion: reduce) {
   .shipment-surface, .shipment-surface * { animation: none !important; transition: none !important; }

@@ -3,7 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { ShipmentsService } from "@/client"
-import { ShipmentForm } from "@/components/Shipments/ShipmentForm"
+import { exitShipment, ShipmentForm } from "@/components/Shipments/ShipmentForm"
 import { Button } from "@/components/ui/button"
 
 export const Route = createFileRoute("/_layout/shipments/")({
@@ -30,10 +30,19 @@ function Shipments() {
           }}
         />
       ) : (
-        <>
+        <div className="shipment-mode space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-2xl font-semibold">发货任务</h1>
-            <Button onClick={() => setCreating(true)}>创建任务</Button>
+            <Button
+              onClick={(event) =>
+                exitShipment(
+                  event.currentTarget.closest(".shipment-mode")!,
+                  () => setCreating(true),
+                )
+              }
+            >
+              创建任务
+            </Button>
           </div>
           {query.isPending && <p>加载中</p>}
           {query.isError && <p role="alert">任务加载失败，请刷新重试</p>}
@@ -57,7 +66,7 @@ function Shipments() {
               </Link>
             ))}
           </div>
-        </>
+        </div>
       )}
     </div>
   )

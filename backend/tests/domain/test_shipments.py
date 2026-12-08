@@ -257,3 +257,77 @@ def test_service_rejects_revoked_actor_from_another_connection(db, actor):
     with pytest.raises(HTTPException) as error:
         create_shipment(db, actor, ShipmentInput(**shipment_input()))
     assert error.value.status_code == 401
+
+
+@pytest.mark.parametrize("path,cut", [("detail", "shipment"), ("detail", "shipmentitem"), ("list", "shipment"), ("list", "shipmentitem"), ("history", "shipment")])
+def test_read_aggregate_is_one_version(db, actor, path, cut):
+    from threading import Event
+    from time import monotonic
+
+    from sqlalchemy import event, text
+
+    from app.domain.shipments import service
+    from app.domain.shipments.schemas import ShipmentInput
+    from app.models import User
+
+    original = ShipmentInput(**shipment_input())
+    saved = service.create_shipment(db, actor, original)
+    actor_id = actor.id
+    db.rollback()  # release any read transaction from create
+    paused, resume, writer_ready = Event(), Event(), Event()
+    writer_pid = []
+
+    def read():
+        with Session(engine) as session:
+            current = session.get(User, actor_id)
+
+            def pause(_connection, _cursor, statement, _parameters, _context, _executemany):
+                if statement.lstrip().startswith("SELECT " + cut + ".") and not paused.is_set():
+                    paused.set()
+                    assert resume.wait(10)
+
+            connection = session.connection()
+            event.listen(connection, "after_cursor_execute", pause)
+            try:
+                if path == "detail":
+                    return service.get_shipment(session, current, saved.id)
+                if path == "list":
+                    return next(s for s in service.list_shipments(session, current) if s.id == saved.id)
+                return service.shipment_history(session, current, saved.id)
+            finally:
+                event.remove(connection, "after_cursor_execute", pause)
+
+    def write():
+        with Session(engine) as session:
+            current = session.get(User, actor_id)
+            writer_pid.append(session.exec(text("select pg_backend_pid()")).scalar())
+            writer_ready.set()
+            replacement = ShipmentInput(**shipment_input())  # replaces all child UUIDs
+            replacement.order_reference = original.order_reference
+            return service.update_shipment(session, current, saved.id, 1, replacement)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        reader = pool.submit(read)
+        assert paused.wait(10)
+        writer = pool.submit(write)
+        try:
+            assert writer_ready.wait(10)
+            deadline = monotonic() + 5
+            blocked = False
+            with engine.connect() as observer:
+                while monotonic() < deadline and not writer.done():
+                    blocked = bool(observer.execute(text("select cardinality(pg_blocking_pids(:pid))"), {"pid": writer_pid[0]}).scalar())
+                    if blocked:
+                        break
+            assert blocked or writer.done(), "writer neither completed nor reached a PostgreSQL lock"
+        finally:
+            resume.set()
+        result = reader.result(timeout=10)
+        changed = writer.result(timeout=10)
+    assert changed.version == 2
+    if path == "history":
+        assert result == []  # the header read happened before the revision committed
+    else:
+        assert result.version == 1
+        assert {i.id for i in result.items} == {i.id for i in saved.items}
+        assert {a.item_id for a in result.allocations} == {i.id for i in saved.items}

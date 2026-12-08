@@ -92,6 +92,46 @@ for (const mobile of [false, true]) {
     await page.waitForURL("/")
     await page.goto("/shipments")
     await page.getByRole("button", { name: "创建任务", exact: true }).click()
+    const checkExit = async (buttonName: string, selector: string) => {
+      const frames = await page
+        .getByRole("button", { name: buttonName, exact: true })
+        .evaluate((button, selector) => {
+          const target = button.closest(selector)!
+          ;(button as HTMLButtonElement).click()
+          return {
+            attached: target.isConnected,
+            animations: target.getAnimations().map((a) => ({
+              duration: a.effect!.getTiming().duration,
+              frames: (a.effect as KeyframeEffect).getKeyframes(),
+            })),
+          }
+        }, selector)
+      if (!mobile) {
+        expect(frames.attached).toBe(true)
+        expect(
+          frames.animations.some(
+            (a) =>
+              Number(a.duration) > 0 &&
+              Number(a.duration) <= 400 &&
+              a.frames.some((f) => f.opacity === "0" && f.transform),
+          ),
+        ).toBe(true)
+      } else expect(frames.animations).toEqual([])
+    }
+    await checkExit("取消", "form")
+    await expect(
+      page.getByRole("button", { name: "创建任务", exact: true }),
+    ).toBeVisible()
+    await page.getByRole("button", { name: "创建任务", exact: true }).click()
+    for (const [add, remove, id] of [
+      ["添加商品", "移除商品 2", "item-row"],
+      ["添加包裹", "移除包裹 2", "package-row"],
+      ["添加装箱行", "移除装箱行 2", "allocation-row"],
+    ]) {
+      await page.getByRole("button", { name: add, exact: true }).click()
+      await checkExit(remove, "fieldset")
+      await expect(page.getByTestId(id)).toHaveCount(1)
+    }
     const order = "000" + randomUUID()
     for (const [label, value] of Object.entries({
       订单引用: order,
@@ -173,6 +213,9 @@ for (const mobile of [false, true]) {
       page.getByText("商品金额 USD 20.10", { exact: true }),
     ).toBeVisible()
     await page.getByRole("button", { name: "编辑任务" }).click()
+    await checkExit("取消", "form")
+    await expect(page.getByText("版本 1", { exact: true })).toBeVisible()
+    await page.getByRole("button", { name: "编辑任务", exact: true }).click()
     await page
       .getByTestId("package-row")
       .first()
@@ -183,6 +226,61 @@ for (const mobile of [false, true]) {
     await page.reload()
     await expect(page.getByText("2.5 kg", { exact: true })).toBeVisible()
     await expect(page.getByText("修订至版本 2", { exact: true })).toBeVisible()
+    await page.getByRole("button", { name: "编辑任务", exact: true }).click()
+    await page.getByLabel("收件人", { exact: true }).fill("A unsaved edit")
+    const userHeaders = await login(email, password)
+    const path = `/api/v1/shipments/${page.url().split("/").pop()}`
+    const {
+      id: _id,
+      owner_id: _owner,
+      version,
+      total_amount: _total,
+      ...current
+    } = await (await request.get(path, { headers: userHeaders })).json()
+    const updated = await request.put(path, {
+      headers: userHeaders,
+      data: {
+        ...current,
+        allocations: current.allocations.map(
+          ({ sku: _sku, ...row }: { sku: string }) => row,
+        ),
+        recipient: "B API edit",
+        expected_version: version,
+      },
+    })
+    expect(updated.status()).toBe(200)
+    // React Query refetches on visibility restoration; observe the real GET.
+    await page.evaluate(() => {
+      Object.defineProperty(document, "visibilityState", {
+        configurable: true,
+        value: "hidden",
+      })
+      window.dispatchEvent(new Event("visibilitychange"))
+    })
+    const refreshed = page.waitForResponse(
+      (r) => r.url().endsWith(path) && r.request().method() === "GET",
+    )
+    await page.evaluate(() => {
+      Object.defineProperty(document, "visibilityState", {
+        configurable: true,
+        value: "visible",
+      })
+      window.dispatchEvent(new Event("visibilitychange"))
+    })
+    expect((await (await refreshed).json()).version).toBe(3)
+    await expect(page.getByLabel("收件人", { exact: true })).toHaveValue(
+      "A unsaved edit",
+    )
+    const submitted = page.waitForResponse(
+      (r) => r.url().endsWith(path) && r.request().method() === "PUT",
+    )
+    await page.getByRole("button", { name: "保存任务", exact: true }).click()
+    expect((await submitted).status()).toBe(409)
+    expect(
+      (await (await request.get(path, { headers: userHeaders })).json())
+        .recipient,
+    ).toBe("B API edit")
+    await expect(page.getByRole("alert")).toContainText("任务已更新")
     await page.goto("/shipments")
     await expect(page.getByRole("link", { name: order })).toBeVisible()
   })

@@ -56,3 +56,56 @@ Known prior warnings: AnyIO CallSpec2 deprecation; initial_data existing import 
 No paid models, OCR, quotations, cases, or production deployment exercised (outside Task3). Remaining full-product capability tasks stay pending. No blocker remains for Task3.
 
 Final rebuilt-image E2E rerun: 8 passed (18.7s). Task3 status: DONE after commit below.
+
+
+## Task3 review fixes — 2026-12-09 (BASE b281215)
+
+Independent implementation, no subagents. Fixed this review's three Important and two Minor findings only. Existing wm-test-task3 / 18003 reused; no other project, volume deletion, migration or dependency changes. GitHub upstream checked with `git ls-remote https://github.com/fastapi/full-stack-fastapi-template.git HEAD`: `a79cf1cd4c4b3884b24a9361844726736ae423fb HEAD`; reused the existing template, React state and browser Web Animations API.
+
+### Changes and self-review
+
+- Form captures initial DTO once; fields, shipment ID and expected_version share that original snapshot. Actual API/browser regression observes GET version 3 after B updates while A retains unsaved fields, then requires PUT 409 and verifies B persisted.
+- Decimal local context precision = 2 × DTO max_digits (24) + digits(item count). This covers exact products and aggregate carries without reducing the 24-digit/8-place input range. Product maximum has 32 integer digits and 16 fractional digits; rounding to cents and summing retain adequate precision. Create and update construct/validate the returned DTO before commit and return that DTO without postcommit child reads. API create/update/list/detail/revision tests exercise integer maximum, full fractional maximum and smallest positive input, with independently calculated expected totals. This supersedes the earlier report's incorrect overflow conclusion.
+- List/detail/history acquire PostgreSQL FOR SHARE on owned Shipment rows before children/revisions. The API session closes at request end; direct service users must finish read transactions promptly. Reads acquire no User lock; writes retain User → Shipment. Create already holds its User lock, update its User and Shipment locks, and both serialize responses before commit. No read path acquires User after Shipment. Shared reads coexist; a writer may wait until a read transaction ends.
+- Five real independent-session interleavings pause after header SELECT or item SELECT; a second session replaces every child UUID. Observer checks pg_blocking_pids or writer completion, then resumes. RED captured old-version/new-items, KeyError and history crossing versions; GREEN asserts old coherent values/history, followed by successful version-2 writer. SQLAlchemy event hooks only synchronize real SQL; no query/results mocked.
+- Row deletes and create/edit transitions use 180ms transform/opacity exit animations before removal, with inert controls during exit and matching 200ms entry. Reduced motion bypasses exits. No new framework. Browser checks live animation keyframes/duration on all three row types and create/edit cancel, then actual DOM removal; mobile asserts no animation. Existing responsive checks retained.
+- Source task 3.3 is unchecked, explicitly retaining selective dependency invalidation and its tests until result entities exist. No quotation/OCR implementation. Earlier full-DONE statement and 3.3 ruling are superseded by this correction.
+
+### Commands, observed outputs and failed attempts
+
+All C commands below mean `docker compose --env-file .env -p wm-test-task3 -f compose.test.yml`; TEST_FRONTEND_PORT=18003. Logs are local task-3-fix2-*.log in this report directory. Secrets not printed.
+
+1. RED `C run --rm api uv run --frozen pytest tests/api/test_ownership.py::test_decimal_extremes_create_update_list_detail tests/domain/test_shipments.py::test_read_aggregate_is_one_version -q`:
+```text
+FAILED tests/api/test_ownership.py::test_decimal_extremes_create_update_list_detail[9999999999999999-199999999999999960000000000000002.00]
+FAILED tests/api/test_ownership.py::test_decimal_extremes_create_update_list_detail[9999999999999999.99999999-199999999999999999999999600000000.00]
+FAILED tests/domain/test_shipments.py::test_read_aggregate_is_one_version[detail-shipment]
+FAILED tests/domain/test_shipments.py::test_read_aggregate_is_one_version[detail-shipmentitem]
+FAILED tests/domain/test_shipments.py::test_read_aggregate_is_one_version[list-shipment]
+FAILED tests/domain/test_shipments.py::test_read_aggregate_is_one_version[list-shipmentitem]
+FAILED tests/domain/test_shipments.py::test_read_aggregate_is_one_version[history-shipment]
+7 failed, 1 passed, 1 warning in 1.95s
+
+```
+2. After pytest, `C run --rm api uv run --frozen python -m app.initial_data` succeeded. Browser RED with shipments.spec.ts: desktop failed missing exit keyframes. First mobile conflict attempt timed out because visibilitychange was dispatched to document; corrected to window (the real listener target), then mobile RED observed `Expected: 409 / Received: 200`. No production fix preceded that effective conflict RED. Logs: task-3-fix2-browser-red-motion.log and task-3-fix2-browser-red-conflict.log.
+3. Same targeted backend command GREEN: `8 passed, 1 warning in 1.40s`.
+4. `C build api frontend` exit 0: `api Built`, `frontend Built`; frozen dependencies, TypeScript and Vite build succeeded (task-3-fix2-build.log).
+5. `C run --rm api uv run --frozen pytest -q`:
+```text
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+139 passed, 1 warning in 16.71s
+```
+6. Ruff initially found five unused SQL event callback parameters; an attempted local edit failed with Windows GBK decode before any write. Explicit UTF-8 edit renamed these parameters with underscores. `C run --rm api uv run --frozen ruff check app/domain/shipments/service.py tests/domain/test_shipments.py tests/api/test_ownership.py`: `All checks passed!`. No behavior changed after full pytest.
+7. Biome run from repository root rejected nested frontend configuration; reran from /app/frontend using existing Bun container, `Formatted 4 files in 96ms. Fixed 4 files.` No configuration/dependency changes.
+8. After full pytest: `C run --rm api uv run --frozen python -m app.initial_data` → `Initial data created`; `C up -d --wait api frontend` → db/api/frontend healthy. No pytest/browser concurrency. With PLAYWRIGHT_BASE_URL=http://127.0.0.1:18003 and Edge executable, `node node_modules/@playwright/test/cli.js test --config frontend/playwright.config.ts --project chromium --no-deps --reporter line --workers 1`:
+```text
+[5/8] [chromium] › frontend\tests\sidebar.spec.ts:27:3 › desktop sidebar uses compositor motion (no-preference)
+[6/8] [chromium] › frontend\tests\sidebar.spec.ts:59:3 › mobile sidebar touch target and drawer (no-preference)
+[7/8] [chromium] › frontend\tests\sidebar.spec.ts:27:3 › desktop sidebar uses compositor motion (reduce)
+[8/8] [chromium] › frontend\tests\sidebar.spec.ts:59:3 › mobile sidebar touch target and drawer (reduce)
+  8 passed (25.6s)
+```
+9. `python -B -m unittest discover -s tests -p test_logistics_plan.py -v`: `Ran 3 tests ... OK`; `openspec validate build-logistics-agent-demo --strict`: `Change 'build-logistics-agent-demo' is valid`. `git diff --check`: no whitespace errors.
+
+Self-review only, no independent reviewer claimed. Full relevant diff reviewed against all five findings. Existing AnyIO/pytest deprecation and browser NO_COLOR warning persist; Compose also reports pre-existing wm-task3-migration-generator orphan, left untouched. No three-attempt unresolved blocker. No paid services, production deployment or future quotation/selection-invalidation validation performed. Remaining limitation: FOR SHARE holds until caller transaction ends; documented in runbook. Task3 fix scope DONE after the corresponding commit; 3.3 remains partially unfinished by design.
