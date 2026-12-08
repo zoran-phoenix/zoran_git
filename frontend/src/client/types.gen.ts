@@ -231,6 +231,187 @@ export type PackageInput_Output = {
 };
 
 /**
+ * PackageQuote
+ */
+export type PackageQuote = {
+    /**
+     * Package Id
+     */
+    package_id: string;
+    /**
+     * Reference
+     */
+    reference: string;
+    /**
+     * Actual Weight Kg
+     */
+    actual_weight_kg: string;
+    /**
+     * Volumetric Weight Kg
+     */
+    volumetric_weight_kg: string;
+    /**
+     * Chargeable Weight Kg
+     */
+    chargeable_weight_kg: string;
+    /**
+     * Basis
+     */
+    basis: string;
+    /**
+     * First Fee
+     */
+    first_fee: string;
+    /**
+     * Additional Steps
+     */
+    additional_steps: number;
+    /**
+     * Additional Fee
+     */
+    additional_fee: string;
+    /**
+     * Handling Fee
+     */
+    handling_fee: string;
+    /**
+     * Total
+     */
+    total: string;
+    /**
+     * Reasons
+     */
+    reasons: Array<string>;
+};
+
+/**
+ * QuoteCalculation
+ */
+export type QuoteCalculation = {
+    /**
+     * Channel Id
+     */
+    channel_id: string;
+    /**
+     * Channel Name
+     */
+    channel_name: string;
+    /**
+     * Days Min
+     */
+    days_min: number;
+    /**
+     * Days Max
+     */
+    days_max: number;
+    /**
+     * Divisor
+     */
+    divisor: number;
+    /**
+     * Packages
+     */
+    packages: Array<PackageQuote>;
+    /**
+     * Total
+     */
+    total: string;
+    /**
+     * Eligible
+     */
+    eligible: boolean;
+    /**
+     * Reasons
+     */
+    reasons: Array<string>;
+};
+
+/**
+ * QuoteSelectionView
+ */
+export type QuoteSelectionView = {
+    /**
+     * Quote Id
+     */
+    quote_id: string;
+    /**
+     * Channel Id
+     */
+    channel_id: string;
+    /**
+     * Input Version
+     */
+    input_version: number;
+    /**
+     * Selected At
+     */
+    selected_at: string;
+    /**
+     * Stale
+     */
+    stale: boolean;
+};
+
+/**
+ * QuoteSnapshotView
+ */
+export type QuoteSnapshotView = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Shipment Id
+     */
+    shipment_id: string;
+    /**
+     * Shipment Version
+     */
+    shipment_version: number;
+    /**
+     * Input Version
+     */
+    input_version: number;
+    /**
+     * Input Signature
+     */
+    input_signature: string;
+    /**
+     * Rule Version
+     */
+    rule_version: string;
+    /**
+     * Currency
+     */
+    currency?: 'CNY';
+    /**
+     * Goods Currency
+     */
+    goods_currency?: 'USD';
+    /**
+     * Simulated
+     */
+    simulated?: true;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Calculations
+     */
+    calculations: Array<QuoteCalculation>;
+    /**
+     * Recommended Channel Id
+     */
+    recommended_channel_id: string | null;
+    /**
+     * Stale
+     */
+    stale: boolean;
+    selection: QuoteSelectionView | null;
+};
+
+/**
  * RevisionView
  */
 export type RevisionView = {
@@ -262,6 +443,20 @@ export type RevisionView = {
     new_value: {
         [key: string]: unknown;
     };
+};
+
+/**
+ * SelectQuoteInput
+ */
+export type SelectQuoteInput = {
+    /**
+     * Expected Version
+     */
+    expected_version: number;
+    /**
+     * Channel Id
+     */
+    channel_id: string;
 };
 
 /**
@@ -476,6 +671,10 @@ export type ShipmentView = {
      * Version
      */
     version: number;
+    /**
+     * Quote Version
+     */
+    quote_version: number;
     /**
      * Total Amount
      */
@@ -1056,3 +1255,95 @@ export type shipmentsShipmentHistoryResponses = {
 };
 
 export type shipmentsShipmentHistoryResponse = shipmentsShipmentHistoryResponses[keyof shipmentsShipmentHistoryResponses];
+
+export type quotesGetQuotesData = {
+    body?: never;
+    path: {
+        /**
+         * Shipment Id
+         */
+        shipment_id: string;
+    };
+    query?: never;
+    url: '/api/v1/shipments/{shipment_id}/quotes';
+};
+
+export type quotesGetQuotesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type quotesGetQuotesError = quotesGetQuotesErrors[keyof quotesGetQuotesErrors];
+
+export type quotesGetQuotesResponses = {
+    /**
+     * Response Quotes-Get Quotes
+     *
+     * Successful Response
+     */
+    200: Array<QuoteSnapshotView>;
+};
+
+export type quotesGetQuotesResponse = quotesGetQuotesResponses[keyof quotesGetQuotesResponses];
+
+export type quotesCreateQuoteData = {
+    body?: never;
+    path: {
+        /**
+         * Shipment Id
+         */
+        shipment_id: string;
+    };
+    query?: never;
+    url: '/api/v1/shipments/{shipment_id}/quotes';
+};
+
+export type quotesCreateQuoteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type quotesCreateQuoteError = quotesCreateQuoteErrors[keyof quotesCreateQuoteErrors];
+
+export type quotesCreateQuoteResponses = {
+    /**
+     * Successful Response
+     */
+    201: QuoteSnapshotView;
+};
+
+export type quotesCreateQuoteResponse = quotesCreateQuoteResponses[keyof quotesCreateQuoteResponses];
+
+export type quotesSelectQuoteData = {
+    body: SelectQuoteInput;
+    path: {
+        /**
+         * Quote Id
+         */
+        quote_id: string;
+    };
+    query?: never;
+    url: '/api/v1/quotes/{quote_id}/selection';
+};
+
+export type quotesSelectQuoteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type quotesSelectQuoteError = quotesSelectQuoteErrors[keyof quotesSelectQuoteErrors];
+
+export type quotesSelectQuoteResponses = {
+    /**
+     * Successful Response
+     */
+    200: QuoteSelectionView;
+};
+
+export type quotesSelectQuoteResponse = quotesSelectQuoteResponses[keyof quotesSelectQuoteResponses];

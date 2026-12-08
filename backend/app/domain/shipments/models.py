@@ -11,6 +11,7 @@ class Shipment(SQLModel, table=True):
     id: UUID = Field(default_factory=uuid4, primary_key=True)
     owner_id: UUID = Field(foreign_key="user.id", ondelete="CASCADE", index=True)
     version: int = 1
+    quote_version: int = 1
     order_reference: str
     origin_address: str
     origin_country: str

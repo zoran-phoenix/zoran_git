@@ -32,7 +32,7 @@ def test_copies_do_not_share_mutable_state(db, business_accounts):
         assert {r.item_id for r in saved.allocations} == {r.id for r in saved.items}
         assert {r.package_id for r in saved.allocations} == {r.id for r in saved.packages}
         assert saved.total_amount == Decimal('20.10')
-    data = a.model_dump(exclude={'id', 'owner_id', 'version', 'total_amount'})
+    data = a.model_dump(exclude={'id', 'owner_id', 'version', 'quote_version', 'total_amount'})
     for allocation in data['allocations']:
         allocation.pop('sku')
     changed = ShipmentInput(**data)

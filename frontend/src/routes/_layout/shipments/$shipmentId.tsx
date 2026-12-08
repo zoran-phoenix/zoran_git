@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { ShipmentsService } from "@/client"
+import { QuotePanel } from "@/components/Quotes/QuotePanel"
 import { exitShipment, ShipmentForm } from "@/components/Shipments/ShipmentForm"
 import { Button } from "@/components/ui/button"
 
@@ -90,6 +91,7 @@ function ShipmentDetail() {
               ))}
             </dl>
             <p>商品金额 USD {Number(shipment.total_amount).toFixed(2)}</p>
+            <QuotePanel shipmentId={shipment.id} version={shipment.version} />
             <section className="space-y-3">
               <h2 className="text-xl font-semibold">商品</h2>
               {shipment.items.map((row) => (

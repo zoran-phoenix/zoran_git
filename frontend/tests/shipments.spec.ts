@@ -301,6 +301,7 @@ for (const mobile of [false, true]) {
       id: _id,
       owner_id: _owner,
       version,
+      quote_version: _quoteVersion,
       total_amount: _total,
       ...current
     } = await (await request.get(path, { headers: userHeaders })).json()

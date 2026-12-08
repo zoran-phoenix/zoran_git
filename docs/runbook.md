@@ -1,6 +1,6 @@
 # 本机启动与验证
 
-当前阶段提供登录、账号管理及多包裹发货任务创建、查询、编辑。报价及文档处理按后续任务加入。运行前需启动 Docker Desktop 的 Linux 引擎；Windows 本机不要求安装 Python 3.14 或 Bun。
+当前阶段提供登录、账号管理、多包裹发货任务创建、查询、编辑和确定性模拟报价及整票渠道选择。文档处理按后续任务加入。运行前需启动 Docker Desktop 的 Linux 引擎；Windows 本机不要求安装 Python 3.14 或 Bun。
 
 ## 合成小包案例（Task4）
 
@@ -117,4 +117,14 @@ node node_modules/@playwright/test/cli.js test --config frontend/playwright.conf
 
 预期后端 139 passed，浏览器 8 passed。浏览器覆盖两商品两箱保存/刷新/编辑、实重字段错误、编辑期间后台刷新后的 409 防覆盖、删行和创建/编辑退出过渡，桌面及 390px 减少动态效果、44px 点击目标和 16px 输入。pytest 与浏览器不要并发；后端并发测试使用真实 PostgreSQL 的独立连接和同步屏障。
 
-表单字段及 expected_version 固定在打开编辑时的同一快照，后台刷新不改变提交基准。商品数量/单价仍允许最多 24 位、8 位小数；金额以局部 Decimal 精度计算并在提交前构造响应。列表、详情及历史读取对所属任务加 PostgreSQL FOR SHARE 锁，事务结束释放；直接服务调用者应及时结束读取事务，避免阻塞写入。写入仍按 User → Shipment 加锁，读取不获取 User 写锁。3.3 的选择性结果失效及对应测试待报价/审核结果实体实现，源任务保持未完成。
+表单字段及 expected_version 固定在打开编辑时的同一快照，后台刷新不改变提交基准。商品数量/单价仍允许最多 24 位、8 位小数；金额以局部 Decimal 精度计算并在提交前构造响应。列表、详情及历史读取对所属任务加 PostgreSQL FOR SHARE 锁，事务结束释放；直接服务调用者应及时结束读取事务，避免阻塞写入。写入仍按 User → Shipment 加锁，读取不获取 User 写锁。3.3 的报价选择性失效已在 Task5 实现；审核结果部分待后续任务实现，源任务保持未完成。
+
+## 模拟报价（Task5）
+
+任务详情点击“生成模拟报价”，逐包查看实重、体积重、向上进位至 0.5kg 的计费重和首重/续重/操作费，再选择整票唯一渠道。可切换“仅看符合方案”；无符合渠道不会默认兜底。仅支持 CN→US 普通货、完整地址和 USD 商品货值；运费 CNY，不转换货值、不要求审核完成，也不代表审核通过或可真实发运。
+
+规则 `demo-quotes-v1`：经济 8–12 天、除数6000、20kg/最长100cm/三边和200cm、55+22/续0.5kg+5；标准5–8天、6000、30kg/120cm/240cm、75+28+8；优先3–5天、5000、30kg/120cm/240cm、110+38+10。限制按每包计费重判断，一包超限整票排除。先要求时效上限≤期望，再按整票价、时效上限、稳定渠道ID排序。费用逐包 Decimal 精确到分后汇总，绝不合并尺寸。
+
+任务 `version` 记录所有修改；`quote_version` 仅随起运/目的地地址、国家、目的地邮编、期望天数、货类、币种或包裹UUID/尺寸/重量变化递增。名称、订单引用、商品/装箱数量、贸易条款、包裹显示编号不使报价过期；快照保留原输入、签名、任务和报价输入版本及规则版本。改重后再改回仍需重新报价。历史报价与历史选择保留，旧版本选择返回409；选择请求 `expected_version` 指报价的 `input_version`。规则版本不一致也失效。整票选择和改重沿用 User→Shipment 锁顺序，无管理员归属旁路。
+
+独立验证栈：复制 ignored 测试 env 至 `.env.task5`，设置 `TEST_FRONTEND_PORT=18005`，运行 `docker compose --env-file .env.task5 -p wm-test-task5 -f compose.test.yml run --rm api uv run --frozen alembic upgrade head`。测试运行同前缀 `uv run --frozen pytest`；测试会清理测试账号，浏览器前重新执行 `python -m app.initial_data`。常驻 API 源码变更后须重启 API；浏览器 `PLAYWRIGHT_BASE_URL=http://127.0.0.1:18005`。不得与 pytest 同时运行浏览器，也不删除卷或操作其他 Compose 项目。

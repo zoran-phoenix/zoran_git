@@ -2,7 +2,7 @@
 
 import { type Client, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginTestTokenData, loginTestTokenResponses, shipmentsCopyShipmentCaseData, shipmentsCopyShipmentCaseErrors, shipmentsCopyShipmentCaseResponses, shipmentsCreateShipmentData, shipmentsCreateShipmentErrors, shipmentsCreateShipmentResponses, shipmentsGetShipmentData, shipmentsGetShipmentErrors, shipmentsGetShipmentResponses, shipmentsListShipmentsData, shipmentsListShipmentsResponses, shipmentsShipmentHistoryData, shipmentsShipmentHistoryErrors, shipmentsShipmentHistoryResponses, shipmentsUpdateShipmentData, shipmentsUpdateShipmentErrors, shipmentsUpdateShipmentResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses } from './types.gen';
+import type { loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginTestTokenData, loginTestTokenResponses, quotesCreateQuoteData, quotesCreateQuoteErrors, quotesCreateQuoteResponses, quotesGetQuotesData, quotesGetQuotesErrors, quotesGetQuotesResponses, quotesSelectQuoteData, quotesSelectQuoteErrors, quotesSelectQuoteResponses, shipmentsCopyShipmentCaseData, shipmentsCopyShipmentCaseErrors, shipmentsCopyShipmentCaseResponses, shipmentsCreateShipmentData, shipmentsCreateShipmentErrors, shipmentsCreateShipmentResponses, shipmentsGetShipmentData, shipmentsGetShipmentErrors, shipmentsGetShipmentResponses, shipmentsListShipmentsData, shipmentsListShipmentsResponses, shipmentsShipmentHistoryData, shipmentsShipmentHistoryErrors, shipmentsShipmentHistoryResponses, shipmentsUpdateShipmentData, shipmentsUpdateShipmentErrors, shipmentsUpdateShipmentResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -259,6 +259,48 @@ export class ShipmentsService {
             security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/shipments/{shipment_id}/revisions',
             ...options
+        });
+    }
+}
+
+export class QuotesService {
+    /**
+     * Get Quotes
+     */
+    public static getQuotes<ThrowOnError extends boolean = true>(options: Options<quotesGetQuotesData, ThrowOnError>) {
+        return (options.client ?? client).get<quotesGetQuotesResponses, quotesGetQuotesErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/shipments/{shipment_id}/quotes',
+            ...options
+        });
+    }
+
+    /**
+     * Create Quote
+     */
+    public static createQuote<ThrowOnError extends boolean = true>(options: Options<quotesCreateQuoteData, ThrowOnError>) {
+        return (options.client ?? client).post<quotesCreateQuoteResponses, quotesCreateQuoteErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/shipments/{shipment_id}/quotes',
+            ...options
+        });
+    }
+
+    /**
+     * Select Quote
+     */
+    public static selectQuote<ThrowOnError extends boolean = true>(options: Options<quotesSelectQuoteData, ThrowOnError>) {
+        return (options.client ?? client).post<quotesSelectQuoteResponses, quotesSelectQuoteErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/quotes/{quote_id}/selection',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
         });
     }
 }

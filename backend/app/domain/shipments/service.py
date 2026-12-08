@@ -169,7 +169,12 @@ def update_shipment(
     shipment = owned_shipment(session, actor, shipment_id, lock=True)
     if shipment.version != expected_version:
         raise HTTPException(409, "任务已更新，请重新查看后确认")
-    old = view(session, shipment).model_dump(mode="json")
+    from app.domain.quotes.rules import input_signature
+
+    previous = view(session, shipment)
+    old = previous.model_dump(mode="json")
+    if input_signature(previous) != input_signature(data):
+        shipment.quote_version += 1
     for key, value in data.model_dump(
         exclude={"items", "packages", "allocations"}
     ).items():

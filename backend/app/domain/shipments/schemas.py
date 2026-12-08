@@ -133,6 +133,7 @@ class ShipmentView(ShipmentInput):
     id: UUID
     owner_id: UUID
     version: int
+    quote_version: int
     allocations: list[AllocationView]
     total_amount: Decimal
 
