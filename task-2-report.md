@@ -41,3 +41,29 @@ Ruling：沿用 PATCH /users/{id} 的 password 字段执行重置，避免另造
 按认证链（登录→JWT→每请求DB校验→首改依赖）、所有现有用户入口、初始化、fixture、客户端及清态逐一检查。fixtures通过真实改密接口完成首改，不修改生产初始化行为。改密、重置、停用均有旧token真实接口检查；错误版本/无版本/非法UUID为401；管理员首改无旁路；角色/owner拒绝；秘密不在UserPublic。仅本次作者self-review，无独立评审，按用户要求不创建reviewer。
 
 限制：仅Windows Edge Chromium实测，未验证Firefox/WebKit/Linux浏览器；Shipment归属/队列工具留Task3及后续实体任务。保留独立测试栈/卷供复核。未执行OCR/模型付费测试（与Task2无关）。并发密码变更未做数据库锁压力测试；当前任务验证顺序完成操作后的凭证立即撤销。
+
+## Important 并发凭证修复（2026-12-08）
+
+修复 BASE：0f88509a253efdee49280785e50162c3a59a1ab3。独立执行，无子代理。先读本目录 task-2-review-result.md、task-2-brief.md、task-2-report.md；只处理 Important 并发版本丢失与旧请求覆盖。GitHub SQLAlchemy session.py 已读取，采用现有 SQLModel/SQLAlchemy 的 refresh(with_for_update=True)、get(populate_existing=True, with_for_update=True)，无新依赖/迁移/通用框架。
+
+### 改动与串行化语义
+
+凭证写入专用认证依赖在原 JWT 验证后，锁定并刷新操作者，重新比对 active/version；管理员权限与首改限制在刷新后检查。自己的改密在此锁内验证 current_password，写密码/标记/版本并提交；旧 token 请求不能覆盖已完成的 reset/change/disable。管理员更新先锁操作者，再锁定并刷新目标账号，锁后检查目标管理员身份与邮箱冲突。CRUD update_user 同样锁后刷新，保护直接调用者。所有锁由同一个 Session 持有到 commit/rollback，不仅原子 increment。两个有效管理员 reset 按锁顺序执行，各增一次版本；后提交者替换密码并撤销前一次 token。恢复账号不倒退版本，reset 不复活已停用账号。
+
+### 确定性 RED → GREEN 与命令
+
+命令均在仓库根目录，环境来自 ignored .env（不是名为 ignored.env 的新文件）。所有 compose 操作限定 -p wm-test-task2 -f compose.test.yml；未删卷、未触碰其他项目。新测试用真实 PostgreSQL Session + ThreadPoolExecutor + 两个 Events：旧 session 已完成认证并缓存目标后发信号，另一个真实 API session 完成提交（及必要的 token 签发）后再释放旧请求。无 sleep、无随机压力、无 DB mock；10 秒只用于事件/任务超时保护。测试直接调用真实依赖与路由/CRUD，其他事务通过真实 HTTP API；删除锁后刷新/版本复核会破坏对应断言。
+
+- `docker compose --env-file .env -p wm-test-task2 -f compose.test.yml run --rm api uv run --frozen alembic upgrade head`：exit0，先迁移既有独立测试库，无 schema 变更。
+- 实施前 `... pytest tests/api/test_credential_concurrency.py -q --tb=short`：RED，pytest exit1，6 failed、1 passed。两次 reset 后第一次 token 错误返回200；reset/change/disable/disable_restore 后旧改密错误成功；reset 后旧 disable 丢失版本。restore 原本通过，不计为 RED。原始失败展开含临时测试凭证，日志已替换为脱敏失败摘要；之后统一 --tb=no，不保留凭证。PowerShell 后接读取日志的命令返回0，pytest 的实际 exit1 由失败摘要和 compose 输出确认，不冒称 RED 命令成功。
+- 首轮 GREEN：11 passed、1 warning；后补 reset/disable 双向与 CRUD 入口保护，最终新增14项。后补覆盖不单独宣称先红。
+- `docker compose --env-file .env -p wm-test-task2 -f compose.test.yml run --rm api uv run --frozen pytest -q --tb=no`：exit0，73 passed、1 warning，12.35s（含所有原有后端测试）。日志 task-2-fix-backend.log。
+- `docker compose --env-file .env -p wm-test-task2 -f compose.test.yml run --rm api uv run --frozen ruff check app/api/deps.py app/api/routes/login.py app/api/routes/users.py app/core/security.py app/crud.py app/models.py tests/api/test_credential_concurrency.py tests/api/test_identity.py tests/api/routes/test_users.py tests/conftest.py tests/crud/test_user.py tests/utils/user.py tests/utils/utils.py`：exit0，All checks passed。
+- 额外全目录 `... ruff check app tests` 曾 exit1：本次 users.py 导入排序已修正；既存 app/initial_data.py:1 I001 未修改，避免越界修复。全目录 Ruff 不宣称通过。
+- `python -B -m unittest discover -s tests -p test_logistics_plan.py -v`：exit0，3 passed；`git diff --check`：exit0。
+
+### 自审与风险
+
+逐项检查认证依赖、路由、CRUD、调用者及测试：锁后刷新避免 identity map 旧快照；版本复核拒绝失效操作者；权限与当前密码检查不早于锁；reset/disable/restore 使用同一目标锁；SQLModel 仅更新请求字段，不从旧状态还原 active。重置 token 的断言通过真实 /users/me 请求，版本和最终散列通过 DB 验证，未打印密码/token/散列。无 UI/API schema 变化，不重跑浏览器、不生成客户端。两处报告保持一致。无独立 reviewer，只有作者自审。
+
+剩余风险/边界：使用 PostgreSQL 默认 READ COMMITTED 事务语义；对同一操作者的凭证操作会排队，锁覆盖密码散列耗时。未做吞吐/压力测试，不把确定性回归宣称为压力验证。保留既存 AnyIO CallSpec2 弃用警告及上述无关 Ruff 问题。本修复不改登录时旧散列升级流程或其他资料写入。测试结束会按原 fixture 清理测试账号；测试栈与卷保留，无生产数据操作。没有反复阻塞，不涉及三次重试上限。

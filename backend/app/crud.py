@@ -17,6 +17,8 @@ def create_user(*, session: Session, user_create: UserCreate) -> User:
 
 
 def update_user(*, session: Session, db_user: User, user_in: UserUpdate) -> Any:
+    # Refresh under the row lock: an earlier request may already have committed.
+    session.refresh(db_user, with_for_update=True)
     user_data = user_in.model_dump(exclude_unset=True)
     extra_data = {}
     if "password" in user_data:

@@ -7,8 +7,10 @@ from sqlmodel import col, func, select
 from app import crud
 from app.api.deps import (
     BusinessUser,
+    CredentialUser,
     CurrentUser,
     SessionDep,
+    get_credential_superuser,
     get_current_active_superuser,
 )
 from app.core.security import get_password_hash, verify_password
@@ -92,7 +94,7 @@ def update_user_me(
 
 @router.patch("/me/password", response_model=Message)
 def update_password_me(
-    *, session: SessionDep, body: UpdatePassword, current_user: CurrentUser
+    *, session: SessionDep, body: UpdatePassword, current_user: CredentialUser
 ) -> Any:
     """
     Update own password.
@@ -143,7 +145,7 @@ def read_user_by_id(
 
 @router.patch(
     "/{user_id}",
-    dependencies=[Depends(get_current_active_superuser)],
+    dependencies=[Depends(get_credential_superuser)],
     response_model=UserPublic,
 )
 def update_user(
@@ -156,7 +158,7 @@ def update_user(
     Update a user.
     """
 
-    db_user = session.get(User, user_id)
+    db_user = session.get(User, user_id, populate_existing=True, with_for_update=True)
     if not db_user:
         raise HTTPException(
             status_code=404,

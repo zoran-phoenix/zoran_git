@@ -47,6 +47,18 @@ def get_current_user(session: SessionDep, token: TokenDep) -> User:
 CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
+def get_current_user_for_update(session: SessionDep, token: TokenDep) -> User:
+    user = get_current_user(session=session, token=token)
+    version = user.credential_version
+    session.refresh(user, with_for_update=True)
+    if not user.is_active or user.credential_version != version:
+        raise HTTPException(status_code=401, detail="登录已失效，请重新登录")
+    return user
+
+
+CredentialUser = Annotated[User, Depends(get_current_user_for_update)]
+
+
 def require_business_user(current_user: CurrentUser) -> User:
     if current_user.must_change_password:
         raise HTTPException(status_code=403, detail="必须先修改密码")
@@ -62,3 +74,9 @@ def get_current_active_superuser(current_user: BusinessUser) -> User:
             status_code=403, detail="The user doesn't have enough privileges"
         )
     return current_user
+
+
+def get_credential_superuser(current_user: CredentialUser) -> User:
+    return get_current_active_superuser(
+        current_user=require_business_user(current_user=current_user)
+    )
