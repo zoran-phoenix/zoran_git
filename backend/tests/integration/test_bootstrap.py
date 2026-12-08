@@ -27,9 +27,46 @@ def test_compose_keeps_database_private_and_frontend_local():
     assert frontend_ports == ["127.0.0.1:8000:80"]
 
 
-def test_admin_init_requires_explicit_credentials(monkeypatch):
+@pytest.mark.parametrize(
+    ("email", "password", "error"),
+    [
+        (None, "test-only-password", "Both first administrator"),
+        ("bootstrap@example.com", None, "Both first administrator"),
+        (None, None, "Set FIRST_SUPERUSER"),
+        ("bootstrap@example.com", "changethis", "changethis"),
+    ],
+    ids=["missing-email", "missing-password", "missing-both", "default-password"],
+)
+def test_admin_init_requires_explicit_credentials(email, password, error):
+    import os
+    import subprocess
+    import sys
+
+    env = os.environ.copy()
+    for key, value in [("FIRST_SUPERUSER", email), ("FIRST_SUPERUSER_PASSWORD", password)]:
+        if value is None:
+            env.pop(key, None)
+        else:
+            env[key] = value
+    result = subprocess.run(
+        [sys.executable, "-m", "app.initial_data"],
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode != 0
+    assert error in result.stderr
+
+
+def test_admin_init_is_idempotent(db):
+    from sqlmodel import select
+
     from app import initial_data
-    monkeypatch.delenv("FIRST_SUPERUSER")
-    monkeypatch.delenv("FIRST_SUPERUSER_PASSWORD")
-    with pytest.raises(ValueError, match="FIRST_SUPERUSER"):
-        initial_data.init()
+    from app.core.config import settings
+    from app.models import User
+
+    initial_data.init()
+    initial_data.init()
+    admins = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).all()
+    assert len(admins) == 1
+    assert admins[0].is_superuser
