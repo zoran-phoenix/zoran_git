@@ -2,7 +2,7 @@
 
 import { type Client, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginTestTokenData, loginTestTokenResponses, shipmentsCreateShipmentData, shipmentsCreateShipmentErrors, shipmentsCreateShipmentResponses, shipmentsGetShipmentData, shipmentsGetShipmentErrors, shipmentsGetShipmentResponses, shipmentsListShipmentsData, shipmentsListShipmentsResponses, shipmentsShipmentHistoryData, shipmentsShipmentHistoryErrors, shipmentsShipmentHistoryResponses, shipmentsUpdateShipmentData, shipmentsUpdateShipmentErrors, shipmentsUpdateShipmentResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses } from './types.gen';
+import type { loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginTestTokenData, loginTestTokenResponses, shipmentsCopyShipmentCaseData, shipmentsCopyShipmentCaseErrors, shipmentsCopyShipmentCaseResponses, shipmentsCreateShipmentData, shipmentsCreateShipmentErrors, shipmentsCreateShipmentResponses, shipmentsGetShipmentData, shipmentsGetShipmentErrors, shipmentsGetShipmentResponses, shipmentsListShipmentsData, shipmentsListShipmentsResponses, shipmentsShipmentHistoryData, shipmentsShipmentHistoryErrors, shipmentsShipmentHistoryResponses, shipmentsUpdateShipmentData, shipmentsUpdateShipmentErrors, shipmentsUpdateShipmentResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -182,6 +182,18 @@ export class UtilsService {
 }
 
 export class ShipmentsService {
+    /**
+     * Copy Shipment Case
+     */
+    public static copyShipmentCase<ThrowOnError extends boolean = true>(options: Options<shipmentsCopyShipmentCaseData, ThrowOnError>) {
+        return (options.client ?? client).post<shipmentsCopyShipmentCaseResponses, shipmentsCopyShipmentCaseErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/shipments/cases/{case_id}/copy',
+            ...options
+        });
+    }
+
     /**
      * List Shipments
      */

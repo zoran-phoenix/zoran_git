@@ -2,6 +2,16 @@
 
 当前阶段提供登录、账号管理及多包裹发货任务创建、查询、编辑。报价及文档处理按后续任务加入。运行前需启动 Docker Desktop 的 Linux 引擎；Windows 本机不要求安装 Python 3.14 或 Bun。
 
+## 合成小包案例（Task4）
+
+在“发货任务”点击“复制合成小包案例”，会创建归属当前登录用户的普通货任务并打开详情，可继续编辑。案例为中国至美国的一箱合成笔记本，商品金额 USD 20.10，全部地址与人员为合成信息。每次点击成功都会生成新的订单引用和任务、商品、包裹、装箱 UUID；其他用户及管理员无法读取你的副本。复制后改动只作用于该副本。
+
+API 为 `POST /api/v1/shipments/cases/small-parcel/copy`，无需请求体，身份由登录会话确定；未知案例返回 404。案例原件 `samples/cases/small-parcel.json` 随 API 镜像打包，只读取，不写回；测试 Compose 将该目录挂载为只读。更新已有安装时需重新构建 API 镜像。数据库副本按正常卷持久化，`down` 后 `up -d --wait` 仍可查询，禁止 `down -v`。
+
+本次只复制已存在的任务及其明细实体。文件/文档、轨迹事件和 `demo_now` 尚无实体，后续 Task6/7/12 补充相应复制与隔离验证；当前案例不代表真实承运、OCR、AI 或预警结果，任务 3.3 的选择性结果失效仍 pending。
+
+Task4 独立测试使用忽略的 `.env.task4`，填写与 `.env.example` 相同的 `TEST_` 配置并设 `TEST_FRONTEND_PORT=18004`；下文命令的 `--env-file .env -p wm-test` 替换为 `--env-file .env.task4 -p wm-test-task4`。先迁移，再运行 `run --rm api uv run --frozen pytest tests/domain/test_cases.py -v` 或完整 `pytest -q`；随后重新初始化管理员，再启动 API/前端。浏览器设置 `PLAYWRIGHT_BASE_URL=http://127.0.0.1:18004`，按下文 Node/Edge 命令运行 `frontend/tests/cases.spec.ts`。该测试读取 `.env.task4`，覆盖重复复制、编辑隔离、刷新及桌面/移动端动画与触控尺寸；其他既有浏览器回归仍读取 `.env`，同时运行时两份环境的管理员测试凭据须一致。不要同时运行 pytest 与浏览器测试。
+
 1. 在仓库根目录复制 `.env.example` 为 `.env`，填写独立随机的 `POSTGRES_PASSWORD`、`SECRET_KEY`、`FIRST_SUPERUSER` 和 `FIRST_SUPERUSER_PASSWORD`。测试环境另填 `TEST_` 前缀变量，使用与日常库不同的密码。`.env` 已忽略，禁止提交真实密钥。
 2. 运行 `docker compose --env-file .env config` 核对配置；`docker compose --env-file .env build` 构建镜像。
 3. 运行 `docker compose --env-file .env up -d db` 等待数据库健康，然后执行 `docker compose --env-file .env run --rm api uv run alembic upgrade head` 和 `docker compose --env-file .env run --rm api uv run python -m app.initial_data`。初始化命令只能使用显式管理员邮箱和密码；重复运行不会创建第二个首管理员。

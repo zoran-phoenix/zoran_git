@@ -4,6 +4,7 @@ from fastapi import APIRouter
 
 from app.api.deps import BusinessUser, SessionDep
 from app.domain.shipments import service
+from app.domain.shipments.cases import copy_case
 from app.domain.shipments.schemas import (
     RevisionView,
     ShipmentInput,
@@ -12,6 +13,11 @@ from app.domain.shipments.schemas import (
 )
 
 router = APIRouter(prefix="/shipments", tags=["shipments"])
+
+
+@router.post("/cases/{case_id}/copy", response_model=ShipmentView, status_code=201)
+def copy_shipment_case(session: SessionDep, actor: BusinessUser, case_id: str):
+    return copy_case(session, actor, case_id)
 
 
 @router.post("/", response_model=ShipmentView, status_code=201)

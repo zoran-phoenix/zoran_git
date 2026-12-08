@@ -892,6 +892,36 @@ export type utilsHealthCheckResponses = {
 
 export type utilsHealthCheckResponse = utilsHealthCheckResponses[keyof utilsHealthCheckResponses];
 
+export type shipmentsCopyShipmentCaseData = {
+    body?: never;
+    path: {
+        /**
+         * Case Id
+         */
+        case_id: string;
+    };
+    query?: never;
+    url: '/api/v1/shipments/cases/{case_id}/copy';
+};
+
+export type shipmentsCopyShipmentCaseErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type shipmentsCopyShipmentCaseError = shipmentsCopyShipmentCaseErrors[keyof shipmentsCopyShipmentCaseErrors];
+
+export type shipmentsCopyShipmentCaseResponses = {
+    /**
+     * Successful Response
+     */
+    201: ShipmentView;
+};
+
+export type shipmentsCopyShipmentCaseResponse = shipmentsCopyShipmentCaseResponses[keyof shipmentsCopyShipmentCaseResponses];
+
 export type shipmentsListShipmentsData = {
     body?: never;
     path?: never;

@@ -3,6 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { ShipmentsService } from "@/client"
+import { CasePicker } from "@/components/Shipments/CasePicker"
 import { exitShipment, ShipmentForm } from "@/components/Shipments/ShipmentForm"
 import { Button } from "@/components/ui/button"
 
@@ -44,6 +45,14 @@ function Shipments() {
               创建任务
             </Button>
           </div>
+          <CasePicker
+            onCopied={(saved) => {
+              void navigate({
+                to: "/shipments/$shipmentId",
+                params: { shipmentId: saved.id },
+              })
+            }}
+          />
           {query.isPending && <p>加载中</p>}
           {query.isError && <p role="alert">任务加载失败，请刷新重试</p>}
           {query.data?.data.length === 0 && <p>暂无发货任务</p>}

@@ -34,6 +34,7 @@ services:
       - test-uploads:/app/uploads
       - ./backend/app:/app/backend/app:ro
       - ./backend/tests:/app/backend/tests:ro
+      - ./samples/cases:/app/samples/cases:ro
     command: ["fastapi", "run", "--workers", "1"]
   frontend:
     build:
