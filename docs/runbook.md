@@ -128,3 +128,25 @@ node node_modules/@playwright/test/cli.js test --config frontend/playwright.conf
 任务 `version` 记录所有修改；`quote_version` 仅随起运/目的地地址、国家、目的地邮编、期望天数、货类、币种或包裹UUID/尺寸/重量变化递增。名称、订单引用、商品/装箱数量、贸易条款、包裹显示编号不使报价过期；快照保留原输入、签名、任务和报价输入版本及规则版本。改重后再改回仍需重新报价。历史报价与历史选择保留，旧版本选择返回409；选择请求 `expected_version` 指报价的 `input_version`。规则版本不一致也失效。整票选择和改重沿用 User→Shipment 锁顺序，无管理员归属旁路。
 
 独立验证栈：复制 ignored 测试 env 至 `.env.task5`，设置 `TEST_FRONTEND_PORT=18005`，运行 `docker compose --env-file .env.task5 -p wm-test-task5 -f compose.test.yml run --rm api uv run --frozen alembic upgrade head`。测试运行同前缀 `uv run --frozen pytest`；测试会清理测试账号，浏览器前重新执行 `python -m app.initial_data`。常驻 API 源码变更后须重启 API；浏览器 `PLAYWRIGHT_BASE_URL=http://127.0.0.1:18005`。不得与 pytest 同时运行浏览器，也不删除卷或操作其他 Compose 项目。
+
+
+## 阶段一完整演示（Task6）
+
+独立栈使用 `wm-test-task6`、`.env.task6` 与 `TEST_FRONTEND_PORT=18006`。只复制 ignored 测试配置，不输出密钥。先 `docker compose --env-file .env.task6 -p wm-test-task6 -f compose.test.yml build api frontend`，再以同前缀 `run --rm api uv run alembic upgrade head`、`run --rm api uv run python -m app.initial_data`，最后 `up -d --wait api frontend`。已有任务迁移时各自初始化真实 UTC 演示时钟；新案例固定从 2026-01-01T00:00:00.123456Z 开始。UTC 精确存储，轨迹界面固定按 Asia/Shanghai 显示，与电脑时区无关，推进不改变真实时间或预算月份。
+
+完成登录与首次改密，在发货任务列表选择“复制正常运输/延误/清关受阻/派送失败案例”。每次复制两个包裹、全新 UUID、独立时钟，源 JSON 只读。详情生成报价，选择演示标准专线，再填小时数并推进模拟时间：
+
+| 案例 | 推进小时 | 可见结果 | 再推进 | 恢复结果 |
+| --- | --- | --- | --- | --- |
+| 正常运输 | 120 | 部分送达，无预警 | 24 | 全部送达 |
+| 延误 | 193 | 两包疑似延误与无更新待关注 | 107 | 全部送达，保留延误历史 |
+| 清关受阻 | 48 | 两包已报告异常 | 24 | 放行关闭；再24小时出现第二轮，后续放行/送达关闭 |
+| 派送失败 | 48 | 两包已报告异常 | 24 | 后续派送关闭；再24小时出现第二轮，后续派送/送达关闭 |
+
+`demo-v1` 规则：明确事件 clearance_blocked / delivery_failed 为已报告异常；发运超过当前有效所选渠道时效上限为疑似延误；最新可见事件后严格超过72小时为无更新待关注，恰72小时不触发。正常清关自身无异常。无选择或报价输入/规则过期时明确不可计算延误，既有延误不隐式清空或伪装恢复；重新报价选择后继续推进重新判断。每个包裹每规则只有一个活动预警；恢复后再次异常为新轮。一次推进跨越多个事件也保留中间异常及恢复记录。单包送达关闭该包全部活动预警，仅全部包裹送达才整票送达。
+
+推进参数为严格整数1–720小时，`request_id` UUID按任务隔离，相同请求不重复加时，改小时复用旧ID返回409；重试返回当前一致视图，不倒退到旧快照。未来计划仅存后端，不进入轨迹 DTO、报价快照或助手可调用服务的可见事件。事件id相同且内容相同不新增/不改版本，内容冲突409；可信事件录入服务不开放伪造承运商API。已持有轨迹的包裹不能删除或替换ID，返回409；允许保留ID修改重量/地址等，轨迹历史不会被删除。重播需复制新案例。
+
+所有读写服务含管理员均校验owner，写锁顺序User→Shipment。轨迹聚合读取持任务共享锁，直接调用方须结束读取事务；推进时钟、版本、幂等记录和预警在一个事务提交。阶段一无AI助手、通知起草/发送、真实承运商或审核通过承诺；界面无假草稿。
+
+验证按顺序执行，禁止pytest与浏览器并发：同Compose前缀 `run --rm api uv run pytest -q --tb=short` 后重新初始化管理员，再启动/重启API与前端。设置 `PLAYWRIGHT_BASE_URL=http://127.0.0.1:18006` 和Edge路径，运行根目录 `node node_modules/@playwright/test/cli.js test --config frontend/playwright.config.ts --project chromium --no-deps --reporter line --workers 1`。新增 `frontend/tests/stage-one.spec.ts` 覆盖四案例×桌面/390px减少动态；所有浏览器测试真实调用同一隔离栈，不用模型mock。不要删除卷或停止其他项目。

@@ -152,6 +152,7 @@
 .quote-surface, .quote-results, .quote-results [data-slot="card"] { animation: identity-enter 200ms ease-out; min-width: 0; }
 .quote-surface [data-slot="table-row"] { transition-property: transform, opacity; }
 .quote-surface > div > button:first-child { background: #1d4ed8; color: white; }
+.tracking-surface, .tracking-result, .tracking-result article { animation: identity-enter 200ms ease-out; min-width: 0; }
 @media (prefers-reduced-motion: reduce) {
   .shipment-surface, .shipment-surface * { animation: none !important; transition: none !important; }
 }

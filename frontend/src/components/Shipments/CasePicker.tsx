@@ -15,8 +15,8 @@ export function CasePicker({
   const picker = useRef<HTMLElement>(null)
   const copy = useMutation({
     onMutate: () => onCopyingChange(true),
-    mutationFn: () =>
-      ShipmentsService.copyShipmentCase({ path: { case_id: "small-parcel" } }),
+    mutationFn: (caseId: string) =>
+      ShipmentsService.copyShipmentCase({ path: { case_id: caseId } }),
     onSuccess: ({ data }) => {
       const element = picker.current
       if (element) exitShipment(element, () => onCopied(data))
@@ -37,10 +37,28 @@ export function CasePicker({
         type="button"
         className="bg-blue-700 text-white"
         disabled={copy.isPending || copy.isSuccess}
-        onClick={() => copy.mutate()}
+        onClick={() => copy.mutate("small-parcel")}
       >
         {copy.isPending ? "复制中" : "复制合成小包案例"}
       </Button>
+      <div className="flex flex-wrap gap-3">
+        {[
+          ["normal", "正常运输"],
+          ["delayed", "延误"],
+          ["clearance-blocked", "清关受阻"],
+          ["delivery-failed", "派送失败"],
+        ].map(([id, label]) => (
+          <Button
+            key={id}
+            type="button"
+            variant="outline"
+            disabled={copy.isPending || copy.isSuccess}
+            onClick={() => copy.mutate(id)}
+          >
+            复制{label}案例
+          </Button>
+        ))}
+      </div>
       {copy.isError && (
         <p role="alert" className="text-red-700">
           案例复制失败，请重试

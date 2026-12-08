@@ -139,7 +139,7 @@ def commit(session: Session):
         raise HTTPException(409, "订单引用或明细编号已存在，请检查后重试")
 
 
-def create_shipment(session: Session, actor: User, data: ShipmentInput) -> ShipmentView:
+def create_shipment(session: Session, actor: User, data: ShipmentInput, *, commit_now: bool = True) -> ShipmentView:
     data = ShipmentInput.model_validate(data.model_dump())
     check_actor(session, actor, lock=True)
     shipment = Shipment(
@@ -150,11 +150,16 @@ def create_shipment(session: Session, actor: User, data: ShipmentInput) -> Shipm
     try:
         session.flush()
         save_rows(session, shipment, data)
+        from app.domain.tracking.models import TrackingClock
+
+        session.add(TrackingClock(shipment_id=shipment.id))
+        session.flush()
     except IntegrityError:
         session.rollback()
         raise HTTPException(409, "订单引用或明细编号已存在，请检查后重试")
     result = view(session, shipment)
-    commit(session)
+    if commit_now:
+        commit(session)
     return result
 
 
@@ -172,6 +177,11 @@ def update_shipment(
     from app.domain.quotes.rules import input_signature
 
     previous = view(session, shipment)
+    from app.domain.tracking.models import TrackingEvent
+
+    tracked = set(session.exec(select(TrackingEvent.package_id).where(TrackingEvent.shipment_id == shipment.id)).all())
+    if tracked - {p.id for p in data.packages}:
+        raise HTTPException(409, "有轨迹历史的包裹不能删除或替换编号，请复制新案例重播")
     old = previous.model_dump(mode="json")
     if input_signature(previous) != input_signature(data):
         shipment.quote_version += 1
@@ -182,9 +192,34 @@ def update_shipment(
     shipment.version += 1
     session.add(shipment)
     try:
-        for model in (PackingAllocation, ShipmentItem, Package):
+        for model in (PackingAllocation, ShipmentItem):
             session.exec(delete(model).where(model.shipment_id == shipment.id))
-        save_rows(session, shipment, data)
+        incoming = {p.id for p in data.packages}
+        for package in session.exec(select(Package).where(Package.shipment_id == shipment.id)).all():
+            if package.id not in incoming:
+                session.delete(package)
+        # Free old unique references before assigning swapped references to stable rows.
+        for package in session.exec(select(Package).where(Package.shipment_id == shipment.id)).all():
+            if package.id in incoming:
+                package.reference = str(package.id)
+                session.add(package)
+        session.flush()
+        for row in data.items:
+            session.add(ShipmentItem(**row.model_dump(), shipment_id=shipment.id))
+        for row in data.packages:
+            package = session.get(Package, row.id)
+            if package is not None and package.shipment_id != shipment.id:
+                raise HTTPException(409, "包裹编号已被使用")
+            if package is None:
+                package = Package(**row.model_dump(), shipment_id=shipment.id)
+            else:
+                for key, value in row.model_dump().items():
+                    setattr(package, key, value)
+            session.add(package)
+        session.flush()
+        for row in data.allocations:
+            session.add(PackingAllocation(**row.model_dump(), shipment_id=shipment.id))
+        session.flush()
         result = view(session, shipment)
         new = result.model_dump(mode="json")
         session.add(

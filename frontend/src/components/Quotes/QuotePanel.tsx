@@ -33,8 +33,10 @@ export function QuotePanel({
     queryFn: () =>
       QuotesService.getQuotes({ path: { shipment_id: shipmentId } }),
   })
-  const refresh = () =>
-    cache.invalidateQueries({ queryKey: ["quotes", shipmentId] })
+  const refresh = async () => {
+    await cache.invalidateQueries({ queryKey: ["quotes", shipmentId] })
+    await cache.invalidateQueries({ queryKey: ["tracking", shipmentId] })
+  }
   const create = useMutation({
     mutationFn: () =>
       QuotesService.createQuote({ path: { shipment_id: shipmentId } }),

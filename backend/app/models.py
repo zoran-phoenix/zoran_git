@@ -83,3 +83,4 @@ class TokenPayload(SQLModel):
 # Domain tables register metadata without importing account models back.
 from app.domain.shipments.models import Package, PackingAllocation, Shipment, ShipmentItem, ShipmentRevision  # noqa: E402,F401
 from app.domain.quotes.models import QuoteSelection, QuoteSelectionHistory, QuoteSnapshot  # noqa: E402,F401
+from app.domain.tracking.models import TrackingAdvance, TrackingAlert, TrackingClock, TrackingEvent  # noqa: E402,F401

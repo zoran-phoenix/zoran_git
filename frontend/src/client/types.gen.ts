@@ -5,6 +5,82 @@ export type ClientOptions = {
 };
 
 /**
+ * AdvanceInput
+ */
+export type AdvanceInput = {
+    /**
+     * Hours
+     */
+    hours: number;
+    /**
+     * Request Id
+     */
+    request_id: string;
+};
+
+/**
+ * AlertView
+ */
+export type AlertView = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Package Id
+     */
+    package_id: string;
+    /**
+     * Rule
+     */
+    rule: string;
+    /**
+     * Rule Version
+     */
+    rule_version: string;
+    /**
+     * Kind
+     */
+    kind: 'reported' | 'suspected';
+    /**
+     * Reason
+     */
+    reason: string;
+    /**
+     * Source Event Id
+     */
+    source_event_id: string;
+    /**
+     * Quote Id
+     */
+    quote_id: string | null;
+    /**
+     * Channel Id
+     */
+    channel_id: string | null;
+    /**
+     * Version
+     */
+    version: number;
+    /**
+     * Triggered At
+     */
+    triggered_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Closed At
+     */
+    closed_at: string | null;
+    /**
+     * Recovery Event Id
+     */
+    recovery_event_id: string | null;
+};
+
+/**
  * AllocationInput
  */
 export type AllocationInput = {
@@ -80,6 +156,32 @@ export type Body_login_login_access_token = {
      * Client Secret
      */
     client_secret?: string | null;
+};
+
+/**
+ * EventView
+ */
+export type EventView = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Package Id
+     */
+    package_id: string;
+    /**
+     * Event Time
+     */
+    event_time: string;
+    /**
+     * Code
+     */
+    code: 'dispatched' | 'in_transit' | 'clearance' | 'clearance_blocked' | 'clearance_released' | 'out_for_delivery' | 'delivery_failed' | 'delivered';
+    /**
+     * Description
+     */
+    description: string;
 };
 
 /**
@@ -282,6 +384,24 @@ export type PackageQuote = {
      * Reasons
      */
     reasons: Array<string>;
+};
+
+/**
+ * PackageTracking
+ */
+export type PackageTracking = {
+    /**
+     * Package Id
+     */
+    package_id: string;
+    /**
+     * Reference
+     */
+    reference: string;
+    /**
+     * Status
+     */
+    status: string;
 };
 
 /**
@@ -693,6 +813,52 @@ export type Token = {
      * Token Type
      */
     token_type?: string;
+};
+
+/**
+ * TrackingView
+ */
+export type TrackingView = {
+    /**
+     * Shipment Id
+     */
+    shipment_id: string;
+    /**
+     * Demo Now
+     */
+    demo_now: string;
+    /**
+     * Tracking Version
+     */
+    tracking_version: number;
+    /**
+     * Rule Version
+     */
+    rule_version?: 'demo-v1';
+    /**
+     * Simulated
+     */
+    simulated?: true;
+    /**
+     * Delay Calculation
+     */
+    delay_calculation: 'available' | 'no_selection' | 'stale_selection';
+    /**
+     * Shipment Status
+     */
+    shipment_status: 'pending' | 'in_transit' | 'partially_delivered' | 'delivered';
+    /**
+     * Packages
+     */
+    packages: Array<PackageTracking>;
+    /**
+     * Events
+     */
+    events: Array<EventView>;
+    /**
+     * Alerts
+     */
+    alerts: Array<AlertView>;
 };
 
 /**
@@ -1347,3 +1513,63 @@ export type quotesSelectQuoteResponses = {
 };
 
 export type quotesSelectQuoteResponse = quotesSelectQuoteResponses[keyof quotesSelectQuoteResponses];
+
+export type trackingGetTrackingData = {
+    body?: never;
+    path: {
+        /**
+         * Shipment Id
+         */
+        shipment_id: string;
+    };
+    query?: never;
+    url: '/api/v1/shipments/{shipment_id}/tracking';
+};
+
+export type trackingGetTrackingErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type trackingGetTrackingError = trackingGetTrackingErrors[keyof trackingGetTrackingErrors];
+
+export type trackingGetTrackingResponses = {
+    /**
+     * Successful Response
+     */
+    200: TrackingView;
+};
+
+export type trackingGetTrackingResponse = trackingGetTrackingResponses[keyof trackingGetTrackingResponses];
+
+export type trackingAdvanceDemoData = {
+    body: AdvanceInput;
+    path: {
+        /**
+         * Shipment Id
+         */
+        shipment_id: string;
+    };
+    query?: never;
+    url: '/api/v1/shipments/{shipment_id}/tracking/advance';
+};
+
+export type trackingAdvanceDemoErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type trackingAdvanceDemoError = trackingAdvanceDemoErrors[keyof trackingAdvanceDemoErrors];
+
+export type trackingAdvanceDemoResponses = {
+    /**
+     * Successful Response
+     */
+    200: TrackingView;
+};
+
+export type trackingAdvanceDemoResponse = trackingAdvanceDemoResponses[keyof trackingAdvanceDemoResponses];
