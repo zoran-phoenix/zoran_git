@@ -1,5 +1,6 @@
 from collections.abc import Generator
 from typing import Annotated
+from uuid import UUID
 
 import jwt
 from fastapi import Depends, HTTPException, status
@@ -48,9 +49,22 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
 def get_current_user_for_update(session: SessionDep, token: TokenDep) -> User:
+    return lock_credential_user(session=session, token=token)
+
+
+def lock_credential_user(
+    *, session: Session, token: str, target_id: UUID | None = None,
+) -> User:
     user = get_current_user(session=session, token=token)
     version = user.credential_version
-    session.refresh(user, with_for_update=True)
+    # All multi-user credential writes acquire rows in the same UUID order.
+    user_ids = {user.id}
+    if target_id is not None:
+        user_ids.add(target_id)
+    for user_id in sorted(user_ids):
+        locked_user = session.get(User, user_id, populate_existing=True, with_for_update=True)
+        if user_id == user.id and locked_user is None:
+            raise HTTPException(status_code=401, detail="登录已失效，请重新登录")
     if not user.is_active or user.credential_version != version:
         raise HTTPException(status_code=401, detail="登录已失效，请重新登录")
     return user
@@ -80,3 +94,12 @@ def get_credential_superuser(current_user: CredentialUser) -> User:
     return get_current_active_superuser(
         current_user=require_business_user(current_user=current_user)
     )
+
+
+def get_admin_user_for_update(
+    user_id: UUID, session: SessionDep, token: TokenDep,
+) -> User:
+    current_user = lock_credential_user(
+        session=session, token=token, target_id=user_id,
+    )
+    return get_credential_superuser(current_user=current_user)

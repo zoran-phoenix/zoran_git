@@ -67,3 +67,43 @@ Ruling：沿用 PATCH /users/{id} 的 password 字段执行重置，避免另造
 逐项检查认证依赖、路由、CRUD、调用者及测试：锁后刷新避免 identity map 旧快照；版本复核拒绝失效操作者；权限与当前密码检查不早于锁；reset/disable/restore 使用同一目标锁；SQLModel 仅更新请求字段，不从旧状态还原 active。重置 token 的断言通过真实 /users/me 请求，版本和最终散列通过 DB 验证，未打印密码/token/散列。无 UI/API schema 变化，不重跑浏览器、不生成客户端。两处报告保持一致。无独立 reviewer，只有作者自审。
 
 剩余风险/边界：使用 PostgreSQL 默认 READ COMMITTED 事务语义；对同一操作者的凭证操作会排队，锁覆盖密码散列耗时。未做吞吐/压力测试，不把确定性回归宣称为压力验证。保留既存 AnyIO CallSpec2 弃用警告及上述无关 Ruff 问题。本修复不改登录时旧散列升级流程或其他资料写入。测试结束会按原 fixture 清理测试账号；测试栈与卷保留，无生产数据操作。没有反复阻塞，不涉及三次重试上限。
+
+
+## Fix round2（2026-12-09）
+
+BASE：81b973a0fdfca2bee5015e03fa18c2c20a3b2a98。独立执行，无子代理。先读取同目录 task-2-rereview1-result.md 与报告末尾，限定修复新 Important：管理员 A/B 交叉 PATCH 先锁自己再锁对方导致死锁。GitHub SQLAlchemy query.py 上游读取成功，核对 with_for_update 与 populate_existing 的组合，复用已有依赖，无新依赖/迁移。
+
+### 根因与最小修改
+
+原依赖锁操作者，路由锁目标；交叉请求形成环。凭证锁助手现在对操作者/目标 UUID 去重、升序逐行 SELECT FOR UPDATE + populate_existing；管理员 PATCH 使用带目标 ID 的依赖，自己的改密仍只锁自己。所有锁取得后重新检查 active/credential_version；随后检查首改限制、管理员权限；目标管理员禁改仍在锁后，当前密码仍在自己的行锁内验证。等待期间操作者被删除返回401。路由/CRUD 对已经持有的目标锁再次刷新不会引入新锁序。未以未锁目标的提前403掩盖并发，未添加死锁 catch/重试/假成功，未退回原子 increment。
+
+### RED → GREEN 与真实锁证据
+
+新增 tests/api/test_credential_lock_order.py，真实 HTTP TestClient 请求、独立 PostgreSQL session 和第三观察连接。仅覆盖 get_db 以设置测试超时/记录连接，认证依赖、路由、CRUD、SQL 均真实执行；SQLAlchemy after_cursor_execute / before_commit 仅作为 Events 同步点，不伪造数据库结果。交叉测试先暂停第一个已取得的行锁，再发第二请求：旧实现等到第二请求也取得自己行锁后同时释放；新实现以 pg_blocking_pids 确认第二请求等待第一个事务后释放。最终分别覆盖低 UUID/高 UUID 操作者先启动。无 sleep，无概率压力。Event/观测期限5秒、future10秒，PostgreSQL lock_timeout6秒、statement_timeout8秒；finally 释放 Events、移除监听及 dependency override。
+
+所有命令在仓库根目录，仅使用 wm-test-task2，环境文件为现有 Git ignored `.env`（沿用上轮约定；没有名为 envignored.env 的文件），未输出秘密/展开配置、未操作其他项目/删除卷。pytest 使用 --tb=no 避免失败上下文泄漏随机凭证。
+
+- RED：`docker compose --env-file .env -p wm-test-task2 -f compose.test.yml run --rm api uv run --frozen pytest tests/api/test_credential_lock_order.py -q -s --tb=no`，exit1，`cross PATCH: statuses=[500, 403], deadlocks=['40P01']`；`1 failed, 1 passed, 1 warning in 2.17s`。死锁由真实 PostgreSQL SQLSTATE 40P01 证明；持锁至提交测试原已通过，不声称其先红。
+- 初次 GREEN：`docker compose --env-file .env -p wm-test-task2 -f compose.test.yml run --rm api uv run --frozen pytest tests/api/test_credential_lock_order.py tests/api/test_credential_concurrency.py -q -s --tb=no`，exit0，`16 passed, 1 warning in 5.99s`。随后补反方向与两行 NOWAIT 观察，纳入最终全回归。
+- 最终（包括删除操作者检查的最终代码）：`docker compose --env-file .env -p wm-test-task2 -f compose.test.yml run --rm api uv run --frozen pytest -q -s --tb=no`，exit0，`76 passed, 1 warning in 13.88s`。原件 task-2-fix-round2-backend.log；保留既存 AnyIO CallSpec2 弃用警告。真实输出：
+
+```text
+cross PATCH: second blocked by first in PostgreSQL
+cross PATCH: statuses=[403, 403], deadlocks=[]
+cross PATCH: second blocked by first in PostgreSQL
+cross PATCH: statuses=[403, 403], deadlocks=[]
+commit: actor+target NOWAIT=55P03; second blocked; uncommitted version=0
+commit: both PATCH=200; committed version=2
+```
+
+提交前测试在第一请求 before_commit 暂停，第二管理员重置同一目标；pg_blocking_pids 证明真实等待，额外连接对操作者和目标分别 FOR UPDATE NOWAIT 均获55P03，普通读取仍见未提交前版本0。释放后两个 PATCH 均200、版本2，证明实际锁等待及两行锁持有到提交，而非只靠代码推导或原子版本递增。
+
+- 改动相关 Ruff：`docker compose --env-file .env -p wm-test-task2 -f compose.test.yml run --rm api uv run --frozen ruff check app/api/deps.py app/api/routes/users.py tests/api/test_credential_lock_order.py tests/api/test_credential_concurrency.py`，exit0，`All checks passed!`。首次检查发现新测试无用 User 导入，删除后通过。
+- 全目录 Ruff：`docker compose --env-file .env -p wm-test-task2 -f compose.test.yml run --rm api uv run --frozen ruff check app tests`，exit1，仅既存 `app/initial_data.py:1:1 I001 Import block is un-sorted or un-formatted`，与上轮报告一致，遵守范围限制未修改，不宣称全目录 Ruff 通过。
+- `python -B -m unittest discover -s tests -p test_logistics_plan.py -v`，exit0，`Ran 3 tests in 0.003s / OK`；`git diff --check`，exit0。
+
+### 自审与边界
+
+逐项核对认证依赖所有调用者、路由和直接 CRUD：管理员 HTTP PATCH 在任何凭证行锁之前就确定完整锁集合并排序；单行改密与直接 CRUD 不会构成反向多行锁环。锁后刷新与原有权限/首改/版本/当前密码检查保留，原14项凭证并发回归全部通过。新增测试能在原实现稳定捕获40P01，并在两个请求方向验证真实阻塞后得到403，不能以未锁提前拒绝来通过测试。成功提交测试观测两个真实行锁与提交可见性。生产修改仅 deps.py 和 users.py；无全局异常捕获，无相邻代码清理。两份报告全文同步。只有作者自审，无独立评审。
+
+CONCERNS：全目录 Ruff 的上述既存 I001 和 AnyIO 警告保留。无 UI/schema 改动，未重跑浏览器；未做吞吐/压力测试，仅确定性 PostgreSQL 并发回归。无重复阻塞，未触发同阻塞三次 BLOCKED。保留测试栈及卷。

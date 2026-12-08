@@ -10,7 +10,7 @@ from app.api.deps import (
     CredentialUser,
     CurrentUser,
     SessionDep,
-    get_credential_superuser,
+    get_admin_user_for_update,
     get_current_active_superuser,
 )
 from app.core.security import get_password_hash, verify_password
@@ -145,7 +145,7 @@ def read_user_by_id(
 
 @router.patch(
     "/{user_id}",
-    dependencies=[Depends(get_credential_superuser)],
+    dependencies=[Depends(get_admin_user_for_update)],
     response_model=UserPublic,
 )
 def update_user(
