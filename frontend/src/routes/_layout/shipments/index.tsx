@@ -13,6 +13,7 @@ export const Route = createFileRoute("/_layout/shipments/")({
 
 function Shipments() {
   const [creating, setCreating] = useState(false)
+  const [copying, setCopying] = useState(false)
   const navigate = useNavigate()
   const query = useQuery({
     queryKey: ["shipments"],
@@ -35,6 +36,7 @@ function Shipments() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-2xl font-semibold">发货任务</h1>
             <Button
+              disabled={copying}
               onClick={(event) =>
                 exitShipment(
                   event.currentTarget.closest(".shipment-mode")!,
@@ -46,6 +48,7 @@ function Shipments() {
             </Button>
           </div>
           <CasePicker
+            onCopyingChange={setCopying}
             onCopied={(saved) => {
               void navigate({
                 to: "/shipments/$shipmentId",

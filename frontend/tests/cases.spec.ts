@@ -12,8 +12,10 @@ test.use({
   video: "off",
 })
 
-for (const mobile of [false, true]) {
-  test(`合成案例复制隔离 ${mobile ? "手机减少动态" : "桌面"}`, async ({
+for (const [mobile, scenario] of [false, true].flatMap((mobile) =>
+  ["切换模式", "离开页面"].map((scenario) => [mobile, scenario] as const),
+)) {
+  test(`合成案例复制隔离 ${scenario} ${mobile ? "手机减少动态" : "桌面"}`, async ({
     page,
     request,
   }) => {
@@ -26,7 +28,9 @@ for (const mobile of [false, true]) {
         form: { username: email, password },
       })
       expect(response.status()).toBe(200)
-      return { Authorization: `Bearer ${(await response.json()).access_token}` }
+      return {
+        Authorization: `Bearer ${(await response.json()).access_token}`,
+      }
     }
     let admin = await login(
       env.TEST_FIRST_SUPERUSER,
@@ -91,6 +95,8 @@ for (const mobile of [false, true]) {
     await page.getByRole("button", { name: "登录", exact: true }).click()
     await page.waitForURL("/")
     await page.goto("/shipments")
+    const errors: string[] = []
+    page.on("pageerror", (error) => errors.push(error.message))
     const copy = page.getByRole("button", {
       name: "复制合成小包案例",
       exact: true,
@@ -119,21 +125,86 @@ for (const mobile of [false, true]) {
         return original.call(this, frames, options)
       }
     })
+    let releaseResponse: () => void = () => {
+      throw new Error("响应尚未挂起")
+    }
+    const delivery = new Promise<void>((resolve) => {
+      releaseResponse = resolve
+    })
+    let backendReady: () => void = () => {
+      throw new Error("请求尚未开始")
+    }
+    const committed = new Promise<void>((resolve) => {
+      backendReady = resolve
+    })
+    let copies = 0
+    await page.route(
+      "**/cases/small-parcel/copy",
+      async (route) => {
+        copies++
+        const real = await route.fetch({ maxRetries: 0 })
+        expect(real.status()).toBe(201)
+        backendReady()
+        await delivery
+        await route.fulfill({ response: real })
+      },
+      { times: 1 },
+    )
     const response = page.waitForResponse(
       (r) =>
         r.url().endsWith("/cases/small-parcel/copy") &&
         r.request().method() === "POST",
     )
     await copy.click()
+    await committed
+    const headers = await login(email, password)
+    const persisted = await request.get("/api/v1/shipments/", { headers })
+    expect(persisted.status()).toBe(200)
+    const rows = await persisted.json()
+    expect(rows).toHaveLength(1)
+    const picker = await page.locator("#case-picker").elementHandle()
+    if (!picker) throw new Error("复制期间 CasePicker 缺失")
+    try {
+      if (scenario === "切换模式") {
+        const create = page.getByRole("button", {
+          name: "创建任务",
+          exact: true,
+        })
+        await expect.soft(create).toBeDisabled()
+        await create.evaluate((button: HTMLButtonElement) => button.click())
+        await expect.soft(page.locator("#case-picker")).toBeVisible()
+        expect
+          .soft(await picker.evaluate((element) => element.isConnected))
+          .toBe(true)
+        await expect.soft(page.locator("form")).toHaveCount(0)
+      } else {
+        if (mobile) await page.locator('[data-sidebar="trigger"]').click()
+        await page.getByRole("link", { name: "工作台", exact: true }).click()
+        await page.waitForURL("/")
+        await expect(page.locator("#case-picker")).toHaveCount(0)
+        expect(await picker.evaluate((element) => element.isConnected)).toBe(
+          false,
+        )
+      }
+    } finally {
+      releaseResponse()
+    }
     const first = await response
     expect(first.status()).toBe(201)
     const saved = await first.json()
+    expect(saved.id).toBe(rows[0].id)
+    await expect(page).toHaveURL(`/shipments/${saved.id}`)
+    expect(errors).toEqual([])
+    expect(copies).toBe(1)
+    expect(
+      await (await request.get("/api/v1/shipments/", { headers })).json(),
+    ).toEqual(rows)
     await expect(
       page.getByText(saved.order_reference, { exact: true }),
     ).toBeVisible()
     const exits = await page.evaluate(() => (window as any).caseExits)
-    expect(exits).toHaveLength(mobile ? 0 : 1)
-    if (!mobile) {
+    expect(exits).toHaveLength(mobile || scenario === "离开页面" ? 0 : 1)
+    if (!mobile && scenario === "切换模式") {
       expect(exits[0].options.duration).toBeLessThanOrEqual(400)
       for (const frame of exits[0].frames)
         expect(Object.keys(frame).sort()).toEqual(["opacity", "transform"])

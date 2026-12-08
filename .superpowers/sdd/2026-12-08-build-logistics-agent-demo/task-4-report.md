@@ -37,3 +37,28 @@
 遗留已知警告：AnyIO CallSpec2/pytest10弃用、Playwright NO_COLOR/FORCE_COLOR、Windows LF/CRLF提示。未执行真实OCR/模型/报价轨迹验收，当前任务无这些实体或付费调用。复制POST本身不承诺跨网络重试幂等，每次成功请求产生一个独立副本。独立review由controller执行。
 
 提交：`feat: copy isolated synthetic shipment cases`；报告随同提交。提交前检查作者与暂存diff/check，提交后以git log核对hash与作者。
+
+## Task4 review P2 修复（2026-12-09）
+
+状态：DONE。修复 BASE `ace3b33`，独立执行，无子代理。本节覆盖本次修复；上文 145 backend passed 是历史结果，本次 UI-only 按要求不重复运行后端套件。
+
+先读取 task-4-review-result.md、report、brief，核对 CasePicker 唯一调用方及 exitShipment 所有调用方。GitHub TanStack/query HEAD 经 curl.exe 得到 HTTP 200，沿用已安装 React/TanStack 设计，没有新依赖。首次 Invoke-WebRequest transport EOF 后改用 curl 成功。
+
+根因：创建模式按钮在 copy pending 时仍 enabled，离场后卸载 CasePicker；mutation 的 onSuccess 随后用非空断言将 null 交给 exitShipment。默认动效访问 dataset 失败，数据库已提交但导航丢失。改动仅限 CasePicker、shipment 列表路由、案例 browser 测试与本报告：onMutate 通知父组件锁定创建按钮，onError 解锁且保留原错误提示，成功保持锁定直到导航；组件 ref 存在时使用原动画，不存在时直接 onCopied 交付真实结果。未修改 exitShipment 或其他业务，未增加非空断言或 catch 吞错。
+
+浏览器门闩先 route.fetch({ maxRetries: 0 }) 请求真实 API、确认 201，再等待测试主动放行，route.fulfill({ response: real }) 原样交付真实响应。等待期间通过真实认证 GET 验证新用户数据库仅有一条副本；点击创建按钮后验证原 elementHandle 仍 isConnected、创建 form 不存在；另一个场景通过真实侧栏导航卸载组件。放行后验证 saved.id 与数据库一致、URL 为对应详情、订单引用可见、pageerror 为空、数据库列表与放行前 deepEqual。保留刷新、第二次复制独立性、编辑隔离和动效断言。
+
+### 本次真实命令与输出
+
+所有 compose 均为 `docker compose --env-file .env.task4 -p wm-test-task4 -f compose.test.yml`，仅操作 frontend；入口 http://127.0.0.1:18004。Playwright 环境：`PLAYWRIGHT_BASE_URL=http://127.0.0.1:18004`、`PLAYWRIGHT_EXECUTABLE_PATH=C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe`。
+
+- RED（生产源码未改、旧 frontend）：`node node_modules/@playwright/test/cli.js test --config frontend/playwright.config.ts frontend/tests/cases.spec.ts --project chromium --no-deps --reporter line --workers 1` → exit1，`4 failed`。有效断言包括桌面创建按钮 Expected disabled / Received enabled、桌面主动离开后 Expected shipment URL / Received `/`，手机切模式 Expected isConnected true / Received false，form Expected 0 / Received 1。日志 `task-4-race-red.log`。其中手机离开页面的失败为测试未展开侧栏造成的超时，不计有效 RED；修正为先点侧栏 trigger 后，在旧 frontend 单跑 `--grep '离开页面.*手机'` 得到 `1 passed (2.2s)`（`task-4-race-red-mobile.log`）。reduced-motion 原本跳过 DOM 访问，不能把该场景宣称为旧代码失败。
+- 修复后 `C build frontend` → exit0，`frontend Built`，内部执行 tsc + vite（`task-4-race-build.log`）；`C up -d --wait --no-deps frontend` → frontend Recreated / Healthy。没有重建或重启 API/DB。
+- 同一 cases browser 命令 → exit0，`4 passed (12.0s)`（`task-4-race-green.log`），覆盖桌面 normal motion、390×844 手机 reduced-motion，各自切模式与主动卸载。
+- 最终相关回归：`node node_modules/@playwright/test/cli.js test --config frontend/playwright.config.ts frontend/tests/cases.spec.ts frontend/tests/shipments.spec.ts --project chromium --no-deps --reporter line --workers 1` → exit0，`6 passed (21.2s)`（`task-4-race-final-browser.log`）。
+- 最终源码构建：`docker run --rm --mount 'type=bind,source=D:/Users/zoran/PycharmProjects/wm-agent-implementation,target=/app' -w /app/frontend oven/bun:1 bun run build` → exit0，`tsc -p tsconfig.build.json && vite build`、`2604 modules transformed`、`built in 5.44s`（`task-4-race-final-build.log`）。
+- 本机 biome 缺少 cli-win32-x64，未将失败计作验证成功；改用已有 oven/bun:1 的 `bunx biome format --write` 精确格式化三个相关文件，exit0。测试循环改用参数组合避免整段缩进 diff。`git diff --check` exit0，仅 Windows LF/CRLF 提示。
+
+### 本次自审
+
+确认 pending 锁及成功离场期间锁均持续生效；失败仍由原 CasePicker alert 呈现，不把成功回调异常吞成假成功。ref 随卸载归 null 时仍交付同一 saved 结果并导航，无 DOM 查询非空断言。有效 RED 在生产改动前获得，最终 browser/build 均有新输出；未声称独立 reviewer 复审通过。仅精确 stage 上述四个文件并提交 `fix: guard pending case copy mode transitions`。作者核对为现有 zoran，未覆盖身份。`.env.task4` 保持 ignored；未输出密钥，未动其他项目或删除卷。现存 NO_COLOR/FORCE_COLOR 与 LF/CRLF 警告不影响验证。POST 仍为每次成功请求生成独立副本，不新增网络重试幂等承诺。
