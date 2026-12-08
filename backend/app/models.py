@@ -84,3 +84,5 @@ class TokenPayload(SQLModel):
 from app.domain.shipments.models import Package, PackingAllocation, Shipment, ShipmentItem, ShipmentRevision  # noqa: E402,F401
 from app.domain.quotes.models import QuoteSelection, QuoteSelectionHistory, QuoteSnapshot  # noqa: E402,F401
 from app.domain.tracking.models import TrackingAdvance, TrackingAlert, TrackingClock, TrackingEvent  # noqa: E402,F401
+from app.domain.jobs.models import Job  # noqa: E402,F401
+from app.domain.documents.models import Document  # noqa: E402,F401

@@ -1,0 +1,355 @@
+from io import BytesIO
+
+import pytest
+
+from tests.api.test_ownership import business_accounts as _accounts
+from tests.domain.test_shipments import shipment_input
+
+business_accounts = _accounts
+
+
+def pdf(pages=1, encrypted=False):
+    from pypdf import PdfWriter
+
+    writer = PdfWriter()
+    for _ in range(pages):
+        writer.add_blank_page(width=100, height=100)
+    if encrypted:
+        writer.encrypt("private")
+    stream = BytesIO()
+    writer.write(stream)
+    return stream.getvalue()
+
+
+def xlsx(rows=1, formula=False, marker=True):
+    from openpyxl import Workbook
+
+    wb = Workbook()
+    sheet = wb.active
+    sheet.append(["SKU", "quantity"])
+    for _ in range(rows):
+        sheet.append(["A", "=1+1" if formula else 1])
+    if marker:
+        wb.create_sheet("_template")["A1"] = "wm-document-invoice-v1"
+    stream = BytesIO()
+    wb.save(stream)
+    return stream.getvalue()
+
+
+def replace_zip(content, name, data):
+    from zipfile import ZIP_DEFLATED, ZipFile
+
+    stream = BytesIO()
+    with (
+        ZipFile(BytesIO(content)) as source,
+        ZipFile(stream, "w", ZIP_DEFLATED) as target,
+    ):
+        for entry in source.infolist():
+            target.writestr(
+                entry.filename, data if entry.filename == name else source.read(entry)
+            )
+        if name not in source.namelist():
+            target.writestr(name, data)
+    return stream.getvalue()
+
+
+def upload_content(client, headers, name, content):
+    shipment = client.post(
+        "/api/v1/shipments/", headers=headers, json=shipment_input()
+    ).json()
+    return client.post(
+        f"/api/v1/documents/shipments/{shipment['id']}",
+        headers=headers,
+        data={"document_type": "invoice", "profile": "small_parcel"},
+        files={"upload": (name, content)},
+    )
+
+
+def png():
+    from PIL import Image
+
+    stream = BytesIO()
+    Image.new("RGB", (4, 4)).save(stream, format="PNG")
+    return stream.getvalue()
+
+
+def test_protected_upload_download(client, db, business_accounts):
+    _, headers = business_accounts[0]
+    shipment = client.post(
+        "/api/v1/shipments/", headers=headers, json=shipment_input()
+    ).json()
+    path = f"/api/v1/documents/shipments/{shipment['id']}"
+    content = png()
+    response = client.post(
+        path,
+        headers=headers,
+        data={"document_type": "invoice", "profile": "small_parcel"},
+        files={"upload": ("../../原件.png", content, "image/png")},
+    )
+    assert response.status_code == 202, response.text
+    doc = response.json()
+    assert doc["original_name"] == "../../原件.png"
+    assert "storage_key" not in doc
+    from uuid import UUID
+
+    from app.domain.documents.models import Document
+
+    stored = db.get(Document, UUID(doc["id"]))
+    assert stored.storage_key != UUID(doc["id"]).hex
+    assert doc["job"]["status"] == "pending"
+    assert doc["job"]["completed_stages"] == []
+    url = f"/api/v1/documents/{doc['id']}/original"
+    assert client.get(url, headers=headers).content == content
+    assert client.get(url).status_code == 401
+    for _, other in business_accounts[1:]:
+        assert client.get(url, headers=other).status_code == 404
+        assert (
+            client.get(f"/api/v1/jobs/{doc['job']['id']}", headers=other).status_code
+            == 404
+        )
+        assert client.get(path, headers=other).status_code == 404
+
+
+@pytest.mark.parametrize(
+    "name,content",
+    [
+        ("fake.pdf", b"not pdf"),
+        ("fake.png", b"PK\x03\x04bad"),
+        ("fake.xlsx", b"%PDF-1.7"),
+        ("bad.svg", b"<svg/>"),
+    ],
+)
+def test_bad_formats(client, business_accounts, name, content):
+    _, headers = business_accounts[0]
+    shipment = client.post(
+        "/api/v1/shipments/", headers=headers, json=shipment_input()
+    ).json()
+    response = client.post(
+        f"/api/v1/documents/shipments/{shipment['id']}",
+        headers=headers,
+        data={"document_type": "invoice", "profile": "small_parcel"},
+        files={"upload": (name, content)},
+    )
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    "name,factory,status",
+    [
+        ("ok.pdf", lambda: pdf(20), 202),
+        ("over.pdf", lambda: pdf(21), 413),
+        ("encrypted.pdf", lambda: pdf(encrypted=True), 422),
+        ("ok.xlsx", lambda: xlsx(5000), 202),
+        ("over.xlsx", lambda: xlsx(5001), 413),
+        ("formula.xlsx", lambda: xlsx(formula=True), 422),
+        ("missing.xlsx", lambda: xlsx(marker=False), 422),
+        ("wrong.jpg", png, 422),
+        ("empty.pdf", bytes, 422),
+        ("macro.xlsx", lambda: replace_zip(xlsx(), "xl/vbaProject.bin", b"macro"), 422),
+        (
+            "link.xlsx",
+            lambda: replace_zip(
+                xlsx(),
+                "xl/_rels/workbook.xml.rels",
+                b'<Relationships><Relationship TargetMode="External" Target="https://example.com"/></Relationships>',
+            ),
+            422,
+        ),
+        (
+            "bomb.xlsx",
+            lambda: replace_zip(xlsx(), "bomb.xml", b" " * (50 * 1024 * 1024 + 1)),
+            413,
+        ),
+        ("traversal.xlsx", lambda: replace_zip(xlsx(), "../escape.xml", b"<a/>"), 422),
+        (
+            "entity.xlsx",
+            lambda: replace_zip(
+                xlsx(), "bomb.xml", b'<!DOCTYPE a [<!ENTITY x "bomb">]><a>&x;</a>'
+            ),
+            422,
+        ),
+    ],
+)
+def test_real_formats_and_limits(client, business_accounts, name, factory, status):
+    response = upload_content(client, business_accounts[0][1], name, factory())
+    assert response.status_code == status, response.text
+
+
+@pytest.mark.parametrize(
+    "size,status", [(20 * 1024 * 1024, 202), (20 * 1024 * 1024 + 1, 413)]
+)
+def test_exact_file_size(client, business_accounts, size, status):
+    data = pdf()
+    data += b" " * (size - len(data))
+    assert (
+        upload_content(client, business_accounts[0][1], "size.pdf", data).status_code
+        == status
+    )
+
+
+@pytest.mark.parametrize("width,height,status", [(5000, 5000, 202), (5001, 5000, 413)])
+def test_exact_pixels(client, business_accounts, width, height, status):
+    from PIL import Image
+
+    stream = BytesIO()
+    Image.new("1", (width, height)).save(stream, format="PNG")
+    assert (
+        upload_content(
+            client, business_accounts[0][1], "pixels.png", stream.getvalue()
+        ).status_code
+        == status
+    )
+
+
+def test_atomic_cleanup_and_no_source_delete(
+    client, db, business_accounts, monkeypatch, tmp_path
+):
+    from uuid import UUID
+
+    from fastapi import UploadFile
+    from sqlalchemy.exc import SQLAlchemyError
+
+    from app.core.config import settings
+    from app.domain.documents.files import store_document
+
+    monkeypatch.setattr(settings, "UPLOAD_DIR", str(tmp_path))
+    user, headers = business_accounts[0]
+    source = tmp_path / "user-original.png"
+    source.write_bytes(png())
+    shipment = client.post(
+        "/api/v1/shipments/", headers=headers, json=shipment_input()
+    ).json()
+
+    def fail():
+        raise SQLAlchemyError("injected transaction failure")
+
+    monkeypatch.setattr(db, "commit", fail)
+    with source.open("rb") as stream:
+        with pytest.raises(SQLAlchemyError):
+            store_document(
+                db,
+                user,
+                UUID(shipment["id"]),
+                UploadFile(file=stream, filename="source.png"),
+                "invoice",
+            )
+    assert source.read_bytes() == png()
+    assert list(tmp_path.iterdir()) == [source]
+
+
+def test_no_url_and_unsupported_scenario(client, business_accounts):
+    _, headers = business_accounts[0]
+    shipment = client.post(
+        "/api/v1/shipments/", headers=headers, json=shipment_input()
+    ).json()
+    url = f"/api/v1/documents/shipments/{shipment['id']}"
+    assert (
+        client.post(
+            url, headers=headers, json={"url": "http://localhost/private"}
+        ).status_code
+        == 422
+    )
+    response = client.post(
+        url,
+        headers=headers,
+        data={"document_type": "bill_of_lading", "profile": "small_parcel"},
+        files={"upload": ("source.png", png())},
+    )
+    assert response.status_code == 422
+
+
+def test_exact_zip_unpacked_total_and_multisheet_rows(client, business_accounts):
+    from zipfile import ZipFile
+
+    base = xlsx()
+    with ZipFile(BytesIO(base)) as archive:
+        total = sum(i.file_size for i in archive.infolist())
+    data = replace_zip(base, "padding.bin", b" " * (50 * 1024 * 1024 - total))
+    response = upload_content(client, business_accounts[0][1], "boundary.xlsx", data)
+    assert response.status_code == 202, response.text
+    from openpyxl import load_workbook
+
+    wb = load_workbook(BytesIO(xlsx(2500)))
+    sheet = wb.create_sheet("second")
+    sheet.append(["header"])
+    for _ in range(2501):
+        sheet.append([1])
+    stream = BytesIO()
+    wb.save(stream)
+    assert (
+        upload_content(
+            client, business_accounts[0][1], "total.xlsx", stream.getvalue()
+        ).status_code
+        == 413
+    )
+
+
+def test_valid_jpeg_truncated_image_and_unknown_template(client, business_accounts):
+    from PIL import Image
+
+    stream = BytesIO()
+    Image.new("RGB", (8, 8)).save(stream, format="JPEG")
+    data = stream.getvalue()
+    assert (
+        upload_content(client, business_accounts[0][1], "ok.jpeg", data).status_code
+        == 202
+    )
+    assert (
+        upload_content(
+            client, business_accounts[0][1], "broken.jpg", data[:40]
+        ).status_code
+        == 422
+    )
+    data = replace_zip(
+        xlsx(),
+        "xl/worksheets/sheet2.xml",
+        b'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>unknown-v2</t></is></c></row></sheetData></worksheet>',
+    )
+    assert (
+        upload_content(
+            client, business_accounts[0][1], "unknown.xlsx", data
+        ).status_code
+        == 422
+    )
+
+
+def test_identity_rechecked_after_file_validation(
+    client, db, business_accounts, monkeypatch, tmp_path
+):
+    from uuid import UUID
+
+    from fastapi import HTTPException, UploadFile
+    from sqlmodel import Session
+
+    from app.core.config import settings
+    from app.core.db import engine
+    from app.domain.documents import files
+    from app.models import User
+
+    user, headers = business_accounts[0]
+    shipment = client.post(
+        "/api/v1/shipments/", headers=headers, json=shipment_input()
+    ).json()
+    monkeypatch.setattr(settings, "UPLOAD_DIR", str(tmp_path))
+    validate = files.validate_file
+
+    def reset_during_validation(*args):
+        result = validate(*args)
+        with Session(engine) as other:
+            account = other.get(User, user.id)
+            account.credential_version += 1
+            other.add(account)
+            other.commit()
+        return result
+
+    monkeypatch.setattr(files, "validate_file", reset_during_validation)
+    with pytest.raises(HTTPException) as error:
+        files.store_document(
+            db,
+            user,
+            UUID(shipment["id"]),
+            UploadFile(file=BytesIO(png()), filename="ok.png"),
+            "invoice",
+        )
+    assert error.value.status_code == 401
+    assert list(tmp_path.iterdir()) == []

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wm:job-v1",
+  "title": "API Python 3.14 / worker Python 3.11 job envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "job_id", "owner_id", "shipment_id", "input_versions", "stage", "payload"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "job_id": {"type": "string", "format": "uuid"},
+    "owner_id": {"type": "string", "format": "uuid"},
+    "shipment_id": {"type": "string", "format": "uuid"},
+    "input_versions": {"type": "object", "required": ["shipment"], "additionalProperties": {"type": "integer", "minimum": 1}},
+    "stage": {"enum": ["ocr", "structure", "audit"]},
+    "payload": {"type": "object", "description": "JSON only. UUID, Decimal and UTC timestamps are strings. No application-source imports or internal file paths; resolve document_id through trusted worker storage access."}
+  }
+}

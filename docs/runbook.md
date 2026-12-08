@@ -1,6 +1,18 @@
 # 本机启动与验证
 
-当前阶段提供登录、账号管理、多包裹发货任务创建、查询、编辑和确定性模拟报价及整票渠道选择。文档处理按后续任务加入。运行前需启动 Docker Desktop 的 Linux 引擎；Windows 本机不要求安装 Python 3.14 或 Bun。
+当前阶段提供登录、账号管理、多包裹任务、模拟报价轨迹，以及受保护单证上传和持久化处理状态。文字识别、字段提取与审核执行器在后续任务加入。运行前需启动 Docker Desktop 的 Linux 引擎；Windows 本机不要求安装 Python 3.14 或 Bun。
+
+## 受保护原件与作业（Task7）
+
+独立测试项目只使用 `docker compose --env-file .env.task7 -p wm-test-task7 -f compose.test.yml`，ignored env 设置 `TEST_FRONTEND_PORT=18007`。先 `build api frontend`，再 `run --rm api uv run alembic upgrade head`（新增 b72000000001）、`run --rm api uv run python app/initial_data.py`，最后 `up -d api frontend`。禁止删除卷或操作其他项目。测试顺序为后端 pytest → 重新初始化管理员 → 浏览器；不要并发清理测试账号。
+
+任务详情“单证与原件”选择小包（发票/装箱单）或四类专项（另含提单/报关单），上传后返回202与持久化job。单文件≤20 MiB，PDF≤20页，图片≤25,000,000像素，XLSX解压总量≤50 MiB、所有工作表数据行总计≤5000（每表首个非空行为表头）。ZIP中央目录先校验，再有界读取；不解压到磁盘。拒加密、公式、宏、外链、嵌入内容、不支持格式或扩展名不匹配。XLSX仅发票/装箱单，需隐藏或普通 `_template` 表A1标识 `wm-document-invoice-v1` / `wm-document-packing_list-v1`；本阶段只验证文件和模板身份，不执行字段提取或判定审核通过，正式固定字段布局后续实现。
+
+原名只存元数据，内部随机无扩展文件保存在持久化 `/app/uploads`，不挂静态目录。原件端点 `/api/v1/documents/{id}/original` 校验认证和owner（管理员无旁路），流式下载带 private/no-store；浏览器经带认证头客户端取得Blob预览PDF/图片，URL不含token。Excel此阶段仅可下载，不伪造单元格证据。事务或文件失败仅清理本次新建文件，不删除调用方原件。进程硬退出可能留下未提交孤立文件；无自动清理策略，勿根据原名删文件。
+
+作业状态pending/running/succeeded/failed/interrupted，持久化输入版本、阶段结果、真实UTC心跳、worker与attempt。可信执行端认领采用User→Shipment→Job的SKIP LOCKED事务，提交前再次复查账号与源版本；失心跳超过2分钟标中断（读取状态或显式maintenance调用时检查）。完成阶段先保存结果再排下一阶段；HTTP不执行长作业。Task7未启用执行器，上传保持排队且明确尚未识别；Task8/11接入真实执行，不用空结果模拟成功。过期结果保留历史，不覆盖当前；重试仅限失败/中断且源仍有效的作业，从未完成阶段开始，未知付费用量绝不自动重试。
+
+跨运行时只传 `contracts/job-v1.schema.json` 的JSON，不导入API源码；UUID、Decimal、UTC时间为字符串。契约payload只含document_id等逻辑标识，不含用户可见内部路径，不支持任意URL。worker未来按可信存储与数据库访问解析原件。Task4案例当前没有源原件，复制不创建假文件/假解析结果，后续Task12补齐。
 
 ## 合成小包案例（Task4）
 

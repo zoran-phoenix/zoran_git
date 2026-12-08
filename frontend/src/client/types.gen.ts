@@ -133,6 +133,24 @@ export type AllocationView = {
 };
 
 /**
+ * Body_documents-upload_document
+ */
+export type Body_documents_upload_document = {
+    /**
+     * Upload
+     */
+    upload: Blob | File;
+    /**
+     * Document Type
+     */
+    document_type: 'invoice' | 'packing_list' | 'bill_of_lading' | 'customs_declaration';
+    /**
+     * Profile
+     */
+    profile: 'small_parcel' | 'four_documents';
+};
+
+/**
  * Body_login-login_access_token
  */
 export type Body_login_login_access_token = {
@@ -160,6 +178,53 @@ export type Body_login_login_access_token = {
      * Client Secret
      */
     client_secret?: string | null;
+};
+
+/**
+ * DocumentView
+ */
+export type DocumentView = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Shipment Id
+     */
+    shipment_id: string;
+    /**
+     * Version
+     */
+    version: number;
+    /**
+     * Profile
+     */
+    profile: 'small_parcel' | 'four_documents';
+    /**
+     * Document Type
+     */
+    document_type: 'invoice' | 'packing_list' | 'bill_of_lading' | 'customs_declaration';
+    /**
+     * Original Name
+     */
+    original_name: string;
+    /**
+     * Media Type
+     */
+    media_type: string;
+    /**
+     * Size
+     */
+    size: number;
+    /**
+     * Sha256
+     */
+    sha256: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    job: JobView;
 };
 
 /**
@@ -265,6 +330,78 @@ export type ItemInput_Output = {
      */
     unit_price: string;
 };
+
+/**
+ * JobView
+ */
+export type JobView = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Schema Version
+     */
+    schema_version?: 1;
+    /**
+     * Owner Id
+     */
+    owner_id: string;
+    /**
+     * Shipment Id
+     */
+    shipment_id: string;
+    /**
+     * Status
+     */
+    status: 'pending' | 'running' | 'succeeded' | 'failed' | 'interrupted';
+    /**
+     * Stage
+     */
+    stage: 'ocr' | 'structure' | 'audit';
+    /**
+     * Input Versions
+     */
+    input_versions: {
+        [key: string]: number;
+    };
+    /**
+     * Completed Stages
+     */
+    completed_stages: Array<'ocr' | 'structure' | 'audit'>;
+    /**
+     * Stage Results
+     */
+    stage_results: {
+        [key: string]: JsonValue;
+    };
+    /**
+     * Worker Id
+     */
+    worker_id: string | null;
+    /**
+     * Attempt
+     */
+    attempt: number;
+    /**
+     * Heartbeat
+     */
+    heartbeat: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Error Category
+     */
+    error_category: string | null;
+    /**
+     * Is Current
+     */
+    is_current: boolean;
+};
+
+export type JsonValue = unknown;
 
 /**
  * Message
@@ -1577,3 +1714,153 @@ export type trackingAdvanceDemoResponses = {
 };
 
 export type trackingAdvanceDemoResponse = trackingAdvanceDemoResponses[keyof trackingAdvanceDemoResponses];
+
+export type documentsGetDocumentsData = {
+    body?: never;
+    path: {
+        /**
+         * Shipment Id
+         */
+        shipment_id: string;
+    };
+    query?: never;
+    url: '/api/v1/documents/shipments/{shipment_id}';
+};
+
+export type documentsGetDocumentsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type documentsGetDocumentsError = documentsGetDocumentsErrors[keyof documentsGetDocumentsErrors];
+
+export type documentsGetDocumentsResponses = {
+    /**
+     * Response Documents-Get Documents
+     *
+     * Successful Response
+     */
+    200: Array<DocumentView>;
+};
+
+export type documentsGetDocumentsResponse = documentsGetDocumentsResponses[keyof documentsGetDocumentsResponses];
+
+export type documentsUploadDocumentData = {
+    body: Body_documents_upload_document;
+    path: {
+        /**
+         * Shipment Id
+         */
+        shipment_id: string;
+    };
+    query?: never;
+    url: '/api/v1/documents/shipments/{shipment_id}';
+};
+
+export type documentsUploadDocumentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type documentsUploadDocumentError = documentsUploadDocumentErrors[keyof documentsUploadDocumentErrors];
+
+export type documentsUploadDocumentResponses = {
+    /**
+     * Successful Response
+     */
+    202: DocumentView;
+};
+
+export type documentsUploadDocumentResponse = documentsUploadDocumentResponses[keyof documentsUploadDocumentResponses];
+
+export type documentsDownloadOriginalData = {
+    body?: never;
+    path: {
+        /**
+         * Document Id
+         */
+        document_id: string;
+    };
+    query?: never;
+    url: '/api/v1/documents/{document_id}/original';
+};
+
+export type documentsDownloadOriginalErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type documentsDownloadOriginalError = documentsDownloadOriginalErrors[keyof documentsDownloadOriginalErrors];
+
+export type documentsDownloadOriginalResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type jobsReadJobData = {
+    body?: never;
+    path: {
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/jobs/{job_id}';
+};
+
+export type jobsReadJobErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobsReadJobError = jobsReadJobErrors[keyof jobsReadJobErrors];
+
+export type jobsReadJobResponses = {
+    /**
+     * Successful Response
+     */
+    200: JobView;
+};
+
+export type jobsReadJobResponse = jobsReadJobResponses[keyof jobsReadJobResponses];
+
+export type jobsRetryProcessingData = {
+    body?: never;
+    path: {
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/jobs/{job_id}/retry';
+};
+
+export type jobsRetryProcessingErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobsRetryProcessingError = jobsRetryProcessingErrors[keyof jobsRetryProcessingErrors];
+
+export type jobsRetryProcessingResponses = {
+    /**
+     * Successful Response
+     */
+    202: JobView;
+};
+
+export type jobsRetryProcessingResponse = jobsRetryProcessingResponses[keyof jobsRetryProcessingResponses];
