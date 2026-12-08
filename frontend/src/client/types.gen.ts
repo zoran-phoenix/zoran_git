@@ -5,6 +5,54 @@ export type ClientOptions = {
 };
 
 /**
+ * AllocationInput
+ */
+export type AllocationInput = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Item Id
+     */
+    item_id: string;
+    /**
+     * Package Id
+     */
+    package_id: string;
+    /**
+     * Quantity
+     */
+    quantity: number | string;
+};
+
+/**
+ * AllocationView
+ */
+export type AllocationView = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Item Id
+     */
+    item_id: string;
+    /**
+     * Package Id
+     */
+    package_id: string;
+    /**
+     * Quantity
+     */
+    quantity: string;
+    /**
+     * Sku
+     */
+    sku: string;
+};
+
+/**
  * Body_login-login_access_token
  */
 export type Body_login_login_access_token = {
@@ -45,6 +93,74 @@ export type HTTPValidationError = {
 };
 
 /**
+ * ItemInput
+ */
+export type ItemInput_Input = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Sku
+     */
+    sku: string;
+    /**
+     * Name Cn
+     */
+    name_cn: string;
+    /**
+     * Name En
+     */
+    name_en: string;
+    /**
+     * Unit
+     */
+    unit: string;
+    /**
+     * Quantity
+     */
+    quantity: number | string;
+    /**
+     * Unit Price
+     */
+    unit_price: number | string;
+};
+
+/**
+ * ItemInput
+ */
+export type ItemInput_Output = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Sku
+     */
+    sku: string;
+    /**
+     * Name Cn
+     */
+    name_cn: string;
+    /**
+     * Name En
+     */
+    name_en: string;
+    /**
+     * Unit
+     */
+    unit: string;
+    /**
+     * Quantity
+     */
+    quantity: string;
+    /**
+     * Unit Price
+     */
+    unit_price: string;
+};
+
+/**
  * Message
  */
 export type Message = {
@@ -52,6 +168,318 @@ export type Message = {
      * Message
      */
     message: string;
+};
+
+/**
+ * PackageInput
+ */
+export type PackageInput_Input = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Reference
+     */
+    reference: string;
+    /**
+     * Length Cm
+     */
+    length_cm: number | string;
+    /**
+     * Width Cm
+     */
+    width_cm: number | string;
+    /**
+     * Height Cm
+     */
+    height_cm: number | string;
+    /**
+     * Actual Weight Kg
+     */
+    actual_weight_kg: number | string;
+};
+
+/**
+ * PackageInput
+ */
+export type PackageInput_Output = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Reference
+     */
+    reference: string;
+    /**
+     * Length Cm
+     */
+    length_cm: string;
+    /**
+     * Width Cm
+     */
+    width_cm: string;
+    /**
+     * Height Cm
+     */
+    height_cm: string;
+    /**
+     * Actual Weight Kg
+     */
+    actual_weight_kg: string;
+};
+
+/**
+ * RevisionView
+ */
+export type RevisionView = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Version
+     */
+    version: number;
+    /**
+     * Actor Id
+     */
+    actor_id: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Old Value
+     */
+    old_value: {
+        [key: string]: unknown;
+    };
+    /**
+     * New Value
+     */
+    new_value: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * ShipmentInput
+ */
+export type ShipmentInput = {
+    /**
+     * Order Reference
+     */
+    order_reference: string;
+    /**
+     * Origin Address
+     */
+    origin_address: string;
+    /**
+     * Origin Country
+     */
+    origin_country: string;
+    /**
+     * Destination Address
+     */
+    destination_address: string;
+    /**
+     * Destination Country
+     */
+    destination_country: string;
+    /**
+     * Destination Postcode
+     */
+    destination_postcode: string;
+    /**
+     * Sender
+     */
+    sender: string;
+    /**
+     * Recipient
+     */
+    recipient: string;
+    /**
+     * Expected Days
+     */
+    expected_days: number;
+    /**
+     * Cargo Category
+     */
+    cargo_category: string;
+    /**
+     * Currency
+     */
+    currency: 'USD';
+    /**
+     * Trade Terms
+     */
+    trade_terms: string;
+    /**
+     * Items
+     */
+    items: Array<ItemInput_Input>;
+    /**
+     * Packages
+     */
+    packages: Array<PackageInput_Input>;
+    /**
+     * Allocations
+     */
+    allocations: Array<AllocationInput>;
+};
+
+/**
+ * ShipmentUpdate
+ */
+export type ShipmentUpdate = {
+    /**
+     * Order Reference
+     */
+    order_reference: string;
+    /**
+     * Origin Address
+     */
+    origin_address: string;
+    /**
+     * Origin Country
+     */
+    origin_country: string;
+    /**
+     * Destination Address
+     */
+    destination_address: string;
+    /**
+     * Destination Country
+     */
+    destination_country: string;
+    /**
+     * Destination Postcode
+     */
+    destination_postcode: string;
+    /**
+     * Sender
+     */
+    sender: string;
+    /**
+     * Recipient
+     */
+    recipient: string;
+    /**
+     * Expected Days
+     */
+    expected_days: number;
+    /**
+     * Cargo Category
+     */
+    cargo_category: string;
+    /**
+     * Currency
+     */
+    currency: 'USD';
+    /**
+     * Trade Terms
+     */
+    trade_terms: string;
+    /**
+     * Items
+     */
+    items: Array<ItemInput_Input>;
+    /**
+     * Packages
+     */
+    packages: Array<PackageInput_Input>;
+    /**
+     * Allocations
+     */
+    allocations: Array<AllocationInput>;
+    /**
+     * Expected Version
+     */
+    expected_version: number;
+};
+
+/**
+ * ShipmentView
+ */
+export type ShipmentView = {
+    /**
+     * Order Reference
+     */
+    order_reference: string;
+    /**
+     * Origin Address
+     */
+    origin_address: string;
+    /**
+     * Origin Country
+     */
+    origin_country: string;
+    /**
+     * Destination Address
+     */
+    destination_address: string;
+    /**
+     * Destination Country
+     */
+    destination_country: string;
+    /**
+     * Destination Postcode
+     */
+    destination_postcode: string;
+    /**
+     * Sender
+     */
+    sender: string;
+    /**
+     * Recipient
+     */
+    recipient: string;
+    /**
+     * Expected Days
+     */
+    expected_days: number;
+    /**
+     * Cargo Category
+     */
+    cargo_category: string;
+    /**
+     * Currency
+     */
+    currency: 'USD';
+    /**
+     * Trade Terms
+     */
+    trade_terms: string;
+    /**
+     * Items
+     */
+    items: Array<ItemInput_Output>;
+    /**
+     * Packages
+     */
+    packages: Array<PackageInput_Output>;
+    /**
+     * Allocations
+     */
+    allocations: Array<AllocationView>;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Owner Id
+     */
+    owner_id: string;
+    /**
+     * Version
+     */
+    version: number;
+    /**
+     * Total Amount
+     */
+    total_amount: string;
 };
 
 /**
@@ -463,3 +891,138 @@ export type utilsHealthCheckResponses = {
 };
 
 export type utilsHealthCheckResponse = utilsHealthCheckResponses[keyof utilsHealthCheckResponses];
+
+export type shipmentsListShipmentsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/shipments/';
+};
+
+export type shipmentsListShipmentsResponses = {
+    /**
+     * Response Shipments-List Shipments
+     *
+     * Successful Response
+     */
+    200: Array<ShipmentView>;
+};
+
+export type shipmentsListShipmentsResponse = shipmentsListShipmentsResponses[keyof shipmentsListShipmentsResponses];
+
+export type shipmentsCreateShipmentData = {
+    body: ShipmentInput;
+    path?: never;
+    query?: never;
+    url: '/api/v1/shipments/';
+};
+
+export type shipmentsCreateShipmentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type shipmentsCreateShipmentError = shipmentsCreateShipmentErrors[keyof shipmentsCreateShipmentErrors];
+
+export type shipmentsCreateShipmentResponses = {
+    /**
+     * Successful Response
+     */
+    201: ShipmentView;
+};
+
+export type shipmentsCreateShipmentResponse = shipmentsCreateShipmentResponses[keyof shipmentsCreateShipmentResponses];
+
+export type shipmentsGetShipmentData = {
+    body?: never;
+    path: {
+        /**
+         * Shipment Id
+         */
+        shipment_id: string;
+    };
+    query?: never;
+    url: '/api/v1/shipments/{shipment_id}';
+};
+
+export type shipmentsGetShipmentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type shipmentsGetShipmentError = shipmentsGetShipmentErrors[keyof shipmentsGetShipmentErrors];
+
+export type shipmentsGetShipmentResponses = {
+    /**
+     * Successful Response
+     */
+    200: ShipmentView;
+};
+
+export type shipmentsGetShipmentResponse = shipmentsGetShipmentResponses[keyof shipmentsGetShipmentResponses];
+
+export type shipmentsUpdateShipmentData = {
+    body: ShipmentUpdate;
+    path: {
+        /**
+         * Shipment Id
+         */
+        shipment_id: string;
+    };
+    query?: never;
+    url: '/api/v1/shipments/{shipment_id}';
+};
+
+export type shipmentsUpdateShipmentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type shipmentsUpdateShipmentError = shipmentsUpdateShipmentErrors[keyof shipmentsUpdateShipmentErrors];
+
+export type shipmentsUpdateShipmentResponses = {
+    /**
+     * Successful Response
+     */
+    200: ShipmentView;
+};
+
+export type shipmentsUpdateShipmentResponse = shipmentsUpdateShipmentResponses[keyof shipmentsUpdateShipmentResponses];
+
+export type shipmentsShipmentHistoryData = {
+    body?: never;
+    path: {
+        /**
+         * Shipment Id
+         */
+        shipment_id: string;
+    };
+    query?: never;
+    url: '/api/v1/shipments/{shipment_id}/revisions';
+};
+
+export type shipmentsShipmentHistoryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type shipmentsShipmentHistoryError = shipmentsShipmentHistoryErrors[keyof shipmentsShipmentHistoryErrors];
+
+export type shipmentsShipmentHistoryResponses = {
+    /**
+     * Response Shipments-Shipment History
+     *
+     * Successful Response
+     */
+    200: Array<RevisionView>;
+};
+
+export type shipmentsShipmentHistoryResponse = shipmentsShipmentHistoryResponses[keyof shipmentsShipmentHistoryResponses];

@@ -82,6 +82,12 @@ def require_business_user(current_user: CurrentUser) -> User:
 BusinessUser = Annotated[User, Depends(require_business_user)]
 
 
+def owned_shipment(session: Session, actor: User, shipment_id: UUID):
+    from app.domain.shipments.service import owned_shipment as resolve
+
+    return resolve(session, actor, shipment_id)
+
+
 def get_current_active_superuser(current_user: BusinessUser) -> User:
     if not current_user.is_superuser:
         raise HTTPException(

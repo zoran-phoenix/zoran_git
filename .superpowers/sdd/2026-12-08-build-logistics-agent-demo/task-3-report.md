@@ -1,0 +1,58 @@
+# Task3 implementation report
+
+BASE: 86b371d. Independent implementer, no subagents. Scope: Task3 only.
+Workspace: D:/Users/zoran/PycharmProjects/wm-agent-implementation.
+Test project: wm-test-task3; frontend 127.0.0.1:18003. Existing Task2/project containers and user volumes were not stopped or deleted.
+
+## Delivered
+
+- UUID Shipment/Package/ShipmentItem/PackingAllocation plus ShipmentRevision; new Alembic e3b681aa901c, historical migrations untouched. Domain models register via app.models without importing accounts back.
+- Explicit addresses/countries/postcode, sender/recipient, expected days, cargo category, trade terms, USD. Text order reference/postcode retain leading zeros. Decimal positive/finite validation, valid unique references/SKUs, packing balance, per-line ROUND_HALF_UP totals.
+- Shared services create/update/list/detail/history and deps.owned_shipment. Current User is Actor; owner injected from Actor. Every public service rechecks current credential version/active/password state. Owner filtering includes administrators, cross-owner 404.
+- Write lock order: current credential User then owned Shipment. Version check, replacement rows, original/new snapshots, actor and revision commit atomically. Integrity conflicts rollback and return 409; stale update does not overwrite. Stable input row UUIDs preserved on edit. Future results must bind and compare shipment.version; no speculative quote/OCR adapters.
+- Chinese shadcn form with multiple item/package/allocation rows, add/remove, field errors and selectors; list, detail, edit, refresh, revision metadata. 44px controls, 16px inputs, transform/opacity motion, reduced motion. No JSON textarea.
+- OpenAPI-generated frontend client and route tree, runbook and source task tracking.
+
+## Commands and observed output
+
+All Compose commands used `docker compose --env-file .env -p wm-test-task3 -f compose.test.yml` (C below); TEST_FRONTEND_PORT=18003. Secrets were not printed.
+
+1. `C config --quiet`; `C up -d --wait db`; `C run --rm api uv run --frozen alembic upgrade head`:
+   Database healthy, baseline migrations through d2a7c9e401ab applied to new isolated volume.
+2. RED `C run --rm api uv run --frozen pytest tests/domain/test_shipments.py tests/api/test_ownership.py -q`:
+   `53 failed, 1 warning in 1.86s`. Missing app.domain and shipment routes (expected missing implementation). Full output: task-3-red.log.
+3. New migration autogenerate detected five tables. Two attempts to write into Compose read-only app mount failed with `OSError: [Errno 30] Read-only file system`. Third attempt generated under container /tmp from copied Alembic source; docker cp retrieved only new migration. `C run --rm api uv run --frozen alembic upgrade head`:
+   `Running upgrade d2a7c9e401ab -> e3b681aa901c, Add versioned multi-package shipments`.
+4. First working backend: `52 passed, 1 failed`; corrected test's random-UUID ordering assumption by selecting modified package UUID. Then full suite `129 passed, 1 warning in 15.29s`.
+5. Additional real PostgreSQL rollback RED:
+   `pytest tests/domain/test_shipments.py::test_duplicate_order_update_rolls_back_everything -q` → `1 failed, 1 warning, 1 error`, unique order autoflush escaped transaction error translation. Moved delete/autoflush into IntegrityError rollback boundary. Same test GREEN → `1 passed, 1 warning in 0.24s`. Outputs task-3-rollback.log / task-3-rollback-green.log.
+6. Browser RED against real baseline frontend/API after initial_data:
+   `node node_modules/@playwright/test/cli.js test --config frontend/playwright.config.ts frontend/tests/shipments.spec.ts --project chromium --no-deps --reporter line --workers 1`
+   `2 failed`: both wait for missing 创建任务 button. Output task-3-e2e-red.log. Browser was Edge via PLAYWRIGHT_EXECUTABLE_PATH; PLAYWRIGHT_BASE_URL=http://127.0.0.1:18003.
+7. API OpenAPI exported via `C run --rm api uv run --frozen python -c "import json; from app.main import app; print(json.dumps(app.openapi()))" > frontend/openapi.json`; generated via `node ../node_modules/@hey-api/openapi-ts/bin/run.js` in frontend: `Done! ... (4 files in 77ms)`. Generated blank-line trailing whitespace removed as runbook requires.
+8. `C build api frontend` → `api Built`, `frontend Built`. Frontend Dockerfile runs frozen Bun install and `bun run build` (TypeScript + Vite). task-3-final-build.log.
+9. Final `C run --rm api uv run --frozen pytest -q` → `131 passed, 1 warning in 15.46s`. task-3-final-backend.log. Includes previous 76, owner API, validation, real independent PostgreSQL connections with Barrier simultaneous writes, one success/one 409/one revision, rollback, and stale Actor credential rejection.
+10. `C run --rm api uv run --frozen ruff check app/domain/shipments app/api/routes/shipments.py tests/domain/test_shipments.py tests/api/test_ownership.py` → `All checks passed!`.
+11. `C run --rm api uv run --frozen alembic check` → `No new upgrade operations detected.`
+12. After pytest: `C run --rm api uv run --frozen python -m app.initial_data`; `C up -d --wait api frontend` → db/api/frontend healthy. Final all-files Playwright command as above without file filter → `8 passed (20.8s)`; final image rebuilt/recreated then rerun, result appended below. Covers existing identity/sidebar regression plus new desktop/mobile shipment flows. No DB pytest ran concurrently with browser tests.
+13. `python -B -m unittest discover -s tests -p test_logistics_plan.py -v` → `Ran 3 tests ... OK`; `openspec validate build-logistics-agent-demo --strict` → `Change 'build-logistics-agent-demo' is valid`.
+14. `git diff --check` → no whitespace errors; author checked using git var GIT_AUTHOR_IDENT (existing zoran identity, not changed).
+
+## Self-review and decisions
+
+Author self-review only, as user explicitly prohibited subagents; no independent review claimed. Read complete services/schemas/routes/model/migration/form and test results against authoritative shipment-management, identity-access, design section 4 and brief.
+
+- Checked lock ordering against deps.py: a shipment write locks only its own User before Shipment; it never acquires a second User after a task. Credential revocation refresh compares captured credential_version. All owned read/write/history and admin entry points tested.
+- Checked atomicity: unique order conflict rolls back header version and all children; stale concurrent loser cannot write revision. Original/new snapshots include full precise values and stable IDs; versions provide later dependency invalidation foundation.
+- No new migration for history edits, no metadata import cycle, no secret or mock-based evidence, no quote/OCR/case code, no empty future adapter. No unrelated cleanup.
+- Ruling: use existing fixed upstream FastAPI template and existing shadcn rather than select another library; docs/upstream.md records GitHub SHA. No dependencies/locks added.
+- Ruling: sender/recipient explicit strings contain name/contact, addresses separate; no unrequested contact/address submodel. Non-US/nonordinary tasks remain storable; Task5 owns quotation eligibility.
+- Ruling: positive Decimal bounded to 24 digits/8 fractional places to avoid Decimal context overflow at arithmetic boundary; invalid input gets 422 instead of runtime failure.
+- Ruling: source 3.3 checked for version/snapshot foundation only; real quote/audit expiry verification belongs their future tasks because no result entities exist yet.
+- Task workspace/report retained despite generic skill cleanup wording because user explicitly required it. Report force-added as a single ignored file, not entire workspace.
+
+Known prior warnings: AnyIO CallSpec2 deprecation; initial_data existing import lint left untouched. Browser NO_COLOR/FORCE_COLOR warning remains. Native Windows Biome optional binary absent; formatted new frontend files using already installed Linux Biome via Bun container, no lock changes. Build tooling warnings are not concealed; full build output retained.
+
+No paid models, OCR, quotations, cases, or production deployment exercised (outside Task3). Remaining full-product capability tasks stay pending. No blocker remains for Task3.
+
+Final rebuilt-image E2E rerun: 8 passed (18.7s). Task3 status: DONE after commit below.

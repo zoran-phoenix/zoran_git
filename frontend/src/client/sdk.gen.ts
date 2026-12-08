@@ -2,7 +2,7 @@
 
 import { type Client, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginTestTokenData, loginTestTokenResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses } from './types.gen';
+import type { loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginTestTokenData, loginTestTokenResponses, shipmentsCreateShipmentData, shipmentsCreateShipmentErrors, shipmentsCreateShipmentResponses, shipmentsGetShipmentData, shipmentsGetShipmentErrors, shipmentsGetShipmentResponses, shipmentsListShipmentsData, shipmentsListShipmentsResponses, shipmentsShipmentHistoryData, shipmentsShipmentHistoryErrors, shipmentsShipmentHistoryResponses, shipmentsUpdateShipmentData, shipmentsUpdateShipmentErrors, shipmentsUpdateShipmentResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -176,6 +176,76 @@ export class UtilsService {
         return (options?.client ?? client).get<utilsHealthCheckResponses, unknown, ThrowOnError>({
             responseType: 'json',
             url: '/api/v1/utils/health-check/',
+            ...options
+        });
+    }
+}
+
+export class ShipmentsService {
+    /**
+     * List Shipments
+     */
+    public static listShipments<ThrowOnError extends boolean = true>(options?: Options<shipmentsListShipmentsData, ThrowOnError>) {
+        return (options?.client ?? client).get<shipmentsListShipmentsResponses, unknown, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/shipments/',
+            ...options
+        });
+    }
+
+    /**
+     * Create Shipment
+     */
+    public static createShipment<ThrowOnError extends boolean = true>(options: Options<shipmentsCreateShipmentData, ThrowOnError>) {
+        return (options.client ?? client).post<shipmentsCreateShipmentResponses, shipmentsCreateShipmentErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/shipments/',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+
+    /**
+     * Get Shipment
+     */
+    public static getShipment<ThrowOnError extends boolean = true>(options: Options<shipmentsGetShipmentData, ThrowOnError>) {
+        return (options.client ?? client).get<shipmentsGetShipmentResponses, shipmentsGetShipmentErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/shipments/{shipment_id}',
+            ...options
+        });
+    }
+
+    /**
+     * Update Shipment
+     */
+    public static updateShipment<ThrowOnError extends boolean = true>(options: Options<shipmentsUpdateShipmentData, ThrowOnError>) {
+        return (options.client ?? client).put<shipmentsUpdateShipmentResponses, shipmentsUpdateShipmentErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/shipments/{shipment_id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+
+    /**
+     * Shipment History
+     */
+    public static shipmentHistory<ThrowOnError extends boolean = true>(options: Options<shipmentsShipmentHistoryData, ThrowOnError>) {
+        return (options.client ?? client).get<shipmentsShipmentHistoryResponses, shipmentsShipmentHistoryErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/shipments/{shipment_id}/revisions',
             ...options
         });
     }

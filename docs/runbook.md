@@ -1,6 +1,6 @@
 # 本机启动与验证
 
-当前阶段提供登录、管理员账号基础和中文工作台空页面。业务任务、报价及文档处理按后续任务加入。运行前需启动 Docker Desktop 的 Linux 引擎；Windows 本机不要求安装 Python 3.14 或 Bun。
+当前阶段提供登录、账号管理及多包裹发货任务创建、查询、编辑。报价及文档处理按后续任务加入。运行前需启动 Docker Desktop 的 Linux 引擎；Windows 本机不要求安装 Python 3.14 或 Bun。
 
 1. 在仓库根目录复制 `.env.example` 为 `.env`，填写独立随机的 `POSTGRES_PASSWORD`、`SECRET_KEY`、`FIRST_SUPERUSER` 和 `FIRST_SUPERUSER_PASSWORD`。测试环境另填 `TEST_` 前缀变量，使用与日常库不同的密码。`.env` 已忽略，禁止提交真实密钥。
 2. 运行 `docker compose --env-file .env config` 核对配置；`docker compose --env-file .env build` 构建镜像。
@@ -81,3 +81,28 @@ node node_modules/@playwright/test/cli.js test --config frontend/playwright.conf
 测试后端：`docker compose --env-file .env -p wm-test -f compose.test.yml run --rm api uv run --frozen pytest -q`。会清理测试账号，之后须重新初始化。多个测试项目已存在时使用自己的项目名与未占用端口，例如 `wm-test-task2` 与终端 `TEST_FRONTEND_PORT=18001`，不停止其他项目。
 
 重新生成前端 client：在根目录执行 `docker compose --env-file .env -p wm-test -f compose.test.yml run --rm api uv run --frozen python -c "import json; from app.main import app; print(json.dumps(app.openapi()))" > frontend/openapi.json`，然后在 frontend 目录运行 `node ../node_modules/@hey-api/openapi-ts/bin/run.js`；生成文件按项目格式清除空行末尾空格。使用 `docker compose --env-file .env -p wm-test -f compose.test.yml build frontend` 执行冻结依赖、TypeScript 和 Vite 构建。本机 node_modules 若缺 Windows rolldown 原生绑定，使用此容器构建，无须改锁或安装全局工具。
+
+## 多包裹发货任务（Task3）
+
+完成改密后，从侧栏“发货任务”创建任务。订单引用、邮编按文本保存，保留前导零；填写收发件人及联系方式、起运地址/国家、目的地地址/国家/邮编、期望天数、货类、贸易条款。商品币种明确为 USD，数量、单价、包裹尺寸 cm、实重 kg 和装箱数量必须为有限正数，不能空缺。同用户订单引用唯一，其他用户可使用相同引用。
+
+表单支持添加和移除商品、包裹及装箱行；每行选择本任务商品和包裹，同商品同包裹不重复，每商品装箱合计必须等于商品数量，每包裹必须有装箱明细。错误显示在字段旁，服务端拒绝整次保存。列表和详情可刷新重开；详情包含商品、包裹、装箱和修改历史。商品金额先逐行 ROUND_HALF_UP 到分再合计。其他线路和货类可以保存；本任务不执行报价，后续报价服务负责可报价范围。
+
+所有入口（含直接业务服务、列表、详情、编辑和修订）强制当前身份及 owner，管理员也不能读写他人任务，统一返回 404。编辑必须提交 expected_version；过期版本返回 409，需取消编辑、刷新并重新确认。写入按身份行→任务行加锁，任务、明细、递增版本及包含 actor/原新值的修订一起提交或回滚。未来报价和审核必须绑定并比较任务 version；此阶段没有假报价/审核适配器。
+
+Task3 独立测试项目示例（不操作 Task2 的 18001）：
+
+```powershell
+$env:TEST_FRONTEND_PORT = "18003"
+docker compose --env-file .env -p wm-test-task3 -f compose.test.yml build api frontend
+docker compose --env-file .env -p wm-test-task3 -f compose.test.yml up -d --wait db
+docker compose --env-file .env -p wm-test-task3 -f compose.test.yml run --rm api uv run --frozen alembic upgrade head
+docker compose --env-file .env -p wm-test-task3 -f compose.test.yml run --rm api uv run --frozen pytest -q
+docker compose --env-file .env -p wm-test-task3 -f compose.test.yml run --rm api uv run --frozen python -m app.initial_data
+docker compose --env-file .env -p wm-test-task3 -f compose.test.yml up -d --wait api frontend
+$env:PLAYWRIGHT_BASE_URL = "http://127.0.0.1:18003"
+$env:PLAYWRIGHT_EXECUTABLE_PATH = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
+node node_modules/@playwright/test/cli.js test --config frontend/playwright.config.ts --project chromium --no-deps --reporter line --workers 1
+```
+
+预期后端 131 passed，浏览器 8 passed。浏览器覆盖两商品两箱保存/刷新/编辑、实重字段错误，桌面及 390px 减少动态效果、44px 点击目标和 16px 输入。pytest 与浏览器不要并发；后端并发测试使用真实 PostgreSQL 的独立连接和同步屏障。

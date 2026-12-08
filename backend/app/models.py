@@ -78,3 +78,7 @@ class Token(SQLModel):
 class TokenPayload(SQLModel):
     sub: uuid.UUID
     credential_version: StrictInt
+
+
+# Domain tables register metadata without importing account models back.
+from app.domain.shipments.models import Package, PackingAllocation, Shipment, ShipmentItem, ShipmentRevision  # noqa: E402,F401

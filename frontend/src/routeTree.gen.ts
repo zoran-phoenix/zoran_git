@@ -15,6 +15,8 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as LayoutIndexRouteImport } from './routes/_layout/index'
 import { Route as LayoutAdminRouteImport } from './routes/_layout/admin'
 import { Route as LayoutSettingsRouteImport } from './routes/_layout/settings'
+import { Route as LayoutShipmentsIndexRouteImport } from './routes/_layout/shipments/index'
+import { Route as LayoutShipmentsShipmentIdRouteImport } from './routes/_layout/shipments/$shipmentId'
 
 const LayoutRoute = LayoutRouteImport.update({
   id: '/_layout',
@@ -45,6 +47,17 @@ const LayoutSettingsRoute = LayoutSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutShipmentsIndexRoute = LayoutShipmentsIndexRouteImport.update({
+  id: '/shipments/',
+  path: '/shipments/',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutShipmentsShipmentIdRoute =
+  LayoutShipmentsShipmentIdRouteImport.update({
+    id: '/shipments/$shipmentId',
+    path: '/shipments/$shipmentId',
+    getParentRoute: () => LayoutRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof LayoutIndexRoute
@@ -52,6 +65,8 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/admin': typeof LayoutAdminRoute
   '/settings': typeof LayoutSettingsRoute
+  '/shipments/$shipmentId': typeof LayoutShipmentsShipmentIdRoute
+  '/shipments/': typeof LayoutShipmentsIndexRoute
 }
 export interface FileRoutesByTo {
   '/change-password': typeof ChangePasswordRoute
@@ -59,6 +74,8 @@ export interface FileRoutesByTo {
   '/admin': typeof LayoutAdminRoute
   '/settings': typeof LayoutSettingsRoute
   '/': typeof LayoutIndexRoute
+  '/shipments/$shipmentId': typeof LayoutShipmentsShipmentIdRoute
+  '/shipments': typeof LayoutShipmentsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -68,12 +85,28 @@ export interface FileRoutesById {
   '/_layout/admin': typeof LayoutAdminRoute
   '/_layout/settings': typeof LayoutSettingsRoute
   '/_layout/': typeof LayoutIndexRoute
+  '/_layout/shipments/$shipmentId': typeof LayoutShipmentsShipmentIdRoute
+  '/_layout/shipments/': typeof LayoutShipmentsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/change-password' | '/login' | '/admin' | '/settings'
+  fullPaths:
+    | '/'
+    | '/change-password'
+    | '/login'
+    | '/admin'
+    | '/settings'
+    | '/shipments/$shipmentId'
+    | '/shipments/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/change-password' | '/login' | '/admin' | '/settings' | '/'
+  to:
+    | '/change-password'
+    | '/login'
+    | '/admin'
+    | '/settings'
+    | '/'
+    | '/shipments/$shipmentId'
+    | '/shipments'
   id:
     | '__root__'
     | '/_layout'
@@ -82,6 +115,8 @@ export interface FileRouteTypes {
     | '/_layout/admin'
     | '/_layout/settings'
     | '/_layout/'
+    | '/_layout/shipments/$shipmentId'
+    | '/_layout/shipments/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -134,6 +169,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutSettingsRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/shipments/': {
+      id: '/_layout/shipments/'
+      path: '/shipments'
+      fullPath: '/shipments/'
+      preLoaderRoute: typeof LayoutShipmentsIndexRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/shipments/$shipmentId': {
+      id: '/_layout/shipments/$shipmentId'
+      path: '/shipments/$shipmentId'
+      fullPath: '/shipments/$shipmentId'
+      preLoaderRoute: typeof LayoutShipmentsShipmentIdRouteImport
+      parentRoute: typeof LayoutRoute
+    }
   }
 }
 
@@ -141,12 +190,16 @@ interface LayoutRouteChildren {
   LayoutAdminRoute: typeof LayoutAdminRoute
   LayoutSettingsRoute: typeof LayoutSettingsRoute
   LayoutIndexRoute: typeof LayoutIndexRoute
+  LayoutShipmentsShipmentIdRoute: typeof LayoutShipmentsShipmentIdRoute
+  LayoutShipmentsIndexRoute: typeof LayoutShipmentsIndexRoute
 }
 
 const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutAdminRoute: LayoutAdminRoute,
   LayoutSettingsRoute: LayoutSettingsRoute,
   LayoutIndexRoute: LayoutIndexRoute,
+  LayoutShipmentsShipmentIdRoute: LayoutShipmentsShipmentIdRoute,
+  LayoutShipmentsIndexRoute: LayoutShipmentsIndexRoute,
 }
 
 const LayoutRouteWithChildren =

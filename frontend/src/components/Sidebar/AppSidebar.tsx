@@ -1,4 +1,4 @@
-import { Home, Users } from "lucide-react"
+import { Home, Package, Users } from "lucide-react"
 
 import { SidebarAppearance } from "@/components/Common/Appearance"
 import { Logo } from "@/components/Common/Logo"
@@ -14,6 +14,7 @@ import { User } from "./User"
 
 const baseItems: Item[] = [
   { icon: Home, title: "工作台", path: "/" },
+  { icon: Package, title: "发货任务", path: "/shipments" },
 ]
 
 export function AppSidebar() {
