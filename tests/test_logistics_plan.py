@@ -49,10 +49,12 @@ class LogisticsPlanTests(unittest.TestCase):
                 self.assertIn("uv run pytest", block)
                 self.assertIn("git commit -m", block)
 
-    def test_authoritative_sources_exist_and_implementation_is_not_checked_off(self):
+    def test_authoritative_sources_exist_and_task_tracking_is_valid(self):
         for filename in ("proposal.md", "design.md", "tasks.md"):
             self.assertTrue((CHANGE / filename).is_file())
-        self.assertNotRegex((CHANGE / "tasks.md").read_text(encoding="utf-8"), r"- \[[xX]\]")
+        task_lines = re.findall(r"^- \[([^]]*)\] (\d+\.\d+ .+)$", (CHANGE / "tasks.md").read_text(encoding="utf-8"), re.MULTILINE)
+        self.assertEqual(len(task_lines), 48)
+        self.assertTrue(all(mark in (" ", "x") for mark, _ in task_lines))
         for section in ("Global Constraints", "Review Focus", "File Structure"):
             self.assertIn(f"## {section}", self.text)
         for constraint in ("40", "15 分钟", "72 小时", "95%", "3.14", "3.11"):

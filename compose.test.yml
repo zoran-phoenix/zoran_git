@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${TEST_POSTGRES_PASSWORD:?Set TEST_POSTGRES_PASSWORD in ignored test env}
+    volumes:
+      - test-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d app"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      PROJECT_NAME: "物流测试"
+      SECRET_KEY: ${TEST_SECRET_KEY:?Set TEST_SECRET_KEY in ignored test env}
+      DATABASE_URL: postgresql://postgres:${TEST_POSTGRES_PASSWORD:?Set TEST_POSTGRES_PASSWORD in ignored test env}@db:5432/app
+      FIRST_SUPERUSER: ${TEST_FIRST_SUPERUSER:?Set TEST_FIRST_SUPERUSER}
+      FIRST_SUPERUSER_PASSWORD: ${TEST_FIRST_SUPERUSER_PASSWORD:?Set TEST_FIRST_SUPERUSER_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - test-uploads:/app/uploads
+      - ./backend/app:/app/backend/app:ro
+      - ./backend/tests:/app/backend/tests:ro
+    command: ["fastapi", "run", "--workers", "1"]
+volumes:
+  test-db-data:
+  test-uploads:
