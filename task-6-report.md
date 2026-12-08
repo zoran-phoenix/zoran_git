@@ -75,3 +75,36 @@
 已检查 record_events/advance_demo 的调用及条件规则；保持 owner 锁、事务提交、事件冲突409与不可改写、未来 DTO 过滤和活动唯一索引。新增测试检查真实历史数量、第一轮稳定ID、来源/触发时间、第二轮活动唯一、恢复事件ID及关闭时间，而非仅检查“不减少”；原有去重拒绝改写、大步推进、并发/回滚用例均在全量中通过。补录失效报价不误关延误的实际测试亦通过。
 
 只改 service、相关测试和本报告；无迁移、依赖、前端或样例变更。未操作其他 Compose 项目，未删卷；`.env.task6` 经 `git check-ignore .env.task6` 确认 ignored，未 stage 或打印秘密。UI 无变，按要求未重复22项浏览器测试或 build。作者自审不等同独立外部评审；本次未验证尚未实现的助手或真实承运商接入。无已知未修复的本次两项 P2。
+
+## Fixround2（2026-12-09）
+
+基线 `c2c984633b82814f77e88d7ad5ed9f85f9241e94`，独立完成，无子代理。只读取第二轮发现、上节报告和 shipment-monitoring spec 及直接相关代码，未重复整历史。根目录无 `task-6-rereview1-result.md`，实际文件为 `.superpowers/sdd/2026-12-08-build-logistics-agent-demo/task-6-rereview1-result.md`。复核固定 GitHub 上游 FastAPI full-stack-template `a79cf1cd4c4b3884b24a9361844726736ae423fb/backend/app/api/routes/items.py` HEAD HTTP200，继续复用 SQLModel/FastAPI，无新依赖。
+
+### 决定与修复
+
+- 身份在包裹内精确绑定 `(rule, source_event_id, triggered_at)`。不再用时间覆盖关系抢用旧行，不再重写来源/触发。第五天 A 暂因第三天补录不再是独立轮时，保留 A 并标更正；第四天放行补齐后重新形成第五天轮，原位恢复 A，而第三至四天轮使用自己的 ID。
+- spec 未定义被晚到事实推翻的旧推测如何表达。本次采用最小状态字段 `corrected_at`（演示时间）：非空表示原判断已被补录事实更正，不代表物流恢复；原 ID、来源、触发和既有恢复证据不删除。精确原轮重新成立时清除此当前更正标记并递增 version。它是当前更正状态，不是新增不可变审计事件流水；事件事实仍完整不可改写。没有扩展通用事件引擎。
+- active 明确定义为 `closed_at IS NULL AND corrected_at IS NULL`；DTO、UI 和 PostgreSQL 部分唯一索引一致。no_update 的第一天扫描推翻第三天推测时，原项保留为已更正、无伪关闭时间，真实第四天轮独立。UI 灰色历史明确说明“已更正…不代表已恢复”，不计入活动项、不显示为已恢复。
+- 新迁移 `a617de890002` 只加可空字段和更新索引，历史迁移未改，已有数据默认不更正；更正在下一次相关包裹重放时计算。若存在更正历史，降级明确报错，禁止静默丢更正后把历史重新激活。未声称能自动恢复旧版本已经改写丢失的身份信息。
+- 沿用失效报价未知口径：无有效阈值不据此撤销延误；送达仍按真实事件关闭。保留重复补录提前返回、未来不可见过滤、锁与事务。
+
+### 真实验证输出
+
+以下 Compose 命令全部限定 `docker compose --env-file .env.task6 -p wm-test-task6 -f compose.test.yml`，无其他项目操作，无删卷。API 测试使用真实 PostgreSQL 18。
+
+1. 新测试夹具复制遗漏唯一 ID，先后出现订单引用、item ID、allocation ID 唯一冲突；修正全部 ID 后才开始统计业务 RED。没有把这三次夹具错误冒充产品红灯。
+2. 生产逻辑未改：`run --rm api uv run pytest tests/domain/test_tracking.py -q -k fixround2 --tb=short` → **2 failed, 30 deselected, 1 warning in 1.01s**。early_scan 失败于 `closed_at >= triggered_at`；blocked_identity 失败于 A 的 `source_event_id` 与原来源不等。两项均为实际 DB 断言失败。
+3. `run --rm api uv run alembic upgrade head` → **Running upgrade a617de890001 -> a617de890002**。一次本机编辑脚本因默认 GBK 解码失败，未写入文件；改显式 UTF-8 后应用修复。
+4. 首次修复运行关键断言通过，但新测试误要求纯未来入库整份 DTO 不变；既有约定是 tracking_version 可增加。改为严格断言 alerts/events 不变、未来 UUID 不暴露、重复返回相同当前视图；没有更改生产未来事件逻辑。Task6 → **32 passed, 1 warning in 10.34s**。
+5. 最终相关测试（补强 batch 也从已有 A 开始、逐项字面断言来源和日期后）：`run --rm api uv run pytest tests/domain/test_tracking.py tests/domain/test_quotes.py tests/domain/test_shipments.py tests/api/test_ownership.py -q --tb=short` → **142 passed, 1 warning in 13.74s**。覆盖两种补录方式真实轮次相同、A 暂更正后原位恢复、重复/future/普通恢复/失效报价旧回归。
+6. 最终全后端：`run --rm api uv run pytest -q --tb=short` → **224 passed, 1 warning in 30.33s**，无失败、无跳过。唯一警告仍为既有 AnyIO CallSpec2 弃用。
+7. 从实际 `http://127.0.0.1:18006/api/v1/openapi.json` 下载 OpenAPI，运行 `node ../node_modules/@hey-api/openapi-ts/bin/run.js` → **Done (4 files)**。第一次下载路径误写为 frontend/frontend，已改正后重新下载并生成；未把旧 schema 生成当作最终结果。仅 types.gen.ts 有实质更改，生成器空行尾空格已清理。
+8. `build frontend` → **tsc -p tsconfig.build.json && vite build** 成功，**2609 modules transformed**。`up -d frontend` 重建本项目服务，健康。后端测试完成后顺序运行浏览器，避免账号清理交错。
+9. 初始化 `run --rm api uv run python app/initial_data.py` 后，设置 `PLAYWRIGHT_BASE_URL=http://127.0.0.1:18006`、`PLAYWRIGHT_EXECUTABLE_PATH=C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe`，执行 `node node_modules/@playwright/test/cli.js test --config frontend/playwright.config.ts --project chromium --no-deps --reporter line --workers 1 --grep '阶段一 delayed'` → **2 passed (13.9s)**。桌面及390px reduced-motion，真实 API 登录/案例/推进；通过测试专用可信服务工具补第一天 scan（未增加公共注入路由），重载后断言更正项可见、active=false、不冒充恢复，后续全部送达仍通过。Node 有既有 NO_COLOR/FORCE_COLOR 提示。
+10. 变更 Python 文件 `ruff check` → **All checks passed!**；`ruff format --check` → **6 files already formatted**；`git diff --check` 通过。初次 ruff 的循环闭包与 print 检查已修正。`.env.task6` ignored、未打印秘密、未暂存。未改依赖或锁文件。
+
+### 自审与边界
+
+作者独立自审，未使用独立 reviewer。核对精确匹配避免身份迁移、更正先 flush 后开轮遵守活动唯一索引、恢复定位不变、推进忽略已更正项、DTO/UI 对更正状态一致。新测试逐项检查第三至四天关闭轮、第四天无更新轮、第五天 A 来源/触发/ID，最终事实比较排除明确更正历史而不删除历史。分批可能多保留中间判断的更正记录，这是可追溯历史差异，真实有效轮次相同。
+
+未重复完整22项浏览器（本次最小2项含新状态，且前端完整构建通过），未验证未来通知/助手。迁移未批量回写既有告警，也无法从已损坏行猜回原身份；本次修复保证从指定 BASE 的合法初始事实开始，后续补录不再产生这两项问题。无已知未修复的本轮两项 P2。提交 SHA 见交付消息及 Git 历史。

@@ -44,6 +44,7 @@ class AlertView(BaseModel):
     triggered_at: datetime
     updated_at: datetime
     closed_at: datetime | None
+    corrected_at: datetime | None
     recovery_event_id: UUID | None
 
 

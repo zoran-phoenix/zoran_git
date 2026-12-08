@@ -46,7 +46,7 @@ class TrackingAlert(SQLModel, table=True):
             "package_id",
             "rule",
             unique=True,
-            postgresql_where=text("closed_at IS NULL"),
+            postgresql_where=text("closed_at IS NULL AND corrected_at IS NULL"),
         ),
     )
     id: UUID = Field(default_factory=uuid4, primary_key=True)
@@ -71,4 +71,7 @@ class TrackingAlert(SQLModel, table=True):
     )
     recovery_event_id: UUID | None = Field(
         default=None, foreign_key="trackingevent.id", ondelete="RESTRICT"
+    )
+    corrected_at: datetime | None = Field(
+        default=None, sa_column=Column(DateTime(timezone=True))
     )

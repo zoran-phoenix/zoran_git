@@ -75,6 +75,10 @@ export type AlertView = {
      */
     closed_at: string | null;
     /**
+     * Corrected At
+     */
+    corrected_at: string | null;
+    /**
      * Recovery Event Id
      */
     recovery_event_id: string | null;

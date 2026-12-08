@@ -170,49 +170,44 @@ def replay_package(session, shipment, package_id, now, events, days_max, selecti
             )
             rounds.append(alert)
             current[rule] = alert
-    # Close before opening another round to respect the partial unique index.
+
+    def identity(alert):
+        return alert.rule, alert.source_event_id, alert.triggered_at
+
+    rebuilt_by_identity = {identity(alert): alert for alert in rounds}
+    originals = {identity(alert): alert for alert in history}
+    # Retire invalid reconstructions before opening rounds (partial unique index).
     for alert in history:
-        if alert.closed_at is None and not (
-            alert.rule == "delay"
-            and days_max is None
-            and not any(e.code == "delivered" for e in events)
-        ):
-            recovery = recovery_event(alert, events)
-            if recovery:
-                alert.closed_at = recovery.event_time
-                alert.recovery_event_id = recovery.id
-                session.add(alert)
+        if identity(alert) not in rebuilt_by_identity:
+            if alert.rule == "delay" and days_max is None:
+                recovery = recovery_event(alert, events)
+                if recovery:
+                    alert.closed_at = recovery.event_time
+                    alert.recovery_event_id = recovery.id
+                else:
+                    continue  # Unknown quote validity is not evidence of recovery.
+            elif alert.corrected_at is None:
+                alert.corrected_at = now
+            else:
+                continue
+        else:
+            rebuilt = rebuilt_by_identity[identity(alert)]
+            if rebuilt.closed_at is None:
+                continue
+            alert.closed_at = rebuilt.closed_at
+            alert.recovery_event_id = rebuilt.recovery_event_id
+        alert.updated_at = now
+        alert.version += 1
+        session.add(alert)
     session.flush()
-    used = set()
     for rebuilt in rounds:
-        original = next(
-            (
-                alert
-                for alert in history
-                if alert.id not in used
-                and alert.rule == rebuilt.rule
-                and (
-                    alert.source_event_id == rebuilt.source_event_id
-                    or rebuilt.triggered_at <= alert.triggered_at
-                    and (
-                        rebuilt.closed_at is None
-                        or alert.triggered_at < rebuilt.closed_at
-                    )
-                )
-            ),
-            None,
-        )
+        original = originals.get(identity(rebuilt))
         if original is None:
             session.add(rebuilt)
         else:
-            used.add(original.id)
-            for field in (
-                "source_event_id",
-                "triggered_at",
-                "closed_at",
-                "recovery_event_id",
-            ):
-                setattr(original, field, getattr(rebuilt, field))
+            original.closed_at = rebuilt.closed_at
+            original.recovery_event_id = rebuilt.recovery_event_id
+            original.corrected_at = None
             original.updated_at = now
             original.version += 1
             session.add(original)
@@ -230,6 +225,7 @@ def reconcile(session, shipment, now, events, days_max, selection):
             select(TrackingAlert).where(
                 TrackingAlert.package_id == package.id,
                 TrackingAlert.closed_at.is_(None),
+                TrackingAlert.corrected_at.is_(None),
             )
         ).all()
         existing = {a.rule: a for a in current}

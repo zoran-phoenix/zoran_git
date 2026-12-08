@@ -168,8 +168,8 @@ export function TrackingPanel({
             <article
               key={alert.id}
               data-rule={alert.rule}
-              data-active={alert.closed_at === null}
-              className={`space-y-1 rounded-lg border p-3 ${alert.closed_at ? "text-slate-600" : "text-red-700"}`}
+              data-active={alert.closed_at === null && alert.corrected_at === null}
+              className={`space-y-1 rounded-lg border p-3 ${alert.closed_at || alert.corrected_at ? "text-slate-600" : "text-red-700"}`}
             >
               <p>{alert.kind === "reported" ? "已报告异常" : "推测风险"}</p>
               <p>{alert.reason}</p>
@@ -200,7 +200,10 @@ export function TrackingPanel({
                   渠道 {alert.channel_id} · 报价依据 {alert.quote_id}
                 </p>
               )}
-              {alert.closed_at && (
+              {alert.corrected_at && (
+                <p>已更正 {shanghai(alert.corrected_at)} · 补录事实改变原轮次，保留原始依据，不代表已恢复</p>
+              )}
+              {!alert.corrected_at && alert.closed_at && (
                 <p>
                   已恢复 {shanghai(alert.closed_at)} · 恢复依据{" "}
                   {alert.recovery_event_id}

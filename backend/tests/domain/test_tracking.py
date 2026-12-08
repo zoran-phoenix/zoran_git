@@ -17,7 +17,9 @@ def active(view, rule=None):
     return [
         a
         for a in view.alerts
-        if a.closed_at is None and (rule is None or a.rule == rule)
+        if a.closed_at is None
+        and a.corrected_at is None
+        and (rule is None or a.rule == rule)
     ]
 
 
@@ -25,6 +27,129 @@ def advance(db, actor, shipment_id, hours):
     from app.domain.tracking.service import advance_demo
 
     return advance_demo(db, actor, shipment_id, hours, uuid4())
+
+
+@pytest.mark.parametrize("scenario", ["early_scan", "blocked_identity"])
+def test_fixround2_stable_history_matches_batch(db, business_accounts, scenario):
+    from app.domain.shipments.service import create_shipment
+    from app.domain.tracking.schemas import EventInput
+    from app.domain.tracking.service import get_tracking, record_events
+
+    owner = business_accounts[0][0]
+    template = copy_case(db, owner, "delayed")
+    data = ShipmentInput.model_validate(
+        template.model_dump(
+            include=set(ShipmentInput.model_fields), exclude={"allocations"}
+        )
+        | {"allocations": [a.model_dump(exclude={"sku"}) for a in template.allocations]}
+    )
+    # Independent tasks share relative facts, never event IDs or package IDs.
+    results = []
+    for incremental in [True, False]:
+        data.order_reference = str(uuid4())
+        for allocation in data.allocations:
+            allocation.id = uuid4()
+        for item in data.items:
+            old = item.id
+            item.id = uuid4()
+            for allocation in data.allocations:
+                if allocation.item_id == old:
+                    allocation.item_id = item.id
+        for package in data.packages:
+            old = package.id
+            package.id = uuid4()
+            for allocation in data.allocations:
+                if allocation.package_id == old:
+                    allocation.package_id = package.id
+        task = create_shipment(db, owner, data)
+        start = get_tracking(db, owner, task.id).demo_now
+        package_id = task.packages[0].id
+
+        def event(day, code, package_id=package_id, start=start):
+            return EventInput(
+                id=uuid4(),
+                package_id=package_id,
+                event_time=start + timedelta(days=day),
+                code=code,
+                description=code,
+            )
+
+        dispatch = event(0, "dispatched")
+        late = (
+            [event(1, "in_transit")]
+            if scenario == "early_scan"
+            else [event(3, "clearance_blocked"), event(4, "clearance_released")]
+        )
+        initial = (
+            [dispatch]
+            if scenario == "early_scan"
+            else [dispatch, event(5, "clearance_blocked")]
+        )
+        record_events(db, owner, task.id, initial)
+        before = advance(db, owner, task.id, 144)
+        rule = "no_update" if scenario == "early_scan" else "clearance_blocked"
+        original = active(before, rule)[0]
+        if incremental:
+            for item in late:
+                after = record_events(db, owner, task.id, [item])
+                retained = next(a for a in after.alerts if a.id == original.id)
+                assert retained.source_event_id == original.source_event_id
+                assert retained.triggered_at == original.triggered_at
+                if scenario == "blocked_identity" and item == late[0]:
+                    assert retained.corrected_at == after.demo_now
+                    assert retained.closed_at is None
+                assert all(
+                    a.closed_at is None or a.closed_at >= a.triggered_at
+                    for a in after.alerts
+                )
+            if scenario == "early_scan":
+                assert retained.corrected_at == after.demo_now
+                assert retained.closed_at is None and retained.recovery_event_id is None
+            else:
+                assert retained.corrected_at is None
+                assert retained.closed_at is None
+        else:
+            after = record_events(db, owner, task.id, list(reversed(late)))
+            retained = next(a for a in after.alerts if a.id == original.id)
+            assert retained.source_event_id == original.source_event_id
+            assert retained.triggered_at == original.triggered_at
+        real = [a for a in after.alerts if a.rule == rule and a.corrected_at is None]
+        if scenario == "early_scan":
+            assert len(real) == 1
+            assert real[0].source_event_id == late[0].id
+            assert real[0].triggered_at == start + timedelta(days=4, microseconds=1)
+            assert real[0].closed_at is None
+        else:
+            assert len(real) == 2
+            assert real[0].source_event_id == late[0].id
+            assert real[0].triggered_at == start + timedelta(days=3)
+            assert real[0].closed_at == late[1].event_time
+            assert real[0].recovery_event_id == late[1].id
+            assert real[1].id == original.id
+            assert real[1].source_event_id == initial[1].id
+            assert real[1].triggered_at == start + timedelta(days=5)
+            assert real[1].closed_at is None
+        assert record_events(db, owner, task.id, late) == after
+        future = event(8, "delivered")
+        future_view = record_events(db, owner, task.id, [future])
+        assert future_view.alerts == after.alerts
+        assert future_view.events == after.events
+        assert record_events(db, owner, task.id, [future]) == future_view
+        # Compare real rounds independently of IDs and explicitly corrected history.
+        results.append(
+            sorted(
+                (
+                    a.rule,
+                    a.triggered_at - start,
+                    a.closed_at - start if a.closed_at else None,
+                )
+                for a in after.alerts
+                if a.corrected_at is None
+            )
+        )
+        recovered = advance(db, owner, task.id, 48)
+        assert not active(recovered)
+    assert results[0] == results[1]
 
 
 def test_alert_threshold_and_recovery(db, business_accounts):

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto"
+import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { expect, test } from "@playwright/test"
 import { parse } from "dotenv"
@@ -157,6 +158,21 @@ for (const mobile of [false, true]) {
       await expect(
         panel.getByText("规则 demo-v1", { exact: false }).first(),
       ).toBeVisible()
+      if (caseId === "delayed") {
+        const shipmentId = new URL(page.url()).pathname.split("/").pop()!
+        const output = execFileSync("docker", [
+          "compose", "--env-file", ".env.task6", "-p", "wm-test-task6",
+          "-f", "compose.test.yml", "run", "--rm", "api", "uv", "run",
+          "python", "-m", "tests.utils.tracking_correction", shipmentId,
+        ], { encoding: "utf8" })
+        expect(output).toContain("VERIFIED: real late scan")
+        await page.reload()
+        const corrected = panel.locator("article[data-rule]").filter({ hasText: "已更正" })
+        await expect(corrected).toHaveCount(1)
+        await expect(corrected).toHaveAttribute("data-active", "false")
+        await expect(corrected.getByText(/不代表已恢复/)).toBeVisible()
+        await expect(corrected.getByText(/^已恢复 /)).toHaveCount(0)
+      }
       if (caseId === "clearance-blocked" || caseId === "delivery-failed") {
         await input.fill("24")
         await button.click()
