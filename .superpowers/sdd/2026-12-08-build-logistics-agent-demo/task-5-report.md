@@ -31,3 +31,58 @@ BASE d682305。独立实施、自审，无子代理。权威：shipping-quotes/s
 裁定：expected_version是快照input_version而非所有修改都递增的shipment.version，否则收件人名称编辑会无意义拒绝有效报价；服务额外核对精确签名和规则版本。包裹UUID属于快照对应关系依赖，显示编号不属于计费依赖。历史选项展示“原整票方案已过期”也包括被其他快照方案替代，整票当前选择仍仅一个。只保留本地演示边界，真实交易/审核/物流/模型不在此任务。没有已知未解决阻塞。
 
 最终浏览器补记：上述完整命令 → 14 passed (41.7s)，task-5-final-browser2.log；桌面/移动报价2项与原12项全部通过。最终build、相关Ruff/Biome和diff检查均通过。Task5完成，待controller独立review。
+
+
+## Fixround1
+
+2026-12-09，独立执行，无子代理。BASE/验证时源码 HEAD：`eeeba323bf0f5d2487e4ad85b32ff23ed1f2d5fa`；开始时 `git status --short` 为空。验证运行时 dirty 仅 ` M backend/tests/domain/test_quotes.py`，之后才追加本报告。生产代码无最终 diff；不改 DTO 范围、规则或 UI。GitHub 复核既有成熟上游 fastapi/full-stack-fastapi-template 固定 commit `a79cf1cd4c4b3884b24a9361844726736ae423fb`（GitHub API HEAD HTTP 200），沿用现有 pytest/SQLModel 实体与 fixture，无新增依赖。
+
+### 两项 P2 的有效覆盖
+
+1. 拆开 `test_obsolete_rule_remains_stale` 与 `test_weight_change_and_revert_never_revive_snapshot`。后者创建当前 RULE_VERSION 快照，初始有效且可选择；改重、还原后分别核对 quote_version=2/3、当前规则未变、旧快照及历史选择 stale、选择 HTTPException 409。选择传当前版本 2/3，避免 expected_version 不匹配掩盖 stale 检查；还原输入签名等于原快照，只有单调版本能阻止复活。
+2. 新增 14 个 DTO 合法报价参数例：Positive 的 gt=0、24 位数字/8 位小数对应最小 `0.00000001`、最大 `9999999999999999.99999999`；先 `ShipmentInput.model_validate` 再真实 `calculate_quotes`。覆盖三渠道最小重量、0.5 与其上一个最小刻度、20/30kg 等于及超一最小刻度、三个最大尺寸相乘。独立字面量断言计费重/包费用；极值预期使用 Python Fraction 整数有理数另行核算，未调用生产计算 helper。检验无 Decimal overflow/非有限数、最大乘积的精确 0.5kg 向上进位、单包三项超限导致整票不可用/无推荐，另一包仍有效且费用仍纳入逐包总和。大数求和断言局部精度100，避免测试自身默认28位截断。新增极值首次绿，未声称原实现存在 bug。
+
+### 真实命令、输出与恢复
+
+C=`docker compose --env-file .env.task5 -p wm-test-task5 -f compose.test.yml`，仅此项目，现有 frontend 映射 `127.0.0.1:18005->80/tcp`。未读取/输出 secret，未操作其他项目或卷。
+
+- 首次 `C run --rm api uv run --frozen pytest tests/domain/test_quotes.py -q`：`47 passed, 1 warning in 0.91s`，exit 0。新测试先行，无生产修补。
+- 版本 mutation：仅临时删除 snapshot_view 中 `snapshot.input_version != shipment.quote_version` 的 OR 条件；运行 `C run --rm api uv run --frozen pytest tests/domain/test_quotes.py::test_weight_change_and_revert_never_revive_snapshot -q --tb=short`。真实输出：`assert historical.stale` / `AssertionError: assert False`，`1 failed, 1 warning in 0.48s`，exit 1。故还原后断言确实能抓住版本失效判断缺失，不受 obsolete 条件遮蔽。
+- 选择 mutation：恢复后，另将 `if current.stale or expected_version != shipment.quote_version:` 临时改为仅检查 expected_version；同一命令真实输出 `Failed: DID NOT RAISE HTTPException`，`1 failed, 1 warning in 0.42s`，exit 1。
+- 两次均在 finally 恢复原始 bytes，恢复 SHA256 均为 `ec1f8bf49c761cde3259a067f465432b14b12d719b51760d300cf356763b5b9c`；随后 `git diff -- backend/app/domain/quotes/service.py` 为空。
+- 最终必要回归 `C run --rm api uv run --frozen pytest tests/domain/test_quotes.py tests/domain/test_shipments.py tests/api/test_ownership.py -q`：
+
+```text
+........................................................................ [ 65%]
+......................................                                   [100%]
+110 passed, 1 warning in 3.62s
+EXIT: 0
+```
+
+其中报价47项，受影响货件/ownership回归63项；不可计作110项报价覆盖。唯一 warning 是已有 AnyIO pytest plugin 使用 CallSpec2 的 PytestRemovedIn10Warning。
+
+- `C run --rm api uv run --frozen ruff check tests/domain/test_quotes.py`：`All checks passed!`，exit 0。
+- `git diff --check`：exit 0，只有 Windows LF→CRLF 提示。按用户范围未重复 browser14/build，也未运行无关全套后端。
+
+最终回归和 lint 的原始日志均包含运行时 HEAD、dirty 状态及受检文件 SHA256。以下日志保留于本目录；mutation 的 fixture repr 原始失败日志仅本地留存，不作为需提交的源文件。摘要和内容散列随本报告提交，可核验日志与受检源码，报告不预填无法自引用的最终 commit SHA。
+
+受检文件 SHA256：
+
+```text
+backend/tests/domain/test_quotes.py d8d7b24a248e799cab5aea761712b3b5be885fab09efd893e5ece5785cfffdf0
+backend/app/domain/quotes/service.py ec1f8bf49c761cde3259a067f465432b14b12d719b51760d300cf356763b5b9c
+backend/app/domain/quotes/rules.py 052ddb82496642bbc22cff22ada21fb69e0e2014a772cbedc00e3a7d963b15f0
+backend/app/domain/shipments/schemas.py bf9f891f94bf317aa8697524bdc80185c005e27e7a91a86a337b02c808c0098f
+```
+
+日志 SHA256：
+
+```text
+task-5-fixround1-first-green.log bb275b29d0f2586f124bc425c5f0db7db9ce172b5780ad9b581dbf67b11fcdf4
+task-5-fixround1-mutation-version.log f9355b5b4c18a3f5d25b4ba6e13949bb56fed8960143fa2591b9a60009c2c8a1
+task-5-fixround1-mutation-selection.log 509a6f3522a2edb45f65e84b05b25553920d7b3f14f617b4ae87a4156a04f8d5
+task-5-fixround1-regression.log b182b82cd44c6452ce12b4b245b22347f23c81c0eb80e5c13374ad11845dbeb5
+task-5-fixround1-lint.log 92bc793018df77419368f340fafd239e57eb1ef84daf73de682bf37ba1dca739
+```
+
+两项 P2 已补有效测试；生产逻辑保持原样。无未解决阻塞。最终精确暂存本测试和本报告，提交后检查 HEAD 与工作区状态。

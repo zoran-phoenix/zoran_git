@@ -58,6 +58,101 @@ def test_rounding_and_weight_limit(weight, expected):
 
 
 @pytest.mark.parametrize(
+    "channel_id,weight,rounded,eligible,first_fee,second_fee",
+    [
+        ("economy", "0.00000001", "0.5", True, "60", "126"),
+        ("standard", "0.00000001", "0.5", True, "83", "167"),
+        ("priority", "0.00000001", "0.5", True, "120", "272"),
+        ("economy", "0.5", "0.5", True, "60", "126"),
+        ("economy", "0.50000001", "1", True, "82", "126"),
+        ("economy", "20", "20", True, "918", "126"),
+        ("economy", "20.00000001", "20.5", False, "940", "126"),
+        ("standard", "30", "30", True, "1735", "167"),
+        ("standard", "30.00000001", "30.5", False, "1763", "167"),
+        ("priority", "30", "30", True, "2362", "272"),
+        ("priority", "30.00000001", "30.5", False, "2400", "272"),
+    ],
+)
+def test_valid_dto_minimum_and_weight_boundaries(
+    channel_id, weight, rounded, eligible, first_fee, second_fee
+):
+    from app.domain.quotes.rules import calculate_quotes
+
+    payload = quote_input().model_dump()
+    payload["packages"][0].update(
+        actual_weight_kg=weight,
+        length_cm="0.00000001",
+        width_cm="0.00000001",
+        height_cm="0.00000001",
+    )
+    data = ShipmentInput.model_validate(payload)
+    q = next(q for q in calculate_quotes(data) if q.channel_id == channel_id)
+    assert q.packages[0].chargeable_weight_kg == Decimal(rounded)
+    assert q.packages[0].basis == "实重"
+    assert q.eligible == eligible
+    assert bool(q.packages[0].reasons) == (not eligible)
+    assert not q.packages[1].reasons
+    assert q.package_fees == [Decimal(first_fee), Decimal(second_fee)]
+    assert q.total == sum(q.package_fees)
+
+
+@pytest.mark.parametrize(
+    "channel_id,rounded,first_fee,second_fee",
+    [
+        (
+            "economy",
+            "166666666666666666666666166666666666666666667",
+            "7333333333333333333333311333333333333333333386",
+            "126",
+        ),
+        (
+            "standard",
+            "166666666666666666666666166666666666666666667",
+            "9333333333333333333333305333333333333333333407",
+            "167",
+        ),
+        (
+            "priority",
+            "199999999999999999999999400000000000000000000.5",
+            "15199999999999999999999954400000000000000000120",
+            "272",
+        ),
+    ],
+)
+def test_valid_dto_maximum_dimension_product(
+    channel_id, rounded, first_fee, second_fee
+):
+    from decimal import localcontext
+
+    from app.domain.quotes.rules import calculate_quotes, recommend
+
+    # Positive permits 24 digits with 8 decimal places: 16 integer digits.
+    payload = quote_input().model_dump()
+    payload["packages"][0].update(
+        actual_weight_kg="0.00000001",
+        length_cm="9999999999999999.99999999",
+        width_cm="9999999999999999.99999999",
+        height_cm="9999999999999999.99999999",
+    )
+    data = ShipmentInput.model_validate(payload)
+    quotes = calculate_quotes(data)
+    q = next(q for q in quotes if q.channel_id == channel_id)
+    assert q.packages[0].chargeable_weight_kg == Decimal(rounded)
+    assert q.packages[0].basis == "体积重"
+    assert len(q.packages[0].reasons) == 3
+    assert not q.packages[1].reasons
+    assert not q.eligible
+    assert recommend(quotes) is None
+    assert q.package_fees == [Decimal(first_fee), Decimal(second_fee)]
+    with localcontext() as context:
+        context.prec = 100
+        assert q.total == Decimal(first_fee) + Decimal(second_fee)
+        assert q.total == sum(q.package_fees)
+    assert q.total.is_finite()
+    assert all(p.volumetric_weight_kg.is_finite() for p in q.packages)
+
+
+@pytest.mark.parametrize(
     "field,value",
     [("cargo_category", v) for v in ["带电", "液体", "粉末", "危险品", "unknown"]]
     + [("origin_country", "US"), ("destination_country", "CN")],
@@ -276,10 +371,10 @@ def test_concurrent_selection_is_one_row(db, actor):
         assert rows[0].channel_id in {"economy", "standard"}
 
 
-def test_rule_version_and_revert_remain_stale(db, actor):
+def test_obsolete_rule_remains_stale(db, actor):
     from app.domain.quotes.models import QuoteSnapshot
     from app.domain.quotes.service import create_quote, get_quotes, select_quote
-    from app.domain.shipments.service import create_shipment, update_shipment
+    from app.domain.shipments.service import create_shipment
 
     data = quote_input()
     shipment = create_shipment(db, actor, data)
@@ -295,12 +390,34 @@ def test_rule_version_and_revert_remain_stale(db, actor):
         select_quote(db, actor, quote.id, 1, "economy")
     assert error.value.status_code == 409
     db.rollback()
+
+
+def test_weight_change_and_revert_never_revive_snapshot(db, actor):
+    from app.domain.quotes.rules import RULE_VERSION, input_signature
+    from app.domain.quotes.service import create_quote, get_quotes, select_quote
+    from app.domain.shipments.service import create_shipment, update_shipment
+
+    data = quote_input()
+    shipment = create_shipment(db, actor, data)
+    quote = create_quote(db, actor, shipment.id)
+    assert quote.rule_version == RULE_VERSION
+    assert not quote.stale
+    select_quote(db, actor, quote.id, 1, "economy")
     original = data.model_copy(deep=True)
     data.packages[0].actual_weight_kg = Decimal("2")
-    update_shipment(db, actor, shipment.id, 1, data)
-    reverted = update_shipment(db, actor, shipment.id, 2, original)
-    assert reverted.quote_version == 3
-    assert get_quotes(db, actor, shipment.id)[0].stale
+    for version, payload in [(2, data), (3, original)]:
+        updated = update_shipment(db, actor, shipment.id, version - 1, payload)
+        assert updated.quote_version == version
+        historical = get_quotes(db, actor, shipment.id)[0]
+        assert historical.rule_version == RULE_VERSION
+        assert historical.stale
+        assert historical.selection.stale
+        # Use the current version so only snapshot invalidation can reject selection.
+        with pytest.raises(HTTPException) as error:
+            select_quote(db, actor, quote.id, version, "economy")
+        assert error.value.status_code == 409
+        db.rollback()
+    assert input_signature(original) == quote.input_signature
 
 
 def test_concurrent_weight_change_and_selection(db, actor):
