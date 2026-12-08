@@ -205,6 +205,73 @@ for (const mobile of [false, true]) {
         ),
       ).toBe(true)
     }
+    // A valid two-allocation form must not POST its old rows during removal.
+    const posts: { allocations: { item_id: string }[] }[] = []
+    page.on("request", (request) => {
+      if (request.method() === "POST" && request.url().endsWith("/shipments/"))
+        posts.push(request.postDataJSON())
+    })
+    const removal = await page
+      .getByRole("button", { name: "移除装箱行 2", exact: true })
+      .evaluate((button) => {
+        const row = button.closest("fieldset")!
+        const form = button.closest("form")!
+        const save = form.querySelector<HTMLButtonElement>(
+          'button[type="submit"]',
+        )!
+        ;(button as HTMLButtonElement).click()
+        // Hold the real exit animation open while exercising keyboard submission.
+        const animations = row.getAnimations()
+        for (const animation of animations) animation.pause()
+        save.click()
+        save.click()
+        form.requestSubmit()
+        form.requestSubmit()
+        return { disabled: save.disabled, animations: animations.length }
+      })
+    if (!mobile) {
+      await page.getByLabel("订单引用", { exact: true }).press("Enter")
+      await page.waitForTimeout(50)
+      expect(posts, "no stale allocation POST within the exit window").toEqual(
+        [],
+      )
+      expect(removal.disabled).toBe(true)
+      expect(removal.animations).toBeGreaterThan(0)
+      await page
+        .getByTestId("allocation-row")
+        .nth(1)
+        .evaluate((row) => {
+          for (const animation of row.getAnimations()) animation.play()
+        })
+    } else {
+      await page.waitForTimeout(50)
+      expect(
+        posts,
+        "same-tick submit waits for the reduced-motion state commit",
+      ).toEqual([])
+      expect(removal.animations).toBe(0)
+    }
+    await expect(page.getByTestId("allocation-row")).toHaveCount(1)
+    await expect(
+      page.getByRole("button", { name: "保存任务", exact: true }),
+    ).toBeEnabled()
+    const afterRemoval = page.waitForResponse(
+      (r) => r.request().method() === "POST" && r.url().endsWith("/shipments/"),
+    )
+    await page.getByRole("button", { name: "保存任务", exact: true }).click()
+    // Remaining rows are intentionally incomplete: the real API rejects them.
+    expect((await afterRemoval).status()).toBe(422)
+    expect(posts).toHaveLength(1)
+    expect(posts[0].allocations).toHaveLength(1)
+    await page.getByRole("button", { name: "添加装箱行", exact: true }).click()
+    const restored = page.getByTestId("allocation-row").nth(1)
+    await restored
+      .getByLabel("商品", { exact: true })
+      .selectOption({ label: "B" })
+    await restored
+      .getByLabel("包裹", { exact: true })
+      .selectOption({ label: "2" })
+    await restored.getByLabel("装箱数量").fill("10")
     await page.getByRole("button", { name: "保存任务", exact: true }).click()
     await expect(page.getByText("版本 1", { exact: true })).toBeVisible()
     await page.reload()

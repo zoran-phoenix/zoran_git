@@ -109,3 +109,29 @@ FAILED tests/domain/test_shipments.py::test_read_aggregate_is_one_version[histor
 9. `python -B -m unittest discover -s tests -p test_logistics_plan.py -v`: `Ran 3 tests ... OK`; `openspec validate build-logistics-agent-demo --strict`: `Change 'build-logistics-agent-demo' is valid`. `git diff --check`: no whitespace errors.
 
 Self-review only, no independent reviewer claimed. Full relevant diff reviewed against all five findings. Existing AnyIO/pytest deprecation and browser NO_COLOR warning persist; Compose also reports pre-existing wm-task3-migration-generator orphan, left untouched. No three-attempt unresolved blocker. No paid services, production deployment or future quotation/selection-invalidation validation performed. Remaining limitation: FOR SHARE holds until caller transaction ends; documented in runbook. Task3 fix scope DONE after the corresponding commit; 3.3 remains partially unfinished by design.
+
+## Fix round2 — 2026-12-09 (BASE 932490f)
+
+Independent fix, no subagents. Read task-3-rereview1-result.md and report tail first (both live in this report directory). Only the new Important exit/save race is addressed; the five previously accepted findings and unfinished task 3.3 are unchanged. Independent review belongs to the controller.
+
+### Changes and browser evidence
+
+- ShipmentForm tracks pending row exits. A synchronous React flush at removal start disables Save and updates the submit-handler guard before another same-tick event can submit stale arrays. Every item/package/allocation removal uses this guard. The completion callback removes the row and releases the guard together; a count supports overlapping exits. Reduced motion removes without animation and releases the guard on the state commit. The existing 180ms transform/opacity exit helper is unchanged.
+- Regression starts with a valid two-allocation form. In one browser evaluation it clicks Remove, pauses the real Web Animation (desktop), clicks Save twice, and invokes requestSubmit twice. Desktop also presses actual Enter while the exit is paused. No POST may occur in that window. Reduced motion exercises the same same-tick burst with zero exit animations and verifies immediate eventual removal/unblocked Save. After exit, a real POST must contain only one remaining allocation; API returns 422 because the intentional deletion leaves the second item/package unallocated. Restoring that allocation then preserves the existing successful create/refresh/edit/conflict regression.
+- Test mutation caught: without the guard, both desktop and reduced-motion same-tick bursts POST the old two-allocation payload. No API response or component mocks. Tests never rely solely on waiting for exit completion.
+
+### Commands and observed output
+
+C = `docker compose --env-file .env -p wm-test-task3 -f compose.test.yml`; TEST_FRONTEND_PORT=18003. Ignored .env credentials were consumed without printing their contents. Only this project's frontend container was recreated; API/database and other projects were left running unchanged. No backend tests rerun for this UI-only fix.
+
+1. `git log -3 --oneline` confirmed HEAD `932490f`; initial working tree clean. Initial report reads at repository root failed because the files are nested; `rg --files --hidden --no-ignore` located the requested report/review in this directory. No repeated blocker.
+2. Reused existing mature upstream and installed React/DOM APIs; `git ls-remote https://github.com/fastapi/full-stack-fastapi-template.git HEAD` output: `a79cf1cd4c4b3884b24a9361844726736ae423fb HEAD`. No new dependencies.
+3. RED before production edits, with PLAYWRIGHT_BASE_URL=http://127.0.0.1:18003 and PLAYWRIGHT_EXECUTABLE_PATH pointing to installed Edge:
+   `node node_modules/@playwright/test/cli.js test --config frontend/playwright.config.ts frontend/tests/shipments.spec.ts --project chromium --no-deps --reporter line --workers 1`
+   Output: `2 failed`. Desktop assertion `no stale allocation POST within the exit window` and reduced-motion assertion `same-tick submit waits for the reduced-motion state commit` received actual old two-allocation requests instead of []. Full output: task-3-round2-red.log.
+4. `C build frontend` output: `tsc -p tsconfig.build.json && vite build`, `2603 modules transformed`, `built in 512ms`, `frontend Built`; exit 0. Full output: task-3-round2-build.log.
+5. `C up -d --no-deps frontend`: only wm-test-task3-frontend-1 recreated/started. Same browser command GREEN: `2 passed (10.8s)` (task-3-round2-green.log).
+6. `docker run --rm -v "${PWD}:/app" -w /app/frontend oven/bun:1 /app/node_modules/@biomejs/cli-linux-x64/biome format --write src/components/Shipments/ShipmentForm.tsx tests/shipments.spec.ts`: `Formatted 2 files in 62ms. Fixed 1 file.` Only the test formatting changed after build.
+7. Final same shipments browser command after formatting: `2 passed (10.2s)` (task-3-round2-final-browser.log). `git diff --check`: exit 0, no whitespace errors (Windows LF/CRLF advisory only).
+
+Existing warnings: Playwright NO_COLOR/FORCE_COLOR, Compose pre-existing wm-task3-migration-generator orphan (untouched). No three-attempt unresolved blocker. Scope is exactly ShipmentForm, its shipment browser tests, and this report. No independent review claimed, backend 139-test rerun, production deployment, or other project changes.

@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query"
 import { AxiosError } from "axios"
 import { useId, useRef, useState } from "react"
+import { flushSync } from "react-dom"
 
 import {
   type ShipmentInput,
@@ -110,6 +111,15 @@ export function ShipmentForm({
   // Fields and optimistic version must retain the same original snapshot on refetch.
   const [initial] = useState(incoming)
   const form = useRef<HTMLFormElement>(null)
+  const [exitingRows, setExitingRows] = useState(0)
+  const removeRow = (element: HTMLElement, remove: () => void) => {
+    if (element.dataset.exiting) return
+    flushSync(() => setExitingRows((count) => count + 1))
+    exitShipment(element, () => {
+      remove()
+      setExitingRows((count) => count - 1)
+    })
+  }
   const [header, setHeader] = useState(() =>
     Object.fromEntries(
       Object.keys(fields).map((key) => [
@@ -195,6 +205,7 @@ export function ShipmentForm({
       className="space-y-6"
       onSubmit={(event) => {
         event.preventDefault()
+        if (exitingRows > 0 || save.isPending) return
         setErrors({})
         save.mutate()
       }}
@@ -247,7 +258,7 @@ export function ShipmentForm({
               type="button"
               variant="outline"
               onClick={(event) =>
-                exitShipment(event.currentTarget.closest("fieldset")!, () =>
+                removeRow(event.currentTarget.closest("fieldset")!, () =>
                   setItems((current) => current.filter((r) => r.id !== row.id)),
                 )
               }
@@ -299,7 +310,7 @@ export function ShipmentForm({
               type="button"
               variant="outline"
               onClick={(event) =>
-                exitShipment(event.currentTarget.closest("fieldset")!, () =>
+                removeRow(event.currentTarget.closest("fieldset")!, () =>
                   setPackages((current) =>
                     current.filter((r) => r.id !== row.id),
                   ),
@@ -376,7 +387,7 @@ export function ShipmentForm({
               type="button"
               variant="outline"
               onClick={(event) =>
-                exitShipment(event.currentTarget.closest("fieldset")!, () =>
+                removeRow(event.currentTarget.closest("fieldset")!, () =>
                   setAllocations((current) =>
                     current.filter((r) => r.id !== row.id),
                   ),
@@ -402,7 +413,7 @@ export function ShipmentForm({
         </p>
       )}
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" disabled={save.isPending}>
+        <Button type="submit" disabled={save.isPending || exitingRows > 0}>
           保存任务
         </Button>
         <Button
