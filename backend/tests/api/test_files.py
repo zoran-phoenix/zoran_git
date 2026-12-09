@@ -53,6 +53,64 @@ def replace_zip(content, name, data):
     return stream.getvalue()
 
 
+@pytest.mark.parametrize(
+    "declaration",
+    [
+        "<Types/>",
+        '<Types xmlns="{ns}"/>',
+        '<Types xmlns="{ns}"><Default Extension="xml" ContentType="{kind}"/></Types>',
+        '<Types xmlns="wrong"><Override PartName="/xl/workbook.xml" ContentType="{kind}"/></Types>',
+        '<Types xmlns="{ns}"><Override xmlns="" PartName="/xl/workbook.xml" ContentType="{kind}"/></Types>',
+        '<Types xmlns="{ns}"><Override PartName="/xl/workbook.xml" ContentType="application/xml"/></Types>',
+        '<Types xmlns="{ns}"><Override PartName="/xl/other.xml" ContentType="{kind}"/></Types>',
+        '<Types xmlns="{ns}"><Override PartName="xl/workbook.xml" ContentType="{kind}"/></Types>',
+        '<Types xmlns="{ns}"><Override PartName="/xl/workbook.xml" ContentType="application/vnd.ms-excel.sheet.macroEnabled.main+xml"/></Types>',
+        '<Types xmlns="{ns}"><wrapper><Override PartName="/xl/workbook.xml" ContentType="{kind}"/></wrapper></Types>',
+        '<Other xmlns="{ns}"><Override PartName="/xl/workbook.xml" ContentType="{kind}"/></Other>',
+    ],
+)
+def test_invalid_workbook_content_types_have_no_side_effects(
+    client, db, business_accounts, monkeypatch, tmp_path, declaration
+):
+    from sqlalchemy import event
+    from sqlmodel import select
+
+    from app.core.config import settings
+    from app.domain.documents.models import Document
+    from app.domain.jobs.models import Job
+
+    before_documents = set(db.exec(select(Document.id)).all())
+    before_jobs = set(db.exec(select(Job.id)).all())
+    monkeypatch.setattr(settings, "UPLOAD_DIR", str(tmp_path))
+
+    created = []
+
+    def record_creation(target, _args, _kwargs):
+        created.append(type(target))
+
+    payload = declaration.format(
+        ns="http://schemas.openxmlformats.org/package/2006/content-types",
+        kind="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml",
+    ).encode()
+    event.listen(Document, "init", record_creation)
+    event.listen(Job, "init", record_creation)
+    try:
+        response = upload_content(
+            client,
+            business_accounts[0][1],
+            "invalid.xlsx",
+            replace_zip(xlsx(), "[Content_Types].xml", payload),
+        )
+    finally:
+        event.remove(Document, "init", record_creation)
+        event.remove(Job, "init", record_creation)
+    assert response.status_code == 422, response.text
+    assert created == []
+    assert set(db.exec(select(Document.id)).all()) == before_documents
+    assert set(db.exec(select(Job.id)).all()) == before_jobs
+    assert list(tmp_path.iterdir()) == []
+
+
 def upload_content(client, headers, name, content):
     shipment = client.post(
         "/api/v1/shipments/", headers=headers, json=shipment_input()
@@ -63,6 +121,48 @@ def upload_content(client, headers, name, content):
         data={"document_type": "invoice", "profile": "small_parcel"},
         files={"upload": (name, content)},
     )
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("document_type", ["invoice", "packing_list"])
+def test_workbook_content_types_with_namespace_prefix_and_zip_order(
+    client, business_accounts, reverse, document_type
+):
+    from zipfile import ZIP_DEFLATED, ZipFile
+
+    from openpyxl import Workbook
+
+    wb = Workbook()
+    wb.active.append(["header"])
+    wb.active.append(["data"])
+    wb.create_sheet("_template")["A1"] = f"wm-document-{document_type}-v1"
+    base = BytesIO()
+    wb.save(base)
+    with ZipFile(BytesIO(base.getvalue())) as archive:
+        declaration = archive.read("[Content_Types].xml")
+    declaration = declaration.replace(b"xmlns=", b"xmlns:ct=")
+    for tag in (b"Types", b"Override", b"Default"):
+        declaration = declaration.replace(b"<" + tag, b"<ct:" + tag)
+        declaration = declaration.replace(b"</" + tag, b"</ct:" + tag)
+    content = replace_zip(base.getvalue(), "[Content_Types].xml", declaration)
+    stream = BytesIO()
+    with (
+        ZipFile(BytesIO(content)) as source,
+        ZipFile(stream, "w", ZIP_DEFLATED) as target,
+    ):
+        for name in sorted(source.namelist(), reverse=reverse):
+            target.writestr(name, source.read(name))
+    headers = business_accounts[0][1]
+    shipment = client.post(
+        "/api/v1/shipments/", headers=headers, json=shipment_input()
+    ).json()
+    response = client.post(
+        f"/api/v1/documents/shipments/{shipment['id']}",
+        headers=headers,
+        data={"document_type": document_type, "profile": "small_parcel"},
+        files={"upload": ("valid.xlsx", stream.getvalue())},
+    )
+    assert response.status_code == 202, response.text
 
 
 def png():
@@ -376,7 +476,14 @@ def test_sparse_worksheet_counts_data_not_row_index(client, business_accounts):
 
 
 @pytest.mark.parametrize(
-    "part", ["extra.xml", "xl/styles.xml", "xl/worksheets/sheet1.xml", "extra.rels"]
+    "part",
+    [
+        "extra.xml",
+        "xl/styles.xml",
+        "xl/worksheets/sheet1.xml",
+        "extra.rels",
+        "[Content_Types].xml",
+    ],
 )
 @pytest.mark.parametrize(
     "limit,budget,payload,detail",
@@ -509,7 +616,9 @@ def test_shared_string_template_and_reordered_entries(client, business_accounts)
     assert response.status_code == 202, response.text
 
 
-@pytest.mark.parametrize("part", ["extra.xml", "extra.rels", "xl/styles.xml"])
+@pytest.mark.parametrize(
+    "part", ["extra.xml", "extra.rels", "xl/styles.xml", "[Content_Types].xml"]
+)
 @pytest.mark.parametrize(
     "payload",
     [
@@ -546,12 +655,13 @@ def test_xml_unfinished_token_rejected_before_parser_close():
     assert target.nodes == 0
 
 
-def test_xml_namespace_expansion_is_bounded(client, business_accounts):
+@pytest.mark.parametrize("part", ["extra.xml", "[Content_Types].xml"])
+def test_xml_namespace_expansion_is_bounded(client, business_accounts, part):
     payload = b'<a xmlns:p="' + b"x" * 2048 + b'" p:b="1"/>'
     response = upload_content(
         client,
         business_accounts[0][1],
         "namespace.xlsx",
-        replace_zip(xlsx(), "extra.xml", payload),
+        replace_zip(xlsx(), part, payload),
     )
     assert response.status_code == 413, response.text

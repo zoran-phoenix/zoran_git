@@ -34,6 +34,10 @@ MAX_SHARED_STRINGS = 500_000
 MAX_XML_VALUE = 1_000_000
 MAX_XML_TOKEN = 65536
 MAX_XML_NAMESPACE = 1024
+CONTENT_TYPES_NS = "http://schemas.openxmlformats.org/package/2006/content-types"
+WORKBOOK_CONTENT_TYPE = (
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"
+)
 
 
 MEDIA = {
@@ -78,6 +82,7 @@ class WorkbookXML:
         self.relationships = {}
         self.first_cells = {}
         self.marker_strings = set()
+        self.workbook_declared = False
 
     def part(self, name):
         self.name = name
@@ -87,6 +92,7 @@ class WorkbookXML:
         self.capture = None
         self.value = []
         self.value_size = 0
+        self.content_types_root = False
 
     def start(self, tag, attrs):
         local = tag.rsplit("}", 1)[-1]
@@ -97,6 +103,18 @@ class WorkbookXML:
             reject("Excel XML 深度超限", 413)
         self.account(len(tag) + sum(len(k) + len(v) for k, v in attrs.items()))
         self.stack.append(local)
+        if self.name == "[Content_Types].xml":
+            if len(self.stack) == 1:
+                self.content_types_root = tag == f"{{{CONTENT_TYPES_NS}}}Types"
+            if (
+                self.content_types_root
+                and len(self.stack) == 2
+                and tag == f"{{{CONTENT_TYPES_NS}}}Override"
+                and attrs.get("PartName") == "/xl/workbook.xml"
+            ):
+                if attrs.get("ContentType") != WORKBOOK_CONTENT_TYPE:
+                    reject("XLSX 工作簿内容类型无效")
+                self.workbook_declared = True
         if local in {"f", "externalReference", "definedName"}:
             reject("不支持公式、外部引用或定义名称")
         if local == "Relationship":
@@ -257,6 +275,8 @@ def check_xlsx(path: Path, document_type: str):
                     reject("Excel 压缩长度无效")
                 if parser is not None:
                     parser.close()
+        if not target.workbook_declared:
+            reject("缺少有效的 XLSX 工作簿内容类型声明")
         target.validate_template()
 
 

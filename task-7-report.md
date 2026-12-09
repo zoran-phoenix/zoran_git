@@ -100,3 +100,48 @@ Ruff初次误用--fix遇到只读挂载E902，未改动挂载配置；随后按�
 最终补强后全量命令 `docker compose --env-file .env.task7 -p wm-test-task7 -f compose.test.yml run --rm api uv run --no-sync pytest -q --tb=short` → **299 passed, 1 warning in 47.38s**，exit 0，无skip、无失败；新增4项覆盖单值文本在extra.xml/styles/worksheet/extra.rels的实际解析拒绝。图片用例同时断言尺寸乘积精确等于25,000,000/25,000,001。唯一warning仍为基线AnyIO CallSpec2弃用。最终相关Ruff及格式检查如上均通过；全仓Ruff仍有上述3处基线I001，未宣称全仓lint通过。相关验证命令完整通过，功能修复已完成；全仓lint清零受本轮禁止修改无关代码的范围限制。
 
 提交前验证命令：`git diff --check`、精确 `git add backend/app/domain/documents/files.py backend/tests/api/test_files.py docs/runbook.md task-7-report.md`、`git diff --cached --check`、`git diff --cached --stat` 与完整暂存diff审阅。提交命令 `git commit -m "fix: bound workbook XML parsing and verify exact upload limits"`；实际SHA以交付消息及Git记录为准，不把尚未执行的commit写成已成功。
+
+## Task7 Fixround2（2026-12-10，本地时间）
+
+基线 `fbbe453e1000686c8b4fd68cbcabea918a5300ea`，接手工作区干净，独立实施、无子代理。已读 `.superpowers/sdd/2026-12-08-build-logistics-agent-demo/task-7-review-attempt1-result.md` 新增 P2、fix2-prompt 及本报告末尾。仅恢复删除二次解析后遗漏的 workbook content type 校验，不重做原三项、不扩大任意 Excel 支持。
+
+沿用既有 defusedxml 有界回调；仅在 `[Content_Types].xml` 正确 package content-types namespace 的 Types 根节点下，接受直接 Override 子节点的 `/xl/workbook.xml` 与精确普通 XLSX workbook MIME。错误 workbook 类型立即422，缺有效声明在所有 ZIP member 读取完成后422。只增加两个布尔状态，无树、无 openpyxl 产品二次解析、无额外读取或缓存；节点/深度/累计文本/单值/共享字符串/token/namespace 检查路径不变。有效声明不提前结束 XML 或 ZIP 解析。
+
+真实 XLSX 由 openpyxl 保存后仅替换声明 entry。11个负例覆盖空 Types（有/无namespace）、Default冒充、错误根/子namespace、错误类型/路径（含缺少前导斜线）、宏类型、嵌套Override、错误根元素。每个负例断言422、SQLAlchemy init事件未构造Document/Job、数据库ID集合未新增、独立临时目录无文件残留。正例保留完整正常声明，改为namespace前缀，invoice/packing_list各测试ZIP正反排序；原有正常模板回归继续保留。将声明entry加入既有5类XML预算、3类大token及namespace攻击测试。
+
+真实命令输出（根目录；C表示 `docker compose --env-file .env.task7 -p wm-test-task7 -f compose.test.yml`）：
+
+```text
+git rev-parse HEAD
+  fbbe453e1000686c8b4fd68cbcabea918a5300ea
+docker info --format '{{.ServerVersion}}'
+  28.0.4
+C run --rm api uv run --no-sync alembic current
+  b72000000001 (head), exit 0
+C run --rm api uv run --no-sync pytest tests/api/test_files.py -q --tb=short -k invalid_workbook_content_types
+  最终有效RED: 9 failed, 1 passed, 77 deselected, 1 warning in 3.21s
+  九例均202 !=422；宏类型原本422。此时尚未改产品代码。
+C run --rm api uv run --no-sync pytest tests/api/test_files.py -q --tb=short
+  首次GREEN: 87 passed, 1 warning in 22.87s
+  补强后: 93 passed, 1 warning in 24.18s
+C run --rm api uv run --no-sync pytest tests/api/test_files.py -q --tb=short -k content_types_with_namespace_prefix
+  完整声明fixture补正后: 4 passed, 89 deselected, 1 warning in 1.39s
+C run --rm api uv run --no-sync pytest -q --tb=short
+  323 passed, 1 warning in 53.57s
+C run --rm api uv run --no-sync ruff check app/domain/documents/files.py tests/api/test_files.py
+  All checks passed!, exit 0
+C run --rm api uv run --no-sync ruff format --check app/domain/documents/files.py tests/api/test_files.py
+  2 files already formatted, exit 0
+C run --rm api uv run --no-sync ruff check app tests
+  Found 3 errors: 既有I001 app/api/main.py:1, app/initial_data.py:1, app/models.py:84
+git diff --exit-code fbbe453 -- backend/app/api/main.py backend/app/initial_data.py backend/app/models.py
+  exit 0（上述文件未改，不顺手修无关导入）
+```
+
+过程问题如实记录：最初使用pytest.fail阻断构造导致TestClient portal失效，第二次替换模型为函数影响SQLAlchemy inspect；这两次不是有效HTTP RED。改为init事件监听后取得上述真实九项202断言RED。后补错误根元素和正例/资源预算为GREEN回归，不伪称全部独立RED。Ruff最初提示两项未用事件参数和格式差异，精确修正后check/format均通过。首次全后端末段与额外4项fixture回归短暂重叠，虽然均通过，为消除共享库清理影响另串行重跑全后端，结果见下文。唯一warning为原有AnyIO CallSpec2弃用。
+
+GitHub参考源先尝试既有openpyxl reader源码，PowerShell报TLS EOF；随后defusedxml GitHub API请求DNS解析失败。未据此声称本轮联网核验成功，沿用上轮已核验的成熟依赖与现有实现，无新依赖。Docker已运行，未启动Desktop；仅使用wm-test-task7，不输出env/secret、不删卷、不操作其他项目。
+
+作者独立自审：校验发生在原有资源检查之后，声明状态跨ZIP条目保留，局部根状态每part重置；namespace按展开名比较，前缀不影响；错误类型不能用后续正确声明覆盖；所有条目仍受整本预算约束；拒绝发生在创建作业/单证之前，已有finally清理临时原件。产品改动20行，范围仅files.py、test_files.py和本报告。未改UI，按指令不重跑24项browser/build；无生产模板全集/RSS压测，不声称任意Excel兼容；全仓Ruff三处基线I001保留。无部署/merge/push。
+
+最终串行复验：`C run --rm api uv run --no-sync pytest -q --tb=short` → **323 passed, 1 warning in 52.96s**，exit 0，无skip、无失败。`git diff --check` exit 0；精确暂存上述三个文件，执行暂存diff检查与审阅后提交 `fix: validate streamed XLSX workbook content type`，实际SHA以Git记录和交付消息为准。Task7 Fixround2功能修复DONE，相关Ruff通过；全仓lint保留明确的三个基线问题。
