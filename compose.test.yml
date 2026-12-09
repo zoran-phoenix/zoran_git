@@ -37,6 +37,38 @@ services:
       - ./samples/cases:/app/samples/cases:ro
       - ./contracts:/app/contracts:ro
     command: ["fastapi", "run", "--workers", "1"]
+  worker:
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://ocr_worker:${TEST_WORKER_DB_PASSWORD:?Set TEST_WORKER_DB_PASSWORD}@db:5432/app
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - test-uploads:/app/uploads:ro
+      - test-models:/models
+      - ./worker/app:/app/worker/app:ro
+      - ./worker/tests:/app/worker/tests:ro
+      - ./contracts:/app/contracts:ro
+      - ./samples/development/ocr-smoke:/app/samples/development/ocr-smoke:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    stop_grace_period: 120s
+  worker-tests:
+    extends:
+      service: worker
+    profiles: [tests]
+    user: "0:0"
+    environment:
+      TEST_ADMIN_DATABASE_URL: postgresql://postgres:${TEST_POSTGRES_PASSWORD:?Set TEST_POSTGRES_PASSWORD}@db:5432/app
+    volumes:
+      - test-uploads:/app/uploads
+    command: ["uv", "run", "--frozen", "pytest", "-q", "-p", "no:cacheprovider", "--tb=short"]
   frontend:
     build:
       context: .
@@ -49,3 +81,4 @@ services:
 volumes:
   test-db-data:
   test-uploads:
+  test-models:

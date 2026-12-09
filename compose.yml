@@ -32,6 +32,24 @@ services:
       retries: 12
     volumes:
       - uploads:/app/uploads
+  worker:
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://ocr_worker:${WORKER_DB_PASSWORD:?Set WORKER_DB_PASSWORD}@db:5432/app
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - uploads:/app/uploads:ro
+      - models:/models
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    stop_grace_period: 120s
   frontend:
     build:
       context: .
@@ -44,3 +62,4 @@ services:
 volumes:
   db-data:
   uploads:
+  models:

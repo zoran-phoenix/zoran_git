@@ -168,3 +168,28 @@ node node_modules/@playwright/test/cli.js test --config frontend/playwright.conf
 所有读写服务含管理员均校验owner，写锁顺序User→Shipment。轨迹聚合读取持任务共享锁，直接调用方须结束读取事务；推进时钟、版本、幂等记录和预警在一个事务提交。阶段一无AI助手、通知起草/发送、真实承运商或审核通过承诺；界面无假草稿。
 
 验证按顺序执行，禁止pytest与浏览器并发：同Compose前缀 `run --rm api uv run pytest -q --tb=short` 后重新初始化管理员，再启动/重启API与前端。设置 `PLAYWRIGHT_BASE_URL=http://127.0.0.1:18006` 和Edge路径，运行根目录 `node node_modules/@playwright/test/cli.js test --config frontend/playwright.config.ts --project chromium --no-deps --reporter line --workers 1`。新增 `frontend/tests/stage-one.spec.ts` 覆盖四案例×桌面/390px减少动态；所有浏览器测试真实调用同一隔离栈，不用模型mock。不要删除卷或停止其他项目。
+
+## Task8 CPU OCR worker
+
+API Python3.14 与 worker Python3.11.18 独立依赖；最终四常驻 frontend/api/worker/db。迁移和权限初始化必须显式一次性执行，不能启动时反复迁移。先在 ignored env 设置随机 WORKER_DB_PASSWORD（测试 TEST_WORKER_DB_PASSWORD），至少24字符，建议64位十六进制；不要输出配置全文。
+
+测试示例（PowerShell；生产使用 compose.yml、WORKER_DB_PASSWORD 与运行项目名）：
+
+```powershell
+docker compose --env-file .env.task8 -p wm-test-task8 -f compose.test.yml up -d --wait db
+docker compose --env-file .env.task8 -p wm-test-task8 -f compose.test.yml run --rm api uv run --frozen alembic upgrade head
+# 初始化DB最小权限角色与模型卷；API镜像一次性运行，无业务HTTP
+$env:WORKER_DB_PASSWORD = ((Get-Content .env.task8 | Where-Object { $_ -match '^TEST_WORKER_DB_PASSWORD=' }) -split '=',2)[1]
+docker compose --env-file .env.task8 -p wm-test-task8 -f compose.test.yml run --rm -e WORKER_DB_PASSWORD -v "${PWD}/worker/provision.py:/provision.py:ro" -v wm-test-task8_test-models:/models api uv run --frozen python /provision.py
+Remove-Item Env:WORKER_DB_PASSWORD
+docker compose --env-file .env.task8 -p wm-test-task8 -f compose.test.yml build worker
+# 独立测试服务有测试fixture建库/写原件权限；常驻worker仅受限DB角色、只读原件
+docker compose --env-file .env.task8 -p wm-test-task8 -f compose.test.yml run --rm worker-tests
+docker compose --env-file .env.task8 -p wm-test-task8 -f compose.test.yml run --rm worker uv run --frozen pytest tests/test_ocr_smoke.py tests/test_contract.py -q
+docker compose --env-file .env.task8 -p wm-test-task8 -f compose.test.yml run --rm api uv run --with jsonschema python /app/contracts/test_ocr_v1.py
+docker compose --env-file .env.task8 -p wm-test-task8 -f compose.test.yml up -d --wait api frontend worker
+```
+
+生产初始化用模型卷 `<project>_models`；测试为 `<project>_test-models`。不删除已有卷。uploads为API生成的随机key，worker只读并校验大小/hash；模型卷持久化，首次需要下载5个模型，官方下载异常最多3次后明确阻塞，不切云/GPU。失心跳2分钟转interrupted，由用户/jobs/{id}/retry主动重试；数据库断开不自动重放不确定提交。
+
+OCR成功先落stage_results.ocr并进入pending structure；随后明确failed/model_unavailable，保留OCR。Task11尚未配置，不能认为整链succeeded。bbox是EXIF正向图/PDF144DPI像素；不支持无方向元数据任意90度扫描自动纠偏。真实表格HTML可能合并行，tables.cells仅真实表内OCR文本框，不能当可靠网格行列；Task8 smoke不等于真实提取准确率验收。模型hash、依赖版本、CPU耗时和已知限制见task-8-report.md与worker/README.md。
