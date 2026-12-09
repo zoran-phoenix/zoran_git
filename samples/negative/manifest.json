@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "split": "negative",
+  "synthetic": true,
+  "files": [
+    {
+      "id": "NEG-low-quality",
+      "path": "low-quality.png",
+      "sha256": "772b05e2e72c0b9bee0afbb1f243d53849cf8b481d50646c5d92f1d63dc65689",
+      "document_type": "invoice",
+      "format": "png",
+      "layout": null,
+      "negative": true
+    },
+    {
+      "id": "NEG-wrong-format",
+      "path": "wrong-format.jpg",
+      "sha256": "b45f93a28f81fc5abb66e46a58c9f752ce701cce75a3f193f4188d65415f2ac3",
+      "document_type": "invoice",
+      "format": "jpg",
+      "layout": null,
+      "negative": true
+    }
+  ],
+  "gold": {
+    "path": "gold.json",
+    "sha256": "136f99fe35a1703bd9c801e635aadb19bab9522be486bf06fc2ed338b0a488e1"
+  }
+}

@@ -1,0 +1,506 @@
+[
+  {
+    "id": "ACC-01-bill_of_lading-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "3124",
+    "items": [
+      {
+        "sku": "ACC-101-S1",
+        "quantity": "103",
+        "unit": "pcs"
+      },
+      {
+        "sku": "ACC-101-S2",
+        "quantity": "105",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "ACC-02-bill_of_lading-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "3154",
+    "items": [
+      {
+        "sku": "ACC-102-S1",
+        "quantity": "104",
+        "unit": "pcs"
+      },
+      {
+        "sku": "ACC-102-S2",
+        "quantity": "106",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "ACC-03-bill_of_lading-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "3184",
+    "items": [
+      {
+        "sku": "ACC-103-S1",
+        "quantity": "105",
+        "unit": "pcs"
+      },
+      {
+        "sku": "ACC-103-S2",
+        "quantity": "107",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "ACC-04-bill_of_lading-B",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "3214",
+    "items": [
+      {
+        "sku": "ACC-104-S1",
+        "quantity": "106",
+        "unit": "pcs"
+      },
+      {
+        "sku": "ACC-104-S2",
+        "quantity": "108",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "ACC-05-bill_of_lading-B",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "3244",
+    "items": [
+      {
+        "sku": "ACC-105-S1",
+        "quantity": "107",
+        "unit": "pcs"
+      },
+      {
+        "sku": "ACC-105-S2",
+        "quantity": "109",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "ACC-06-bill_of_lading-B",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "3274",
+    "items": [
+      {
+        "sku": "ACC-106-S1",
+        "quantity": "108",
+        "unit": "pcs"
+      },
+      {
+        "sku": "ACC-106-S2",
+        "quantity": "110",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "ACC-07-invoice-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "3304",
+    "items": [
+      {
+        "sku": "ACC-107-S1",
+        "quantity": "109",
+        "unit": "pcs"
+      },
+      {
+        "sku": "ACC-107-S2",
+        "quantity": "111",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "ACC-08-invoice-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "3334",
+    "items": [
+      {
+        "sku": "ACC-108-S1",
+        "quantity": "110",
+        "unit": "pcs"
+      },
+      {
+        "sku": "ACC-108-S2",
+        "quantity": "112",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "ACC-09-invoice-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "3364",
+    "items": [
+      {
+        "sku": "ACC-109-S1",
+        "quantity": "111",
+        "unit": "pcs"
+      },
+      {
+        "sku": "ACC-109-S2",
+        "quantity": "113",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "ACC-10-invoice-B",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "3394",
+    "items": [
+      {
+        "sku": "ACC-110-S1",
+        "quantity": "112",
+        "unit": "pcs"
+      },
+      {
+        "sku": "ACC-110-S2",
+        "quantity": "114",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "ACC-11-invoice-B",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "3424",
+    "items": [
+      {
+        "sku": "ACC-111-S1",
+        "quantity": "113",
+        "unit": "pcs"
+      },
+      {
+        "sku": "ACC-111-S2",
+        "quantity": "115",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "ACC-12-invoice-B",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "3454",
+    "items": [
+      {
+        "sku": "ACC-112-S1",
+        "quantity": "114",
+        "unit": "pcs"
+      },
+      {
+        "sku": "ACC-112-S2",
+        "quantity": "116",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "ACC-13-packing_list-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "3484",
+    "items": [
+      {
+        "sku": "ACC-113-S1",
+        "quantity": "115",
+        "unit": "pcs"
+      },
+      {
+        "sku": "ACC-113-S2",
+        "quantity": "117",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "ACC-14-packing_list-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "3514",
+    "items": [
+      {
+        "sku": "ACC-114-S1",
+        "quantity": "116",
+        "unit": "pcs"
+      },
+      {
+        "sku": "ACC-114-S2",
+        "quantity": "118",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "ACC-15-packing_list-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "3544",
+    "items": [
+      {
+        "sku": "ACC-115-S1",
+        "quantity": "117",
+        "unit": "pcs"
+      },
+      {
+        "sku": "ACC-115-S2",
+        "quantity": "119",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "ACC-16-packing_list-B",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "3574",
+    "items": [
+      {
+        "sku": "ACC-116-S1",
+        "quantity": "118",
+        "unit": "pcs"
+      },
+      {
+        "sku": "ACC-116-S2",
+        "quantity": "120",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "ACC-17-packing_list-B",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "3604",
+    "items": [
+      {
+        "sku": "ACC-117-S1",
+        "quantity": "119",
+        "unit": "pcs"
+      },
+      {
+        "sku": "ACC-117-S2",
+        "quantity": "121",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "ACC-18-packing_list-B",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "3634",
+    "items": [
+      {
+        "sku": "ACC-118-S1",
+        "quantity": "120",
+        "unit": "pcs"
+      },
+      {
+        "sku": "ACC-118-S2",
+        "quantity": "122",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "ACC-19-customs_declaration-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "3664",
+    "items": [
+      {
+        "sku": "ACC-119-S1",
+        "quantity": "121",
+        "unit": "pcs"
+      },
+      {
+        "sku": "ACC-119-S2",
+        "quantity": "123",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "ACC-20-customs_declaration-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "3694",
+    "items": [
+      {
+        "sku": "ACC-120-S1",
+        "quantity": "122",
+        "unit": "pcs"
+      },
+      {
+        "sku": "ACC-120-S2",
+        "quantity": "124",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "ACC-21-customs_declaration-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "3724",
+    "items": [
+      {
+        "sku": "ACC-121-S1",
+        "quantity": "123",
+        "unit": "pcs"
+      },
+      {
+        "sku": "ACC-121-S2",
+        "quantity": "125",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "ACC-22-customs_declaration-B",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "3754",
+    "items": [
+      {
+        "sku": "ACC-122-S1",
+        "quantity": "124",
+        "unit": "pcs"
+      },
+      {
+        "sku": "ACC-122-S2",
+        "quantity": "126",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "ACC-23-customs_declaration-B",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "3784",
+    "items": [
+      {
+        "sku": "ACC-123-S1",
+        "quantity": "125",
+        "unit": "pcs"
+      },
+      {
+        "sku": "ACC-123-S2",
+        "quantity": "127",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "ACC-24-customs_declaration-B",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "3814",
+    "items": [
+      {
+        "sku": "ACC-124-S1",
+        "quantity": "126",
+        "unit": "pcs"
+      },
+      {
+        "sku": "ACC-124-S2",
+        "quantity": "128",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "ACC-25-invoice-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "3844",
+    "items": [
+      {
+        "sku": "ACC-125-S1",
+        "quantity": "127",
+        "unit": "pcs"
+      },
+      {
+        "sku": "ACC-125-S2",
+        "quantity": "129",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "ACC-26-invoice-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "3874",
+    "items": [
+      {
+        "sku": "ACC-126-S1",
+        "quantity": "128",
+        "unit": "pcs"
+      },
+      {
+        "sku": "ACC-126-S2",
+        "quantity": "130",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "ACC-27-packing_list-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "3904",
+    "items": [
+      {
+        "sku": "ACC-127-S1",
+        "quantity": "129",
+        "unit": "pcs"
+      },
+      {
+        "sku": "ACC-127-S2",
+        "quantity": "131",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "ACC-28-packing_list-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "3934",
+    "items": [
+      {
+        "sku": "ACC-128-S1",
+        "quantity": "130",
+        "unit": "pcs"
+      },
+      {
+        "sku": "ACC-128-S2",
+        "quantity": "132",
+        "unit": "pcs"
+      }
+    ]
+  }
+]

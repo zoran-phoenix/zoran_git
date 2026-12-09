@@ -193,3 +193,15 @@ docker compose --env-file .env.task8 -p wm-test-task8 -f compose.test.yml up -d 
 生产初始化用模型卷 `<project>_models`；测试为 `<project>_test-models`。不删除已有卷。uploads为API生成的随机key，worker只读并校验大小/hash；模型卷持久化，首次需要下载5个模型，官方下载异常最多3次后明确阻塞，不切云/GPU。失心跳2分钟转interrupted，由用户/jobs/{id}/retry主动重试；数据库断开仅在常驻轮询边界记录异常类型并等待2秒重连，不自动重放不确定提交；恢复后可消费新任务或用户主动retry。
 
 OCR成功先落stage_results.ocr并进入pending structure；随后明确failed/model_unavailable，保留OCR。Task11尚未配置，不能认为整链succeeded。bbox是EXIF正向图/PDF144DPI像素；不支持无方向元数据任意90度扫描自动纠偏。SLANet原始HTML保留且可能合并行；tables.cells由OpenCV真实闭合线框恢复并聚合框内OCR tokens，无闭合线框则为空，text_regions单独保留表内OCR文字片段；Task8 smoke不等于真实提取准确率验收。模型hash、依赖版本、CPU耗时和已知限制见task-8-report.md与worker/README.md。
+# Task 9 字段契约与冻结评测
+
+本阶段只完成字段/证据 schema、归一规则、原创程序夹具与评分器，未接云模型，未声称自动准确率达标。开发集与验收集各28文件，低质/格式错负例独立存放。固定单证 XLSX 已制作，解析留待 Task14。详细接口、单元格映射、评分输入与冻结纪律见 `eval/README.md`。
+
+```powershell
+docker compose --env-file .env.task8 -p wm-test-task8 -f compose.test.yml run --rm --no-deps api uv run --frozen pytest tests/domain/test_evaluation.py -v
+docker compose --env-file .env.task8 -p wm-test-task8 -f compose.test.yml run --rm --no-deps api uv run --frozen python /app/eval/score.py --predictions /app/reports/predictions.json --gold /app/samples/acceptance/manifest.json --output /tmp/acceptance.json
+```
+
+第二条需调用者先显式只读挂载真实预测文件到 `/app/reports`，并将 `/tmp/acceptance.json` 复制保存；仓库不提供假模型预测。也可在安装项目依赖的主机运行 brief 的 `python eval/score.py ...` 命令。退出0=所传预测达门槛，1=未达标，2=输入/冻结校验失败；CLI不能认证预测来源真实性，真实验收需模型运行记录。人工修订按没有自动输出处理，needs_review不计差异命中；无清晰样本分母不报成功。
+
+冻结的 manifest/hash 覆盖原件、gold、原稿和独立任务基准；不得使用验收答案调优或回填。产品提取不得读取 `samples/*/gold.json` 或 `source-originals.json`。无原文来源时 evidence=unknown 且注明原因；`validate_sources` 由提取边界对真实OCR/cells执行。缺失用不存在字段表达，拒绝空值、伪造token、未注明单位。日期/空白/Decimal规则见 `eval/normalization.json`，没有隐式汇率或件箱关系。

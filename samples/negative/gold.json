@@ -1,0 +1,22 @@
+[
+  {
+    "id": "NEG-low-quality",
+    "document_type": "invoice",
+    "format": "png",
+    "fields": {},
+    "details": [],
+    "required": [],
+    "differences": [],
+    "negative": true
+  },
+  {
+    "id": "NEG-wrong-format",
+    "document_type": "invoice",
+    "format": "jpg",
+    "fields": {},
+    "details": [],
+    "required": [],
+    "differences": [],
+    "negative": true
+  }
+]

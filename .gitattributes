@@ -1,1 +1,9 @@
 samples/development/ocr-smoke/*.pdf binary
+samples/development/files/* binary
+samples/acceptance/files/* binary
+samples/negative/*.jpg binary
+samples/development/*.json -text whitespace=cr-at-eol
+samples/acceptance/*.json -text whitespace=cr-at-eol
+samples/negative/*.json -text whitespace=cr-at-eol
+eval/normalization.json -text
+eval/manifest.json -text whitespace=cr-at-eol

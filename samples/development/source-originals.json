@@ -1,0 +1,842 @@
+[
+  {
+    "id": "DEV-01-bill_of_lading-A",
+    "document_type": "bill_of_lading",
+    "layout": "A",
+    "format": "pdf",
+    "headers": {
+      "document_number": "DEV-BIL-0001",
+      "date": "2026/11/01",
+      "shipper": "Synthetic DEV Shipper 1",
+      "consignee": "Synthetic DEV Consignee 1",
+      "port_of_loading": "SYNTHETIC SZ PORT",
+      "port_of_discharge": "SYNTHETIC LA PORT",
+      "package_count": "2",
+      "gross_weight": "11",
+      "container_number": "SYNTH-DEV-1"
+    },
+    "rows": []
+  },
+  {
+    "id": "DEV-02-bill_of_lading-A",
+    "document_type": "bill_of_lading",
+    "layout": "A",
+    "format": "jpg",
+    "headers": {
+      "document_number": "DEV-BIL-0002",
+      "date": "2026/11/02",
+      "shipper": "Synthetic DEV Shipper 2",
+      "consignee": "Synthetic DEV Consignee 2",
+      "port_of_loading": "SYNTHETIC SZ PORT",
+      "port_of_discharge": "SYNTHETIC LA PORT",
+      "package_count": "2",
+      "gross_weight": "12",
+      "container_number": "SYNTH-DEV-2"
+    },
+    "rows": []
+  },
+  {
+    "id": "DEV-03-bill_of_lading-A",
+    "document_type": "bill_of_lading",
+    "layout": "A",
+    "format": "png",
+    "headers": {
+      "document_number": "DEV-BIL-0003",
+      "date": "2026/11/03",
+      "shipper": "Synthetic DEV Shipper 3",
+      "consignee": "Synthetic DEV Consignee 3",
+      "port_of_loading": "SYNTHETIC SZ PORT",
+      "port_of_discharge": "SYNTHETIC LA PORT",
+      "package_count": "2",
+      "gross_weight": "13",
+      "container_number": "SYNTH-DEV-3"
+    },
+    "rows": []
+  },
+  {
+    "id": "DEV-04-bill_of_lading-B",
+    "document_type": "bill_of_lading",
+    "layout": "B",
+    "format": "pdf",
+    "headers": {
+      "document_number": "DEV-BIL-0004",
+      "date": "2026/11/04",
+      "shipper": "Synthetic DEV Shipper 4",
+      "consignee": "Synthetic DEV Consignee 4",
+      "port_of_loading": "SYNTHETIC SZ PORT",
+      "port_of_discharge": "SYNTHETIC LA PORT",
+      "package_count": "2",
+      "gross_weight": "14",
+      "container_number": "SYNTH-DEV-4"
+    },
+    "rows": []
+  },
+  {
+    "id": "DEV-05-bill_of_lading-B",
+    "document_type": "bill_of_lading",
+    "layout": "B",
+    "format": "jpg",
+    "headers": {
+      "document_number": "DEV-BIL-0005",
+      "date": "2026/11/05",
+      "shipper": "Synthetic DEV Shipper 5",
+      "consignee": "Synthetic DEV Consignee 5",
+      "port_of_loading": "SYNTHETIC SZ PORT",
+      "port_of_discharge": "SYNTHETIC LA PORT",
+      "package_count": "2",
+      "gross_weight": "15",
+      "container_number": "SYNTH-DEV-5"
+    },
+    "rows": []
+  },
+  {
+    "id": "DEV-06-bill_of_lading-B",
+    "document_type": "bill_of_lading",
+    "layout": "B",
+    "format": "png",
+    "headers": {
+      "document_number": "DEV-BIL-0006",
+      "date": "2026/11/06",
+      "shipper": "Synthetic DEV Shipper 6",
+      "consignee": "Synthetic DEV Consignee 6",
+      "port_of_loading": "SYNTHETIC SZ PORT",
+      "port_of_discharge": "SYNTHETIC LA PORT",
+      "package_count": "2",
+      "gross_weight": "16",
+      "container_number": "SYNTH-DEV-6"
+    },
+    "rows": []
+  },
+  {
+    "id": "DEV-07-invoice-A",
+    "document_type": "invoice",
+    "layout": "A",
+    "format": "pdf",
+    "headers": {
+      "document_number": "DEV-INV-0007",
+      "date": "2026/11/07",
+      "seller": "Synthetic DEV Seller 7",
+      "buyer": "Synthetic DEV Buyer 7",
+      "currency": "USD",
+      "trade_basis": "FOB",
+      "total_amount": "184"
+    },
+    "rows": [
+      {
+        "sku": "DEV-7-S1",
+        "description": "合成蓝色垫片 DEV Washer 7",
+        "quantity": "9",
+        "unit": "pcs",
+        "line_amount": "63",
+        "unit_price": "7"
+      },
+      {
+        "sku": "DEV-7-S2",
+        "description": "合成白色支架 DEV Bracket 7",
+        "quantity": "11",
+        "unit": "pcs",
+        "line_amount": "121",
+        "unit_price": "11"
+      }
+    ]
+  },
+  {
+    "id": "DEV-08-invoice-A",
+    "document_type": "invoice",
+    "layout": "A",
+    "format": "jpg",
+    "headers": {
+      "document_number": "DEV-INV-0008",
+      "date": "2026/11/08",
+      "seller": "Synthetic DEV Seller 8",
+      "buyer": "Synthetic DEV Buyer 8",
+      "currency": "USD",
+      "trade_basis": "FOB",
+      "total_amount": "202"
+    },
+    "rows": [
+      {
+        "sku": "DEV-8-S1",
+        "description": "合成蓝色垫片 DEV Washer 8",
+        "quantity": "10",
+        "unit": "pcs",
+        "line_amount": "70",
+        "unit_price": "7"
+      },
+      {
+        "sku": "DEV-8-S2",
+        "description": "合成白色支架 DEV Bracket 8",
+        "quantity": "12",
+        "unit": "pcs",
+        "line_amount": "132",
+        "unit_price": "11"
+      }
+    ]
+  },
+  {
+    "id": "DEV-09-invoice-A",
+    "document_type": "invoice",
+    "layout": "A",
+    "format": "png",
+    "headers": {
+      "document_number": "DEV-INV-0009",
+      "date": "2026/11/09",
+      "seller": "Synthetic DEV Seller 9",
+      "buyer": "Synthetic DEV Buyer 9",
+      "currency": "USD",
+      "trade_basis": "FOB",
+      "total_amount": "220"
+    },
+    "rows": [
+      {
+        "sku": "DEV-9-S1",
+        "description": "合成蓝色垫片 DEV Washer 9",
+        "quantity": "11",
+        "unit": "pcs",
+        "line_amount": "77",
+        "unit_price": "7"
+      },
+      {
+        "sku": "DEV-9-S2",
+        "description": "合成白色支架 DEV Bracket 9",
+        "quantity": "13",
+        "unit": "pcs",
+        "line_amount": "143",
+        "unit_price": "11"
+      }
+    ]
+  },
+  {
+    "id": "DEV-10-invoice-B",
+    "document_type": "invoice",
+    "layout": "B",
+    "format": "pdf",
+    "headers": {
+      "document_number": "DEV-INV-0010",
+      "date": "2026/11/10",
+      "seller": "Synthetic DEV Seller 10",
+      "buyer": "Synthetic DEV Buyer 10",
+      "currency": "USD",
+      "trade_basis": "FOB",
+      "total_amount": "238"
+    },
+    "rows": [
+      {
+        "sku": "DEV-10-S1",
+        "description": "合成蓝色垫片 DEV Washer 10",
+        "quantity": "12",
+        "unit": "pcs",
+        "line_amount": "84",
+        "unit_price": "7"
+      },
+      {
+        "sku": "DEV-10-S2",
+        "description": "合成白色支架 DEV Bracket 10",
+        "quantity": "14",
+        "unit": "pcs",
+        "line_amount": "154",
+        "unit_price": "11"
+      }
+    ]
+  },
+  {
+    "id": "DEV-11-invoice-B",
+    "document_type": "invoice",
+    "layout": "B",
+    "format": "jpg",
+    "headers": {
+      "document_number": "DEV-INV-0011",
+      "date": "2026/11/11",
+      "seller": "Synthetic DEV Seller 11",
+      "buyer": "Synthetic DEV Buyer 11",
+      "currency": "USD",
+      "trade_basis": "FOB",
+      "total_amount": "256"
+    },
+    "rows": [
+      {
+        "sku": "DEV-11-S1",
+        "description": "合成蓝色垫片 DEV Washer 11",
+        "quantity": "13",
+        "unit": "pcs",
+        "line_amount": "91",
+        "unit_price": "7"
+      },
+      {
+        "sku": "DEV-11-S2",
+        "description": "合成白色支架 DEV Bracket 11",
+        "quantity": "15",
+        "unit": "pcs",
+        "line_amount": "165",
+        "unit_price": "11"
+      }
+    ]
+  },
+  {
+    "id": "DEV-12-invoice-B",
+    "document_type": "invoice",
+    "layout": "B",
+    "format": "png",
+    "headers": {
+      "document_number": "DEV-INV-0012",
+      "date": "2026/11/12",
+      "seller": "Synthetic DEV Seller 12",
+      "buyer": "Synthetic DEV Buyer 12",
+      "currency": "USD",
+      "trade_basis": "FOB",
+      "total_amount": "274"
+    },
+    "rows": [
+      {
+        "sku": "DEV-12-S1",
+        "description": "合成蓝色垫片 DEV Washer 12",
+        "quantity": "14",
+        "unit": "pcs",
+        "line_amount": "98",
+        "unit_price": "7"
+      },
+      {
+        "sku": "DEV-12-S2",
+        "description": "合成白色支架 DEV Bracket 12",
+        "quantity": "16",
+        "unit": "pcs",
+        "line_amount": "176",
+        "unit_price": "11"
+      }
+    ]
+  },
+  {
+    "id": "DEV-13-packing_list-A",
+    "document_type": "packing_list",
+    "layout": "A",
+    "format": "pdf",
+    "headers": {
+      "document_number": "DEV-PAC-0013",
+      "date": "2026/11/13",
+      "shipper": "Synthetic DEV Shipper 13",
+      "consignee": "Synthetic DEV Consignee 13",
+      "package_count": "2",
+      "gross_weight": "23",
+      "net_weight": "21"
+    },
+    "rows": [
+      {
+        "sku": "DEV-13-S1",
+        "description": "合成蓝色垫片 DEV Washer 13",
+        "quantity": "15",
+        "unit": "pcs",
+        "package_number": "BOX-1",
+        "packing_quantity": "15"
+      },
+      {
+        "sku": "DEV-13-S2",
+        "description": "合成白色支架 DEV Bracket 13",
+        "quantity": "17",
+        "unit": "pcs",
+        "package_number": "BOX-2",
+        "packing_quantity": "17"
+      }
+    ]
+  },
+  {
+    "id": "DEV-14-packing_list-A",
+    "document_type": "packing_list",
+    "layout": "A",
+    "format": "jpg",
+    "headers": {
+      "document_number": "DEV-PAC-0014",
+      "date": "2026/11/14",
+      "shipper": "Synthetic DEV Shipper 14",
+      "consignee": "Synthetic DEV Consignee 14",
+      "package_count": "2",
+      "gross_weight": "24",
+      "net_weight": "22"
+    },
+    "rows": [
+      {
+        "sku": "DEV-14-S1",
+        "description": "合成蓝色垫片 DEV Washer 14",
+        "quantity": "16",
+        "unit": "pcs",
+        "package_number": "BOX-1",
+        "packing_quantity": "16"
+      },
+      {
+        "sku": "DEV-14-S2",
+        "description": "合成白色支架 DEV Bracket 14",
+        "quantity": "18",
+        "unit": "pcs",
+        "package_number": "BOX-2",
+        "packing_quantity": "18"
+      }
+    ]
+  },
+  {
+    "id": "DEV-15-packing_list-A",
+    "document_type": "packing_list",
+    "layout": "A",
+    "format": "png",
+    "headers": {
+      "document_number": "DEV-PAC-0015",
+      "date": "2026/11/15",
+      "shipper": "Synthetic DEV Shipper 15",
+      "consignee": "Synthetic DEV Consignee 15",
+      "package_count": "2",
+      "gross_weight": "25",
+      "net_weight": "23"
+    },
+    "rows": [
+      {
+        "sku": "DEV-15-S1",
+        "description": "合成蓝色垫片 DEV Washer 15",
+        "quantity": "17",
+        "unit": "pcs",
+        "package_number": "BOX-1",
+        "packing_quantity": "17"
+      },
+      {
+        "sku": "DEV-15-S2",
+        "description": "合成白色支架 DEV Bracket 15",
+        "quantity": "19",
+        "unit": "pcs",
+        "package_number": "BOX-2",
+        "packing_quantity": "19"
+      }
+    ]
+  },
+  {
+    "id": "DEV-16-packing_list-B",
+    "document_type": "packing_list",
+    "layout": "B",
+    "format": "pdf",
+    "headers": {
+      "document_number": "DEV-PAC-0016",
+      "date": "2026/11/16",
+      "shipper": "Synthetic DEV Shipper 16",
+      "consignee": "Synthetic DEV Consignee 16",
+      "package_count": "2",
+      "gross_weight": "26",
+      "net_weight": "24"
+    },
+    "rows": [
+      {
+        "sku": "DEV-16-S1",
+        "description": "合成蓝色垫片 DEV Washer 16",
+        "quantity": "18",
+        "unit": "pcs",
+        "package_number": "BOX-1",
+        "packing_quantity": "18"
+      },
+      {
+        "sku": "DEV-16-S2",
+        "description": "合成白色支架 DEV Bracket 16",
+        "quantity": "20",
+        "unit": "pcs",
+        "package_number": "BOX-2",
+        "packing_quantity": "20"
+      }
+    ]
+  },
+  {
+    "id": "DEV-17-packing_list-B",
+    "document_type": "packing_list",
+    "layout": "B",
+    "format": "jpg",
+    "headers": {
+      "document_number": "DEV-PAC-0017",
+      "date": "2026/11/17",
+      "shipper": "Synthetic DEV Shipper 17",
+      "consignee": "Synthetic DEV Consignee 17",
+      "package_count": "2",
+      "gross_weight": "27",
+      "net_weight": "25"
+    },
+    "rows": [
+      {
+        "sku": "DEV-17-S1",
+        "description": "合成蓝色垫片 DEV Washer 17",
+        "quantity": "19",
+        "unit": "pcs",
+        "package_number": "BOX-1",
+        "packing_quantity": "19"
+      },
+      {
+        "sku": "DEV-17-S2",
+        "description": "合成白色支架 DEV Bracket 17",
+        "quantity": "21",
+        "unit": "pcs",
+        "package_number": "BOX-2",
+        "packing_quantity": "21"
+      }
+    ]
+  },
+  {
+    "id": "DEV-18-packing_list-B",
+    "document_type": "packing_list",
+    "layout": "B",
+    "format": "png",
+    "headers": {
+      "document_number": "DEV-PAC-0018",
+      "date": "2026/11/18",
+      "shipper": "Synthetic DEV Shipper 18",
+      "consignee": "Synthetic DEV Consignee 18",
+      "package_count": "2",
+      "gross_weight": "28",
+      "net_weight": "26"
+    },
+    "rows": [
+      {
+        "sku": "DEV-18-S1",
+        "description": "合成蓝色垫片 DEV Washer 18",
+        "quantity": "20",
+        "unit": "pcs",
+        "package_number": "BOX-1",
+        "packing_quantity": "20"
+      },
+      {
+        "sku": "DEV-18-S2",
+        "description": "合成白色支架 DEV Bracket 18",
+        "quantity": "22",
+        "unit": "pcs",
+        "package_number": "BOX-2",
+        "packing_quantity": "22"
+      }
+    ]
+  },
+  {
+    "id": "DEV-19-customs_declaration-A",
+    "document_type": "customs_declaration",
+    "layout": "A",
+    "format": "pdf",
+    "headers": {
+      "document_number": "DEV-CUS-0019",
+      "date": "2026/11/19",
+      "shipper": "Synthetic DEV Shipper 19",
+      "consignee": "Synthetic DEV Consignee 19",
+      "currency": "USD",
+      "trade_basis": "FOB",
+      "total_amount": "400",
+      "gross_weight": "29"
+    },
+    "rows": [
+      {
+        "sku": "DEV-19-S1",
+        "description": "合成蓝色垫片 DEV Washer 19",
+        "quantity": "21",
+        "unit": "pcs",
+        "line_amount": "147",
+        "hs_code": "7318150000"
+      },
+      {
+        "sku": "DEV-19-S2",
+        "description": "合成白色支架 DEV Bracket 19",
+        "quantity": "23",
+        "unit": "pcs",
+        "line_amount": "253",
+        "hs_code": "3926909000"
+      }
+    ]
+  },
+  {
+    "id": "DEV-20-customs_declaration-A",
+    "document_type": "customs_declaration",
+    "layout": "A",
+    "format": "jpg",
+    "headers": {
+      "document_number": "DEV-CUS-0020",
+      "date": "2026/11/20",
+      "shipper": "Synthetic DEV Shipper 20",
+      "consignee": "Synthetic DEV Consignee 20",
+      "currency": "USD",
+      "trade_basis": "FOB",
+      "total_amount": "418",
+      "gross_weight": "30"
+    },
+    "rows": [
+      {
+        "sku": "DEV-20-S1",
+        "description": "合成蓝色垫片 DEV Washer 20",
+        "quantity": "22",
+        "unit": "pcs",
+        "line_amount": "154",
+        "hs_code": "7318150000"
+      },
+      {
+        "sku": "DEV-20-S2",
+        "description": "合成白色支架 DEV Bracket 20",
+        "quantity": "24",
+        "unit": "pcs",
+        "line_amount": "264",
+        "hs_code": "3926909000"
+      }
+    ]
+  },
+  {
+    "id": "DEV-21-customs_declaration-A",
+    "document_type": "customs_declaration",
+    "layout": "A",
+    "format": "png",
+    "headers": {
+      "document_number": "DEV-CUS-0021",
+      "date": "2026/11/21",
+      "shipper": "Synthetic DEV Shipper 21",
+      "consignee": "Synthetic DEV Consignee 21",
+      "currency": "USD",
+      "trade_basis": "FOB",
+      "total_amount": "436",
+      "gross_weight": "31"
+    },
+    "rows": [
+      {
+        "sku": "DEV-21-S1",
+        "description": "合成蓝色垫片 DEV Washer 21",
+        "quantity": "23",
+        "unit": "pcs",
+        "line_amount": "161",
+        "hs_code": "7318150000"
+      },
+      {
+        "sku": "DEV-21-S2",
+        "description": "合成白色支架 DEV Bracket 21",
+        "quantity": "25",
+        "unit": "pcs",
+        "line_amount": "275",
+        "hs_code": "3926909000"
+      }
+    ]
+  },
+  {
+    "id": "DEV-22-customs_declaration-B",
+    "document_type": "customs_declaration",
+    "layout": "B",
+    "format": "pdf",
+    "headers": {
+      "document_number": "DEV-CUS-0022",
+      "date": "2026/11/22",
+      "shipper": "Synthetic DEV Shipper 22",
+      "consignee": "Synthetic DEV Consignee 22",
+      "currency": "USD",
+      "trade_basis": "FOB",
+      "total_amount": "454",
+      "gross_weight": "32"
+    },
+    "rows": [
+      {
+        "sku": "DEV-22-S1",
+        "description": "合成蓝色垫片 DEV Washer 22",
+        "quantity": "24",
+        "unit": "pcs",
+        "line_amount": "168",
+        "hs_code": "7318150000"
+      },
+      {
+        "sku": "DEV-22-S2",
+        "description": "合成白色支架 DEV Bracket 22",
+        "quantity": "26",
+        "unit": "pcs",
+        "line_amount": "286",
+        "hs_code": "3926909000"
+      }
+    ]
+  },
+  {
+    "id": "DEV-23-customs_declaration-B",
+    "document_type": "customs_declaration",
+    "layout": "B",
+    "format": "jpg",
+    "headers": {
+      "document_number": "DEV-CUS-0023",
+      "date": "2026/11/23",
+      "shipper": "Synthetic DEV Shipper 23",
+      "consignee": "Synthetic DEV Consignee 23",
+      "currency": "USD",
+      "trade_basis": "FOB",
+      "total_amount": "472",
+      "gross_weight": "33"
+    },
+    "rows": [
+      {
+        "sku": "DEV-23-S1",
+        "description": "合成蓝色垫片 DEV Washer 23",
+        "quantity": "25",
+        "unit": "pcs",
+        "line_amount": "175",
+        "hs_code": "7318150000"
+      },
+      {
+        "sku": "DEV-23-S2",
+        "description": "合成白色支架 DEV Bracket 23",
+        "quantity": "27",
+        "unit": "pcs",
+        "line_amount": "297",
+        "hs_code": "3926909000"
+      }
+    ]
+  },
+  {
+    "id": "DEV-24-customs_declaration-B",
+    "document_type": "customs_declaration",
+    "layout": "B",
+    "format": "png",
+    "headers": {
+      "document_number": "DEV-CUS-0024",
+      "date": "2026/11/24",
+      "shipper": "Synthetic DEV Shipper 24",
+      "consignee": "Synthetic DEV Consignee 24",
+      "currency": "USD",
+      "trade_basis": "FOB",
+      "total_amount": "490",
+      "gross_weight": "34"
+    },
+    "rows": [
+      {
+        "sku": "DEV-24-S1",
+        "description": "合成蓝色垫片 DEV Washer 24",
+        "quantity": "26",
+        "unit": "pcs",
+        "line_amount": "182",
+        "hs_code": "7318150000"
+      },
+      {
+        "sku": "DEV-24-S2",
+        "description": "合成白色支架 DEV Bracket 24",
+        "quantity": "28",
+        "unit": "pcs",
+        "line_amount": "308",
+        "hs_code": "3926909000"
+      }
+    ]
+  },
+  {
+    "id": "DEV-25-invoice-A",
+    "document_type": "invoice",
+    "layout": "A",
+    "format": "xlsx",
+    "headers": {
+      "document_number": "DEV-INV-0025",
+      "date": "2026/11/25",
+      "seller": "Synthetic DEV Seller 25",
+      "buyer": "Synthetic DEV Buyer 25",
+      "currency": "USD",
+      "trade_basis": "FOB",
+      "total_amount": "508"
+    },
+    "rows": [
+      {
+        "sku": "DEV-25-S1",
+        "description": "合成蓝色垫片 DEV Washer 25",
+        "quantity": "27",
+        "unit": "pcs",
+        "line_amount": "189",
+        "unit_price": "7"
+      },
+      {
+        "sku": "DEV-25-S2",
+        "description": "合成白色支架 DEV Bracket 25",
+        "quantity": "29",
+        "unit": "pcs",
+        "line_amount": "319",
+        "unit_price": "11"
+      }
+    ]
+  },
+  {
+    "id": "DEV-26-invoice-A",
+    "document_type": "invoice",
+    "layout": "A",
+    "format": "xlsx",
+    "headers": {
+      "document_number": "DEV-INV-0026",
+      "date": "2026/11/26",
+      "seller": "Synthetic DEV Seller 26",
+      "buyer": "Synthetic DEV Buyer 26",
+      "currency": "USD",
+      "trade_basis": "FOB",
+      "total_amount": "527"
+    },
+    "rows": [
+      {
+        "sku": "DEV-26-S1",
+        "description": "合成蓝色垫片 DEV Washer 26",
+        "quantity": "28",
+        "unit": "pcs",
+        "line_amount": "196",
+        "unit_price": "7"
+      },
+      {
+        "sku": "DEV-26-S2",
+        "description": "合成白色支架 DEV Bracket 26",
+        "quantity": "30",
+        "unit": "pcs",
+        "line_amount": "330",
+        "unit_price": "11"
+      }
+    ]
+  },
+  {
+    "id": "DEV-27-packing_list-A",
+    "document_type": "packing_list",
+    "layout": "A",
+    "format": "xlsx",
+    "headers": {
+      "document_number": "DEV-PAC-0027",
+      "date": "2026/11/27",
+      "shipper": "Synthetic DEV Shipper 27",
+      "consignee": "Synthetic DEV Consignee 27",
+      "package_count": "2",
+      "gross_weight": "37",
+      "net_weight": "35"
+    },
+    "rows": [
+      {
+        "sku": "DEV-27-S1",
+        "description": "合成蓝色垫片 DEV Washer 27",
+        "quantity": "29",
+        "unit": "pcs",
+        "package_number": "BOX-1",
+        "packing_quantity": "29"
+      },
+      {
+        "sku": "DEV-27-S2",
+        "description": "合成白色支架 DEV Bracket 27",
+        "quantity": "31",
+        "unit": "pcs",
+        "package_number": "BOX-2",
+        "packing_quantity": "31"
+      }
+    ]
+  },
+  {
+    "id": "DEV-28-packing_list-A",
+    "document_type": "packing_list",
+    "layout": "A",
+    "format": "xlsx",
+    "headers": {
+      "document_number": "DEV-PAC-0028",
+      "date": "2026/11/28",
+      "shipper": "Synthetic DEV Shipper 28",
+      "consignee": "Synthetic DEV Consignee 28",
+      "package_count": "2",
+      "gross_weight": "38",
+      "net_weight": "36"
+    },
+    "rows": [
+      {
+        "sku": "DEV-28-S1",
+        "description": "合成蓝色垫片 DEV Washer 28",
+        "quantity": "30",
+        "unit": "pcs",
+        "package_number": "BOX-1",
+        "packing_quantity": "31"
+      },
+      {
+        "sku": "DEV-28-S2",
+        "description": "合成白色支架 DEV Bracket 28",
+        "quantity": "32",
+        "unit": "pcs",
+        "package_number": "BOX-2",
+        "packing_quantity": "32"
+      }
+    ]
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "text": "Unicode NFKC，去首尾空白，连续空白合一；不改大小写、不翻译、不删除标点",
+  "date": "仅四位年开头 YYYY-MM-DD、YYYY/MM/DD、YYYY年M月D日；验证真实日期，不猜月日",
+  "decimal": "仅有限十进制字符串，Decimal精确运算，不接受千分位/指数/NaN/空白替零；去无意义尾零；评分不容差不舍入",
+  "weight": "g乘0.001或kg乘1，规范kg；单位必须显式",
+  "dimension": "mm乘0.1、cm乘1、m乘100，规范cm；单位必须显式",
+  "quantity": "pcs等同件，carton等同箱；件箱仅明确每箱件数可转换，评分不暗转",
+  "money": "不隐式换汇；币种及贸易口径必须已知且相同才可比；审核另按每行ROUND_HALF_UP到分再合计，差异>=0.01报告",
+  "denominator": "gold全部头字段+明细行存在性+明细字段，加预测所有额外字段/行；重复SKU后续行全部为额外；不按行号匹配",
+  "required_coverage": "gold.required中预测实际存在项/gold.required总数，正确率单独计算；缺失文档保留分母；人工修订视为没有自动输出",
+  "negative": "仅failed或needs_review算正确拒绝，单独计数；不进入清晰字段准确率",
+  "difference": "仅状态difference且规则相同算命中；needs_review不算；额外difference计误报"
+}

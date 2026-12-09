@@ -22,6 +22,7 @@ services:
       DATABASE_URL: postgresql://postgres:${TEST_POSTGRES_PASSWORD:?Set TEST_POSTGRES_PASSWORD in ignored test env}@db:5432/app
       FIRST_SUPERUSER: ${TEST_FIRST_SUPERUSER:?Set TEST_FIRST_SUPERUSER}
       FIRST_SUPERUSER_PASSWORD: ${TEST_FIRST_SUPERUSER_PASSWORD:?Set TEST_FIRST_SUPERUSER_PASSWORD}
+      PYTHONPATH: /app:/app/backend
     depends_on:
       db:
         condition: service_healthy
@@ -36,6 +37,10 @@ services:
       - ./backend/tests:/app/backend/tests:ro
       - ./samples/cases:/app/samples/cases:ro
       - ./contracts:/app/contracts:ro
+      - ./eval:/app/eval:ro
+      - ./samples/development:/app/samples/development:ro
+      - ./samples/acceptance:/app/samples/acceptance:ro
+      - ./samples/negative:/app/samples/negative:ro
     command: ["fastapi", "run", "--workers", "1"]
   worker:
     build:
