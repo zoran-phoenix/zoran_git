@@ -2,14 +2,13 @@ import hashlib
 import struct
 import warnings
 from pathlib import Path, PurePosixPath
+from posixpath import normpath
 from uuid import UUID, uuid4
 from zipfile import BadZipFile, ZipFile
 
 from defusedxml import ElementTree as SafeET
 from defusedxml.common import DefusedXmlException
 from fastapi import HTTPException, UploadFile
-from openpyxl import load_workbook
-from openpyxl.utils.exceptions import InvalidFileException
 from PIL import Image, UnidentifiedImageError
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
@@ -28,6 +27,15 @@ MAX_PAGES = 20
 MAX_PIXELS = 25_000_000
 MAX_UNPACKED = 50 * 1024 * 1024
 MAX_ROWS = 5000
+MAX_XML_NODES = 2_000_000
+MAX_XML_DEPTH = 64
+MAX_XML_TEXT = 128 * 1024 * 1024
+MAX_SHARED_STRINGS = 500_000
+MAX_XML_VALUE = 1_000_000
+MAX_XML_TOKEN = 65536
+MAX_XML_NAMESPACE = 1024
+
+
 MEDIA = {
     ".pdf": "application/pdf",
     ".jpg": "image/jpeg",
@@ -35,6 +43,155 @@ MEDIA = {
     ".png": "image/png",
     ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 }
+
+
+class BoundedXMLParser(SafeET.DefusedXMLParser):
+    """Bound Expat's unfinished-token buffer before callbacks can run."""
+
+    def __init__(self, target):
+        super().__init__(target=target, forbid_dtd=True)
+        self.fed = 0
+
+    def feed(self, data):
+        offset = 0
+        while offset < len(data):
+            pending = self.fed - self.parser.CurrentByteIndex
+            size = min(8192, MAX_XML_TOKEN - pending + 1)
+            piece = data[offset : offset + size]
+            super().feed(piece)
+            self.fed += len(piece)
+            offset += len(piece)
+            if self.fed - self.parser.CurrentByteIndex > MAX_XML_TOKEN:
+                reject("Excel XML token 缓冲超限", 413)
+            # ElementTree otherwise retains every distinct expanded name.
+            self._names.clear()
+            self.parser.intern.clear()
+
+
+class WorkbookXML:
+    """DefusedXMLParser target: validate callbacks without building an XML tree."""
+
+    def __init__(self, document_type):
+        self.expected = f"wm-document-{document_type}-v1"
+        self.nodes = self.text_size = self.strings = self.data_rows = 0
+        self.sheets = {}
+        self.relationships = {}
+        self.first_cells = {}
+        self.marker_strings = set()
+
+    def part(self, name):
+        self.name = name
+        self.stack = []
+        self.header = self.row_data = False
+        self.cell = None
+        self.capture = None
+        self.value = []
+        self.value_size = 0
+
+    def start(self, tag, attrs):
+        local = tag.rsplit("}", 1)[-1]
+        self.nodes += 1
+        if self.nodes > MAX_XML_NODES:
+            reject("Excel XML 累计节点超限", 413)
+        if len(self.stack) >= MAX_XML_DEPTH:
+            reject("Excel XML 深度超限", 413)
+        self.account(len(tag) + sum(len(k) + len(v) for k, v in attrs.items()))
+        self.stack.append(local)
+        if local in {"f", "externalReference", "definedName"}:
+            reject("不支持公式、外部引用或定义名称")
+        if local == "Relationship":
+            target = attrs.get("Target", "")
+            if (
+                attrs.get("TargetMode") == "External"
+                or "://" in target
+                or target.startswith("//")
+            ):
+                reject("不支持外部链接")
+            if self.name == "xl/_rels/workbook.xml.rels":
+                self.relationships[attrs["Id"]] = normpath(
+                    target.lstrip("/") if target.startswith("/") else "xl/" + target
+                )
+        if local in {"Override", "Default"}:
+            content_type = attrs.get("ContentType", "").lower()
+            if "macroenabled" in content_type or "vba" in content_type:
+                reject("不支持宏")
+        if local == "sheet" and self.name == "xl/workbook.xml":
+            self.sheets[attrs["name"]] = attrs[
+                "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
+            ]
+        if local == "si":
+            self.strings += 1
+            if self.strings > MAX_SHARED_STRINGS:
+                reject("Excel 共享字符串数量超限", 413)
+            self.capture = "si"
+            self.value = []
+            self.value_size = 0
+        if self.name.startswith("xl/worksheets/"):
+            if local == "row":
+                self.row_data = False
+            if local == "c":
+                self.cell = (attrs.get("r"), attrs.get("t"))
+                self.capture = "c"
+                self.value = []
+                self.value_size = 0
+
+    def account(self, size):
+        self.text_size += size
+        if self.text_size > MAX_XML_TEXT:
+            reject("Excel XML 累计文本及属性超限", 413)
+
+    def start_ns(self, prefix, uri):
+        if len(uri) > MAX_XML_NAMESPACE:
+            reject("Excel XML 命名空间超限", 413)
+        self.account(len(prefix) + len(uri))
+
+    def end_ns(self, prefix):
+        pass
+
+    def data(self, text):
+        self.account(len(text))
+        if self.capture and self.stack[-1] in {"t", "v"}:
+            self.value_size += len(text)
+            if self.value_size > MAX_XML_VALUE:
+                reject("Excel XML 单值文本超限", 413)
+            self.value.append(text)
+
+    def end(self, tag):
+        local = tag.rsplit("}", 1)[-1]
+        if local == "si":
+            if "".join(self.value) == self.expected:
+                self.marker_strings.add(self.strings - 1)
+            self.capture = None
+            self.value = []
+        if local == "c" and self.cell is not None:
+            value = "".join(self.value)
+            self.row_data |= bool(value)
+            if self.cell[0] == "A1":
+                self.first_cells[self.name] = (self.cell[1], value)
+            self.cell = self.capture = None
+            self.value = []
+        if local == "row" and self.name.startswith("xl/worksheets/") and self.row_data:
+            if self.header:
+                self.data_rows += 1
+                if self.data_rows > MAX_ROWS:
+                    reject("Excel 总数据行超过 5000", 413)
+            self.header = True
+        self.stack.pop()
+
+    def close(self):
+        return None
+
+    def validate_template(self):
+        relation = self.sheets.get("_template")
+        name = self.relationships.get(relation)
+        cell = self.first_cells.get(name)
+        if cell is not None:
+            kind, value = cell
+            if (kind == "s" and int(value) in self.marker_strings) or (
+                kind in {"inlineStr", "str"} and value == self.expected
+            ):
+                return
+        reject("缺少受支持的单证模板标识")
 
 
 def reject(message="文件结构或真实格式无效", status=422):
@@ -75,77 +232,32 @@ def check_xlsx(path: Path, document_type: str):
                 reject("不支持宏、外部链接或嵌入内容")
         if not {"[Content_Types].xml", "xl/workbook.xml"} <= set(names):
             reject("不是 XLSX 工作簿")
-        # Validate central-directory limits before reading any compressed member.
+        # Central-directory totals are checked before opening any member.
+        if document_type not in ("invoice", "packing_list"):
+            reject("XLSX 仅支持发票或装箱单")
+        target = WorkbookXML(document_type)
         actual_total = 0
-        data_rows = 0
         for item in entries:
             if item.is_dir():
                 continue
+            parser = None
+            if item.filename.lower().endswith((".xml", ".rels")):
+                target.part(item.filename)
+                parser = BoundedXMLParser(target)
             with archive.open(item) as member:
-                chunks = []
                 count = 0
                 while chunk := member.read(min(65536, MAX_UNPACKED - actual_total + 1)):
                     count += len(chunk)
                     actual_total += len(chunk)
                     if actual_total > MAX_UNPACKED or count > item.file_size:
                         reject("Excel 实际解压量超限", 413)
-                    chunks.append(chunk)
-            if count != item.file_size:
-                reject("Excel 压缩长度无效")
-            if not item.filename.endswith((".xml", ".rels")):
-                continue
-            root = SafeET.fromstring(b"".join(chunks))
-            for node in root.iter():
-                local = node.tag.rsplit("}", 1)[-1]
-                if local in {"f", "externalReference", "definedName"}:
-                    reject("不支持公式、外部引用或定义名称")
-                if local == "Relationship":
-                    target = node.attrib.get("Target", "")
-                    if (
-                        node.attrib.get("TargetMode") == "External"
-                        or "://" in target
-                        or target.startswith("//")
-                    ):
-                        reject("不支持外部链接")
-                if local in {"Override", "Default"}:
-                    content_type = node.attrib.get("ContentType", "").lower()
-                    if "macroenabled" in content_type or "vba" in content_type:
-                        reject("不支持宏")
-                if local == "dimension":
-                    # Ignore attacker-supplied inflated dimensions in openpyxl below.
-                    continue
-            if item.filename.startswith("xl/worksheets/") and item.filename.endswith(
-                ".xml"
-            ):
-                rows = [
-                    node
-                    for node in root.iter()
-                    if node.tag.rsplit("}", 1)[-1] == "row"
-                    and any(c.tag.rsplit("}", 1)[-1] == "c" for c in node)
-                ]
-                # The first nonempty row is the sheet header, all later rows are data.
-                data_rows += max(0, len(rows) - 1)
-                if data_rows > MAX_ROWS:
-                    reject("Excel 总数据行超过 5000", 413)
-                for row in rows:
-                    if int(row.attrib.get("r", "1")) > MAX_ROWS + 2:
-                        reject("Excel 行索引超限", 413)
-        source = path.open("rb")
-        workbook = load_workbook(
-            source, read_only=True, data_only=False, keep_links=False
-        )
-        try:
-            if document_type not in ("invoice", "packing_list"):
-                reject("XLSX 仅支持发票或装箱单")
-            expected = f"wm-document-{document_type}-v1"
-            if (
-                "_template" not in workbook.sheetnames
-                or workbook["_template"]["A1"].value != expected
-            ):
-                reject("缺少受支持的单证模板标识")
-        finally:
-            workbook.close()
-            source.close()
+                    if parser is not None:
+                        parser.feed(chunk)
+                if count != item.file_size:
+                    reject("Excel 压缩长度无效")
+                if parser is not None:
+                    parser.close()
+        target.validate_template()
 
 
 def validate_file(path: Path, suffix: str, document_type: str) -> str:
@@ -189,7 +301,6 @@ def validate_file(path: Path, suffix: str, document_type: str) -> str:
         PdfReadError,
         UnidentifiedImageError,
         BadZipFile,
-        InvalidFileException,
         DefusedXmlException,
         SafeET.ParseError,
         OSError,

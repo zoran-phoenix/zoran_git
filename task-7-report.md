@@ -44,3 +44,59 @@
 作者独立自审，无独立reviewer；审查范围包含owner/admin404、秘密/路径不公开、结构验证顺序、有界ZIP、事务失败清理、锁顺序、claim竞态与attempt fencing、停用/源变/过期历史、未知付费不自动重跑、客户端生成与移动状态。未声称真实OCR、模型或Task12案例原件已完成。自审发现的内部key推导问题已RED→GREEN修正；无已知未修复本次阻断项。
 
 交付限制：没有真实OCR/模型/正式Excel字段提取，符合本任务边界；pending等待后续执行器。文件系统和PostgreSQL无法跨硬退出做同一原子事务，普通异常回滚已验证，孤立文件恢复/清理需后续明确策略。作者自审不能替代独立外部review。未做部署/merge/push。
+
+## Fixround1（2026-12-09，恢复实施）
+
+基线 `bbca8e26dba76c40700917c91c1173905bc025f4`。接手时 files.py、test_files.py、runbook.md 已有未提交修改，完整保留并复查后续修；没有重做Task1–6、没有子代理。实际权威报告在根目录，本轮目录中无第二份 task-7-report.md，因此只更新本文件。读取 fix1-prompt、review-result、brief 和原报告。
+
+修复范围：去除XML全树与openpyxl二次解析，所有XML/rels共用安全回调与整本累计预算；实际非空数据行计数，允许header row1及唯一data row6000；真实PNG 5000×5000=25,000,000允许、4901×5101=25,000,001拒绝；完整XLSX的所有entry精确补齐总解压量52,428,800允许、52,428,801拒绝。原有5000/5001实际数据行、跨表累计、owner/事务等回归保留。
+
+恢复后自审补强：Expat在start回调前可能缓存巨型未闭合token，ElementTree也缓存不同展开名。新增BoundedXMLParser每次最多8KiB、未完成token≤64KiB，最多多输入1字节即413；每次feed清除_names及Expat intern缓存。命名空间URI限制1024字符，在展开属性之前拒绝，避免单token内长URI×多属性放大。上述使用既有defusedxml/标准库Expat，无新依赖；GitHub来源沿用原报告已实际核验的成熟库。单值追加前累计检查，整本节点/文本/共享字符串累计，深度每part检查；不保留普通文本，不构树，不二次解析。保留的模板定位字典、标记索引受节点/文本/共享字符串预算约束。
+
+默认资源限：2,000,000节点、64层、128Mi累计字符（含展开标签/属性/命名空间）、500,000共享字符串、1,000,000字符单值、65,536字节未完成token、1024字符namespace。正常OOXML namespace远小于1024，普通模板不需巨大属性/标签；极宽或异常复杂模板可明确413。这是资源策略，不声称兼容所有生产模板；未做生产模板全集或进程RSS压测。单个完成token可能在最后一次至多8KiB feed内触发回调，但不会先累积到50MiB；namespace限制进一步约束展开倍增。ZIP每次最多64KiB，声明总量先验、实际长度累计校验，所有XML part一律受限。
+
+真实命令与结果（均仓库根目录；完整Compose前缀如下，不输出env内容）：
+
+```text
+C = docker compose --env-file .env.task7 -p wm-test-task7 -f compose.test.yml
+C run --rm api uv run --frozen alembic upgrade head
+  exit 1: Failed to fetch https://pypi.org/simple/hatchling/; tls handshake eof
+C run --rm api uv run --frozen pytest tests/api/test_files.py -q --tb=short
+  exit 1: 同一hatchling TLS错误（环境失败，不算RED）
+C run --rm api uv run --no-sync alembic upgrade head
+  exit 0: Context impl PostgresqlImpl; Will assume transactional DDL
+C run --rm api uv run --no-sync alembic current
+  exit 0: b72000000001 (head)
+C run --rm api uv run --no-sync pytest tests/api/test_files.py -q --tb=short
+  恢复后首次运行：54 passed, 1 warning in 14.39s
+C run --rm api uv run --no-sync pytest tests/api/test_files.py -q --tb=short -k large_tokens
+  新回归RED：9 failed, 54 deselected, 1 warning in 2.93s
+  真实长属性/标签/注释在extra.xml、extra.rels、xl/styles.xml均202 != 413
+C run --rm api uv run --no-sync pytest tests/api/test_files.py -q --tb=short
+  token修复后：63 passed, 1 warning in 16.36s
+C run --rm api uv run --no-sync pytest tests/api/test_files.py -q --tb=short -k 'unfinished_token or namespace_expansion'
+  1 failed, 1 passed, 63 deselected, 1 warning in 0.77s
+  未完成属性在零节点回调前已拒绝；namespace回归RED为202 != 413，随后修复
+C run --rm api uv run --no-sync pytest tests/api/test_files.py tests/integration/test_jobs.py -q --tb=short
+  71 passed, 1 warning in 17.67s
+C run --rm api uv run --no-sync pytest -q --tb=short
+  首次全后端：295 passed, 1 warning in 46.89s
+C run --rm api uv run --no-sync ruff check app tests
+  exit 1: 3 existing I001 at app/api/main.py:1, app/initial_data.py:1, app/models.py:84
+  git diff --exit-code HEAD -- backend/app/api/main.py backend/app/initial_data.py backend/app/models.py
+  exit 0（这些文件本轮无修改；遵守不修改无关代码的要求，未修旧排序）
+C run --rm api uv run --no-sync ruff check app/domain/documents/files.py tests/api/test_files.py
+  exit 0: All checks passed!
+C run --rm api uv run --no-sync ruff format --check app/domain/documents/files.py tests/api/test_files.py
+  exit 0: 2 files already formatted
+```
+
+Ruff初次误用--fix遇到只读挂载E902，未改动挂载配置；随后按诊断精确手改测试导入与格式，常规check通过。使用镜像已安装环境的--no-sync避免无必要联网构建，不更改依赖或锁文件。没有无限重试同一阻塞。
+
+原始RED证据未重建、未覆盖：`.superpowers/sdd/2026-12-08-build-logistics-agent-demo/task-7-fix1-run.log:2812` 为 **18 failed,30 passed**，包含稀疏行及XML资源攻击；`:3297`、`:3487`各为历史 **1 failed,53 passed**，最后一次实际为跨part节点计数fixture误设预算。本轮先验证当前状态54通过，未把旧日志后续修改视为已验证；新token/namespace RED均为本轮真实运行。精确+1边界及后补单值跨part测试为GREEN回归，不伪称每项都有独立RED。
+
+自审逐项：无fromstring/TreeBuilder/openpyxl产品解析路径；同一目标累计所有XML/rels预算且每part重置局部状态；中央目录先检查再打开member；稀疏行号不参与上限；共享字符串模板与ZIP顺序反转仍通过；属性/token/namespace在小有界输入内限制，文本不累积整份；失败仍由既有边界统一捕获，HTTPException向上冒泡。只改文件解析、对应测试、runbook及本报告。不改UI，不重复24项浏览器/build；不操作其他项目，不删卷，不输出密钥，不部署/merge/push。独立复审留给controller。
+
+最终补强后全量命令 `docker compose --env-file .env.task7 -p wm-test-task7 -f compose.test.yml run --rm api uv run --no-sync pytest -q --tb=short` → **299 passed, 1 warning in 47.38s**，exit 0，无skip、无失败；新增4项覆盖单值文本在extra.xml/styles/worksheet/extra.rels的实际解析拒绝。图片用例同时断言尺寸乘积精确等于25,000,000/25,000,001。唯一warning仍为基线AnyIO CallSpec2弃用。最终相关Ruff及格式检查如上均通过；全仓Ruff仍有上述3处基线I001，未宣称全仓lint通过。相关验证命令完整通过，功能修复已完成；全仓lint清零受本轮禁止修改无关代码的范围限制。
+
+提交前验证命令：`git diff --check`、精确 `git add backend/app/domain/documents/files.py backend/tests/api/test_files.py docs/runbook.md task-7-report.md`、`git diff --cached --check`、`git diff --cached --stat` 与完整暂存diff审阅。提交命令 `git commit -m "fix: bound workbook XML parsing and verify exact upload limits"`；实际SHA以交付消息及Git记录为准，不把尚未执行的commit写成已成功。

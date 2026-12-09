@@ -187,10 +187,11 @@ def test_exact_file_size(client, business_accounts, size, status):
     )
 
 
-@pytest.mark.parametrize("width,height,status", [(5000, 5000, 202), (5001, 5000, 413)])
+@pytest.mark.parametrize("width,height,status", [(5000, 5000, 202), (4901, 5101, 413)])
 def test_exact_pixels(client, business_accounts, width, height, status):
     from PIL import Image
 
+    assert width * height == (25_000_000 if status == 202 else 25_000_001)
     stream = BytesIO()
     Image.new("1", (width, height)).save(stream, format="PNG")
     assert (
@@ -258,15 +259,21 @@ def test_no_url_and_unsupported_scenario(client, business_accounts):
     assert response.status_code == 422
 
 
-def test_exact_zip_unpacked_total_and_multisheet_rows(client, business_accounts):
+@pytest.mark.parametrize("size,status", [(52_428_800, 202), (52_428_801, 413)])
+def test_exact_zip_unpacked_total(client, business_accounts, size, status):
     from zipfile import ZipFile
 
     base = xlsx()
     with ZipFile(BytesIO(base)) as archive:
         total = sum(i.file_size for i in archive.infolist())
-    data = replace_zip(base, "padding.bin", b" " * (50 * 1024 * 1024 - total))
+    data = replace_zip(base, "padding.bin", b" " * (size - total))
+    with ZipFile(BytesIO(data)) as archive:
+        assert sum(i.file_size for i in archive.infolist()) == size
     response = upload_content(client, business_accounts[0][1], "boundary.xlsx", data)
-    assert response.status_code == 202, response.text
+    assert response.status_code == status, response.text
+
+
+def test_multisheet_rows(client, business_accounts):
     from openpyxl import load_workbook
 
     wb = load_workbook(BytesIO(xlsx(2500)))
@@ -353,3 +360,198 @@ def test_identity_rechecked_after_file_validation(
         )
     assert error.value.status_code == 401
     assert list(tmp_path.iterdir()) == []
+
+
+def test_sparse_worksheet_counts_data_not_row_index(client, business_accounts):
+    from openpyxl import load_workbook
+
+    wb = load_workbook(BytesIO(xlsx(0)))
+    wb.active["A6000"] = "one data row"
+    stream = BytesIO()
+    wb.save(stream)
+    response = upload_content(
+        client, business_accounts[0][1], "sparse.xlsx", stream.getvalue()
+    )
+    assert response.status_code == 202, response.text
+
+
+@pytest.mark.parametrize(
+    "part", ["extra.xml", "xl/styles.xml", "xl/worksheets/sheet1.xml", "extra.rels"]
+)
+@pytest.mark.parametrize(
+    "limit,budget,payload,detail",
+    [
+        ("MAX_XML_NODES", 400, b"<a>" + b"<b/>" * 500 + b"</a>", "节点"),
+        ("MAX_XML_DEPTH", 20, b"<a>" * 30 + b"</a>" * 30, "深度"),
+        ("MAX_XML_TEXT", 20_000, b"<a>" + b"x" * 21_000 + b"</a>", "文本"),
+        (
+            "MAX_XML_VALUE",
+            20_000,
+            b"<sst><si><t>" + b"x" * 21_000 + b"</t></si></sst>",
+            "单值",
+        ),
+        (
+            "MAX_SHARED_STRINGS",
+            20,
+            b"<sst>" + b"<si><t>x</t></si>" * 30 + b"</sst>",
+            "共享字符串",
+        ),
+    ],
+)
+def test_xml_resource_limits(
+    client, business_accounts, monkeypatch, part, limit, budget, payload, detail
+):
+    from app.domain.documents import files
+
+    monkeypatch.setattr(files, limit, budget)
+    response = upload_content(
+        client,
+        business_accounts[0][1],
+        "resource.xlsx",
+        replace_zip(xlsx(), part, payload),
+    )
+    assert response.status_code == 413, response.text
+    assert detail in response.json()["detail"]
+
+
+def test_xml_nodes_accumulate_across_parts(client, business_accounts, monkeypatch):
+    from xml.etree import ElementTree
+    from zipfile import ZipFile
+
+    from app.domain.documents import files
+
+    base = xlsx()
+    with ZipFile(BytesIO(base)) as archive:
+        base_nodes = sum(
+            sum(1 for _ in ElementTree.fromstring(archive.read(name)).iter())
+            for name in archive.namelist()
+            if name.endswith((".xml", ".rels"))
+        )
+    monkeypatch.setattr(files, "MAX_XML_NODES", base_nodes + 200)
+    for index in range(3):
+        single = replace_zip(
+            base, f"extra{index}.xml", b"<a>" + b"<b/>" * 150 + b"</a>"
+        )
+        assert (
+            upload_content(
+                client, business_accounts[0][1], "single.xlsx", single
+            ).status_code
+            == 202
+        )
+    data = base
+    for index in range(3):
+        data = replace_zip(data, f"extra{index}.xml", b"<a>" + b"<b/>" * 150 + b"</a>")
+    response = upload_content(client, business_accounts[0][1], "cumulative.xlsx", data)
+    assert response.status_code == 413, response.text
+    assert "节点" in response.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    "limit,first,second,detail",
+    [
+        ("MAX_XML_NODES", b"<a><b/><b/>", b"<b/>", "节点"),
+        ("MAX_XML_DEPTH", b"<a><b><c>", b"<d>", "深度"),
+        ("MAX_XML_TEXT", b"<a>ab", b"c", "文本"),
+        ("MAX_SHARED_STRINGS", b"<sst><si/><si/><si/>", b"<si/>", "共享字符串"),
+        ("MAX_XML_VALUE", b"<sst><si><t>abc", b"d", "单值"),
+    ],
+)
+def test_xml_rejects_during_feed_before_close(
+    monkeypatch, limit, first, second, detail
+):
+    from defusedxml import ElementTree as SafeET
+    from fastapi import HTTPException
+
+    from app.domain.documents import files
+
+    monkeypatch.setattr(files, limit, 3, raising=False)
+    target = files.WorkbookXML("invoice")
+    target.part("xl/sharedStrings.xml")
+    parser = SafeET.DefusedXMLParser(target=target, forbid_dtd=True)
+    parser.feed(first)  # Exact small limit is allowed; no close or complete document.
+    with pytest.raises(HTTPException) as error:
+        parser.feed(second)
+    assert error.value.status_code == 413
+    assert detail in error.value.detail
+
+
+def test_shared_string_template_and_reordered_entries(client, business_accounts):
+    from zipfile import ZIP_DEFLATED, ZipFile
+
+    data = replace_zip(
+        xlsx(),
+        "xl/worksheets/sheet2.xml",
+        b'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c></row></sheetData></worksheet>',
+    )
+    data = replace_zip(
+        data,
+        "xl/sharedStrings.xml",
+        b'<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><r><t>wm-document-</t></r><r><t>invoice-v1</t></r></si></sst>',
+    )
+    with ZipFile(BytesIO(data)) as archive:
+        types = archive.read("[Content_Types].xml").replace(
+            b"</Types>",
+            b'<Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/></Types>',
+        )
+        rels = archive.read("xl/_rels/workbook.xml.rels").replace(
+            b"</Relationships>",
+            b'<Relationship Id="shared" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/></Relationships>',
+        )
+    data = replace_zip(data, "[Content_Types].xml", types)
+    data = replace_zip(data, "xl/_rels/workbook.xml.rels", rels)
+    stream = BytesIO()
+    with ZipFile(BytesIO(data)) as source, ZipFile(stream, "w", ZIP_DEFLATED) as target:
+        for name in reversed(source.namelist()):
+            target.writestr(name, source.read(name))
+    response = upload_content(
+        client, business_accounts[0][1], "shared.xlsx", stream.getvalue()
+    )
+    assert response.status_code == 202, response.text
+
+
+@pytest.mark.parametrize("part", ["extra.xml", "extra.rels", "xl/styles.xml"])
+@pytest.mark.parametrize(
+    "payload",
+    [
+        b'<a attr="' + b"x" * 100_000 + b'"/>',
+        b"<" + b"x" * 100_000 + b"/>",
+        b"<!--" + b"x" * 100_000 + b"--><a/>",
+    ],
+)
+def test_xml_large_tokens_are_bounded(client, business_accounts, part, payload):
+    response = upload_content(
+        client,
+        business_accounts[0][1],
+        "token.xlsx",
+        replace_zip(xlsx(), part, payload),
+    )
+    assert response.status_code == 413, response.text
+    assert "token" in response.json()["detail"]
+
+
+def test_xml_unfinished_token_rejected_before_parser_close():
+    from fastapi import HTTPException
+
+    from app.domain.documents import files
+
+    target = files.WorkbookXML("invoice")
+    target.part("extra.xml")
+    parser = files.BoundedXMLParser(target)
+    parser.feed(b'<a attr="')
+    with pytest.raises(HTTPException) as error:
+        for _ in range(100):
+            parser.feed(b"x" * 8192)
+    assert error.value.status_code == 413
+    assert parser.fed <= files.MAX_XML_TOKEN + 1
+    assert target.nodes == 0
+
+
+def test_xml_namespace_expansion_is_bounded(client, business_accounts):
+    payload = b'<a xmlns:p="' + b"x" * 2048 + b'" p:b="1"/>'
+    response = upload_content(
+        client,
+        business_accounts[0][1],
+        "namespace.xlsx",
+        replace_zip(xlsx(), "extra.xml", payload),
+    )
+    assert response.status_code == 413, response.text
