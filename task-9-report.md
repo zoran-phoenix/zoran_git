@@ -39,3 +39,28 @@ Task9不持久化修订、不执行OCR/模型或审核业务、不解析固定Ex
 最终验证：边界修复后 `C run --rm --no-deps api uv run --frozen pytest -q --tb=short` → **356 passed /1 warning /57.16s**，exit0。Task9专项33项包含在该全量结果内。交付状态：DONE（仅Task9范围）；精确提交SHA由交付回复及Git记录提供，避免提交内自引用哈希。
 
 暂存检查发现冻结JSON保留的CRLF被Git识别为尾随空白；按路径设置cr-at-eol保留已冻结字节和hash，未改验收答案或重冻数据。runbook尾部空行已清除，最终暂存diff检查通过。
+
+## Task9 Fixround1
+
+基线精确为 `129cac0f6fc7f948c14a84fe212cea0afb9e5c06`；开始时工作区干净。独立完成，无子代理。已读本目录 `.superpowers/sdd/2026-12-08-build-logistics-agent-demo/task-9-review-result.md` 三项P2、同目录 brief、根报告及 design 第4/6节。范围仅三项修复及其消费者、测试、冻结记录。7.1/7.3 已先取消勾选，交付保持待复审，未凭旧报告重新勾选。
+
+修复：独立 unit 字段复用 QUANTITY_UNITS，不另建单位表，不改变 quantity.unit 既有行为；件/pcs、箱/carton同义，未知单位拒绝。币种按 design 第4节首版 USD/CNY 白名单，ABC/XXX/UNK等不可比较；已知且相同币种/贸易口径才可比，无新依赖。已真实读取 GitHub CPython 3.14 的 Lib/test/test_unicodedata.py（41572 bytes）核对成熟标准库归一参考，继续复用现有 unicodedata/Decimal。
+
+SKU 必填与适用 profile 未删除或放宽。增加 schema.to_evaluation 显式消费者映射：fields.sku → 外层sku → details/{sku}，该评分项兼行存在性和SKU，计一次且纳入required；显式内层sku必须相同，否则invalid_input。缺编码、缺必填或unknown证据导出needs_review，无成功字段，不按行号强配，不计difference命中；来源核验仍须调用边界执行。导出原值+原单位以防重量等二次归一。
+
+冻结决定：v2更正，仅两集gold.required遗漏元数据，各22份有明细文档增加44条SKU路径。字段答案、差异答案全部不变；不重生原件，不用验收答案调优。eval/freeze-corrections-v2.json 记录BASE、逐路径旧/新SHA256、所有60份不变文件hash和新增required路径；根eval/manifest固定记录hash及依赖hash。两套manifest版本升2，negative不变，normalization版本升2明确三项口径。冻结JSON保留既有CRLF，避免无关整文件换行变化。v1可由BASE追溯。
+
+真实命令与输出（C=`docker compose --env-file .env.task8 -p wm-test-task8 -f compose.test.yml`）：
+
+1. 新测试先行：`C run --rm --no-deps api uv run --frozen pytest tests/domain/test_evaluation.py -q --tb=short` → exit1，`8 failed, 41 passed, 1 warning in 1.69s`。失败分别为件/箱独立unit未归一、未知unit未拒绝、ABC可比较、两集缺schema导出接口、缺SKU导出接口、显式sku多计为6而非5。接口缺失为产品缺口，不是运行环境失败。
+2. 最小代码修复后同命令 → exit1，`2 failed, 47 passed, 1 warning in 1.69s`，两集required集合缺少SKU路径（DEV-7-S1/S2及ACC-107-S1/S2）。这轮将冻结矛盾单独暴露为真实断言失败。
+3. 元数据更正及hash更新后同命令 → exit0，`49 passed, 1 warning in 1.33s`，完成RED→GREEN。
+4. 再补5类CLI invalid_input、重量导出仅归一一次、冻结记录核验，首次即绿，不冒称RED。同命令 → exit0，`56 passed, 1 warning in 2.10s`。CLI测试实际启动子进程：完美0、漏文1、结构错误2；未知单位、内外SKU矛盾、无外层SKU、待复核携成功值、NaN均退出2并写invalid_input。
+5. `C run --rm --no-deps api uv run --frozen ruff check app/domain/documents/schemas.py app/domain/documents/normalization.py tests/domain/test_evaluation.py /app/eval` → exit0，`All checks passed!`。
+6. 最终全后端 `C run --rm --no-deps api uv run --frozen pytest -q --tb=short` → exit0，`379 passed, 1 warning in 58.37s`（包含56项全部gold/schema/score消费者及CLI测试）。warning仍为既有anyio使用pytest CallSpec2弃用接口，无跳过。
+7. `python -m unittest discover -s tests -p test_logistics_plan.py -v` → `Ran 3 tests in 0.004s / OK`；`openspec validate build-logistics-agent-demo --strict` → `Change 'build-logistics-agent-demo' is valid`，均exit0。
+8. `python $env:TEMP/task9-base-audit.py` 实际以git show BASE读取旧字节逐项比较 → exit0：`development: 28 unchanged answer payloads; +44 required SKU paths`；`acceptance: 28 unchanged answer payloads; +44 required SKU paths`；`BASE old/new ledger verified; all 60 immutable files byte-identical`。临时审计脚本只读仓库，逐项校验旧/新hash及去除required后完整答案相等，未读取secret。
+
+自审：三项P2均有小输入及跨schema/gold/score验证；原必填集合保留，提单不强制SKU明细、装箱金额不适用保持；漏文/重复行/额外空行/人工排除/needs_review/invalid_input回归通过。全后端仅暂停本项目wm-test-task8 worker防抢作业，随后start恢复；ps显示api/db/frontend/worker均running。不操作其他项目、不删卷、不输出secret。UI无变，未跑browser。无阻塞重复三次情况。未运行真实OCR/模型、未制作假模型预测或声称自动性能达标。所有新增边界测试的首次绿与真实RED已明确区分。
+
+交付：DONE（仅三项Fixround1）；对应精确commit SHA见本次交付回复及Git日志，避免提交内自引用。

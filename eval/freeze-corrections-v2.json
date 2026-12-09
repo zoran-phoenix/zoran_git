@@ -1,0 +1,276 @@
+{
+  "version": 2,
+  "base": "129cac0f6fc7f948c14a84fe212cea0afb9e5c06",
+  "reason": "Task9 Fixround1: required SKU metadata mapping correction; no answer tuning or source regeneration",
+  "changes": [
+    {
+      "path": "samples/development/gold.json",
+      "old_sha256": "073be6197b07d0f62e2a2716cae0851f96683f713af86ea5e7d9ba930cd82cab",
+      "new_sha256": "48e26d00ee2375771e07b84aad33fc2fa19e99997b7cba24f2f22979eab759e0"
+    },
+    {
+      "path": "samples/development/manifest.json",
+      "old_sha256": "db2f7576d32aa93528b0599ed002bde1e2bd03e78a9cbf8c8810ea811a1ae528",
+      "new_sha256": "e90f5a1409995c81f719dd00fe75cfaf07a5a46834560aa8c27cc22cf7b0d7ac"
+    },
+    {
+      "path": "samples/acceptance/gold.json",
+      "old_sha256": "8ae85e8cebcabfc862be9a35033e8700e0d74e663a79dda9116760e3e99e7b82",
+      "new_sha256": "db48a18f0e3583ca581d2f023dc4401ea3ba75b4c5a9b727c65244ad0a837d7f"
+    },
+    {
+      "path": "samples/acceptance/manifest.json",
+      "old_sha256": "49edd641355aca240ca6bafbd6cc7bbcc1eddeeaabbd983f979685a8c6e61564",
+      "new_sha256": "2ba74cad0b01083e323a39d5a03c16cbbd672770b4b4fc2d156e8b6c0040ed72"
+    },
+    {
+      "path": "eval/normalization.json",
+      "old_sha256": "8cb9273db48282d0483b9d5d98e6c13969eb01dba49fcef6a6141aa3cc9f10eb",
+      "new_sha256": "66accd8de51e5c63150978ab0815ff166336af2d315d68f8ce2c7588554eaf45"
+    }
+  ],
+  "unchanged": {
+    "samples/development/source-originals.json": "238caca87cfd91c46520b1117fd65c5ab4614c3a1c91b587a480045e1bf59617",
+    "samples/development/task-baselines.json": "34527087f64fb37d95c1b4e0ab5e490a00b075878fbd11d4cf51be6c50c97e04",
+    "samples/development/files/DEV-01-bill_of_lading-A.pdf": "9d776dac8a721445d8b46348c78d5f0032b56489c2265d7eccfa28880f2e8c84",
+    "samples/development/files/DEV-02-bill_of_lading-A.jpg": "5528410039f4db9803f2ba184579146e31c10e236e5ae00eb2e0b456cf232e54",
+    "samples/development/files/DEV-03-bill_of_lading-A.png": "b78496d04813f3312ceaa0eef8cd90f1ec133c56d8d6ad5e6001bdd4f20be047",
+    "samples/development/files/DEV-04-bill_of_lading-B.pdf": "39b64d21ebfc588fea26b023c591a1d7fbce443696714d0a09e03bd8ef9bd32a",
+    "samples/development/files/DEV-05-bill_of_lading-B.jpg": "d7e3e9798d759c5593f9e6086e9164aac7fd5296692c5262902f197f93f01f40",
+    "samples/development/files/DEV-06-bill_of_lading-B.png": "8c485e56ce083c65caee7adbb20d305683e38e6291b293cd25d2fccc58f9d6f3",
+    "samples/development/files/DEV-07-invoice-A.pdf": "d7274f68649ce05c64bec0374fa88526e320d417eb568b22ee5f2b65827bfa0c",
+    "samples/development/files/DEV-08-invoice-A.jpg": "4400e22f15bbe995b464da3d58f0262de0fc7ee809162addb1d74efee6cef1fc",
+    "samples/development/files/DEV-09-invoice-A.png": "83e61711e8dcbe513d63ab3cda73d5aad020652774e6ac9416c19afb56e28c32",
+    "samples/development/files/DEV-10-invoice-B.pdf": "86be78b4507ea460b72375ad9519a109657dca2f91ef6de1f41b89fb3f48897a",
+    "samples/development/files/DEV-11-invoice-B.jpg": "7b7b863b534082c6f213df77e2ca7046dbc6416b3cf33a041e150497bebc4c19",
+    "samples/development/files/DEV-12-invoice-B.png": "84ce258bc5cbcaf71ab161ca5d667344bf2c85f31f66438c3639af911bc3f507",
+    "samples/development/files/DEV-13-packing_list-A.pdf": "0b025dce5605c00be61255e4d2acd36a9b40cb50cc57a7de60a3096bd43c9efa",
+    "samples/development/files/DEV-14-packing_list-A.jpg": "fc14e9c05b71c420c8eef8482e124e3e65e7c8908938c3e8e21f1a28d1ae0064",
+    "samples/development/files/DEV-15-packing_list-A.png": "73f3b90afe3d8d570aff42bf7ff014f34669d140189ca38cf79fc862fff44be6",
+    "samples/development/files/DEV-16-packing_list-B.pdf": "8300ceac08399aea7a10035fd1a458a160f3b15cffd559f35da1d32b044f5d63",
+    "samples/development/files/DEV-17-packing_list-B.jpg": "fa4c58109e63e34de9b2d32901d517cf0576de3e7ba921781bb78e61fe1ee9f4",
+    "samples/development/files/DEV-18-packing_list-B.png": "ab903324953b6e5e4f3a7fb6a2dca80f1e4574003d546dc21538e5b1d50607e4",
+    "samples/development/files/DEV-19-customs_declaration-A.pdf": "778b5e409f96340ec8bba09684b4eae641b315f91041de028be6f89c650eb170",
+    "samples/development/files/DEV-20-customs_declaration-A.jpg": "3d0f9afd661587752d95ed2324c02b8a6528e7f58dc8132d69401f62ff71325f",
+    "samples/development/files/DEV-21-customs_declaration-A.png": "d9f2173c7ad145a99d173c1b49d1c04f21300bd56247c61805361aa603616c6b",
+    "samples/development/files/DEV-22-customs_declaration-B.pdf": "be087b5a6918c2ce41a093a0b3533353562233cd5448f18db5709fbc8e7ad581",
+    "samples/development/files/DEV-23-customs_declaration-B.jpg": "c203a25e510845c3445a28d2b4c4d5aba67f4497e4ac0fd312b6da9a7a78c6b3",
+    "samples/development/files/DEV-24-customs_declaration-B.png": "1d43ded1527aa984aff17ee8e1984909315344e9ca2858ba0881168e1466b80c",
+    "samples/development/files/DEV-25-invoice-A.xlsx": "812fe244609550537da3effc5cea0d5a3a850868e5f1869cc8e185ce4d9c400e",
+    "samples/development/files/DEV-26-invoice-A.xlsx": "81dd418dd4496b642b8b33fdec90df03b89ea22a2879df95d46687f9111d7f27",
+    "samples/development/files/DEV-27-packing_list-A.xlsx": "d43e64e15a663e9ec9a0cc6ad7479ebc96ec117c4ff6fef7dbf1d65d99227cd1",
+    "samples/development/files/DEV-28-packing_list-A.xlsx": "8d046d1361f634d2af6098d7283fb6bc6d1186befcd43c053fea6a631e5da34f",
+    "samples/acceptance/source-originals.json": "3ea7a8fa475acc5cd2e815c78d2b11f2eace7c26824136c3275450018693c48f",
+    "samples/acceptance/task-baselines.json": "036da1db5ccca6fa5ffc24fbfc62b8efbd0f67a98d013f36fd30f127c05ad033",
+    "samples/acceptance/files/ACC-01-bill_of_lading-A.pdf": "99eaaf76aecb2029e0a457c247f5184b7e521d48cb909a61a04a00052d159a67",
+    "samples/acceptance/files/ACC-02-bill_of_lading-A.jpg": "e76e88eae23766f3e160a56d3d0f37ff7381c182004711d0b81f8a23bdb1ff5b",
+    "samples/acceptance/files/ACC-03-bill_of_lading-A.png": "85f1be03c2a9252e7df6952e26f0f09c7a0b24a8a0c5c46853e4fd88da663736",
+    "samples/acceptance/files/ACC-04-bill_of_lading-B.pdf": "5ee34adab026a4c1c0848a1c79a768bee6f51b2808c554bb2c8132dc2c3e5d91",
+    "samples/acceptance/files/ACC-05-bill_of_lading-B.jpg": "ca032394429048d63b50cc4c7dfb29019bc08597fe46f489965725c57e6d88b2",
+    "samples/acceptance/files/ACC-06-bill_of_lading-B.png": "156fd9c615ccfddee24946af0ae374a10fbe962490b425004e7d88508e479da2",
+    "samples/acceptance/files/ACC-07-invoice-A.pdf": "ae1bf47a0400af6a1617139277746051a9a3a57f783ecddbe12388c3ea60d5d4",
+    "samples/acceptance/files/ACC-08-invoice-A.jpg": "2ce89f38a379b22a792abeaaa95923d5dbf3c8174df8aa11473ea9cd418ddd16",
+    "samples/acceptance/files/ACC-09-invoice-A.png": "2c0436f2c841f5294672f57e4ac90e29663922ce674b0f4148e182268534772a",
+    "samples/acceptance/files/ACC-10-invoice-B.pdf": "94fab11948186dbd95b50c6b36ac80b519c53caadbc34afb1376f65d5019d51f",
+    "samples/acceptance/files/ACC-11-invoice-B.jpg": "19076c5b71187b5d4e62fb7226ea947357e88fbf88b07a500458d89454977b7e",
+    "samples/acceptance/files/ACC-12-invoice-B.png": "bc537b62e27d424a588d083c0199b9fe7e54008609250fb18c0aefe3d42a6afe",
+    "samples/acceptance/files/ACC-13-packing_list-A.pdf": "6edc7440afc3735f9cd3427d165d37f72fddeda48b571831951127e008dccd54",
+    "samples/acceptance/files/ACC-14-packing_list-A.jpg": "ed7c3f4cc0e9ea00f87f56575e9ba62ddbd52df9c20402110c625caa86cc9f9b",
+    "samples/acceptance/files/ACC-15-packing_list-A.png": "cc8c7c6d92ac3e1a5fb841000c749c51538d06e5606dd3e32c5b59b35786dd20",
+    "samples/acceptance/files/ACC-16-packing_list-B.pdf": "0af41a6c99923be71501292b85acf25bdffe69e27fb063b9598daedaa5661dd4",
+    "samples/acceptance/files/ACC-17-packing_list-B.jpg": "20ea28fa26844e57b443479aaf5dcb4bcf6aae3e55297dd24fb5024167d6183d",
+    "samples/acceptance/files/ACC-18-packing_list-B.png": "00b0e7a4525fa954760cf662ec5141d7a673d9af86fde032fee60ec074c376e5",
+    "samples/acceptance/files/ACC-19-customs_declaration-A.pdf": "c0056d5007076f85d1a9722a2bed0919461ee984d5da78289bb470e84b208fbf",
+    "samples/acceptance/files/ACC-20-customs_declaration-A.jpg": "9fc7302e8fd2cd750f6cb2013e3034017a671a39607fcec256ba6854436218e2",
+    "samples/acceptance/files/ACC-21-customs_declaration-A.png": "88c898852a09ed8420871036b15b075f7ab08951dbb70ea1c360f95cafed5fd5",
+    "samples/acceptance/files/ACC-22-customs_declaration-B.pdf": "6a0855fae2adbba1e35a3eaabb05ce4624ab887bc23b2930e2c886c4e83e0669",
+    "samples/acceptance/files/ACC-23-customs_declaration-B.jpg": "4bd517d926fd2911a48727c0d056929bc38408d2aee00e2d6399d38a588c29db",
+    "samples/acceptance/files/ACC-24-customs_declaration-B.png": "42f1b5fceff90ab5a148eb0bfde42d6a1be07e63a87908a7adb3c49eb7d292c6",
+    "samples/acceptance/files/ACC-25-invoice-A.xlsx": "3589bfc639417e5dfe2c91dd18eb1e4788437639f4bcf392fee6a691b4d3faa0",
+    "samples/acceptance/files/ACC-26-invoice-A.xlsx": "6d8bf303e1ea9e5d0d8a851e7e4db71abd27366cc53f8fa5b45245c00e1754b6",
+    "samples/acceptance/files/ACC-27-packing_list-A.xlsx": "3da1a0134e468c311a7e78cdc8c1b876c817f9b195428ca8bf8299f31b395cfc",
+    "samples/acceptance/files/ACC-28-packing_list-A.xlsx": "ebfdf70b3d2f97c4079f66c50669d2883ce7ebef4f1bb7dfa3426db82652204c"
+  },
+  "added_required_sku": {
+    "development": {
+      "DEV-07-invoice-A": [
+        "details/DEV-7-S1",
+        "details/DEV-7-S2"
+      ],
+      "DEV-08-invoice-A": [
+        "details/DEV-8-S1",
+        "details/DEV-8-S2"
+      ],
+      "DEV-09-invoice-A": [
+        "details/DEV-9-S1",
+        "details/DEV-9-S2"
+      ],
+      "DEV-10-invoice-B": [
+        "details/DEV-10-S1",
+        "details/DEV-10-S2"
+      ],
+      "DEV-11-invoice-B": [
+        "details/DEV-11-S1",
+        "details/DEV-11-S2"
+      ],
+      "DEV-12-invoice-B": [
+        "details/DEV-12-S1",
+        "details/DEV-12-S2"
+      ],
+      "DEV-13-packing_list-A": [
+        "details/DEV-13-S1",
+        "details/DEV-13-S2"
+      ],
+      "DEV-14-packing_list-A": [
+        "details/DEV-14-S1",
+        "details/DEV-14-S2"
+      ],
+      "DEV-15-packing_list-A": [
+        "details/DEV-15-S1",
+        "details/DEV-15-S2"
+      ],
+      "DEV-16-packing_list-B": [
+        "details/DEV-16-S1",
+        "details/DEV-16-S2"
+      ],
+      "DEV-17-packing_list-B": [
+        "details/DEV-17-S1",
+        "details/DEV-17-S2"
+      ],
+      "DEV-18-packing_list-B": [
+        "details/DEV-18-S1",
+        "details/DEV-18-S2"
+      ],
+      "DEV-19-customs_declaration-A": [
+        "details/DEV-19-S1",
+        "details/DEV-19-S2"
+      ],
+      "DEV-20-customs_declaration-A": [
+        "details/DEV-20-S1",
+        "details/DEV-20-S2"
+      ],
+      "DEV-21-customs_declaration-A": [
+        "details/DEV-21-S1",
+        "details/DEV-21-S2"
+      ],
+      "DEV-22-customs_declaration-B": [
+        "details/DEV-22-S1",
+        "details/DEV-22-S2"
+      ],
+      "DEV-23-customs_declaration-B": [
+        "details/DEV-23-S1",
+        "details/DEV-23-S2"
+      ],
+      "DEV-24-customs_declaration-B": [
+        "details/DEV-24-S1",
+        "details/DEV-24-S2"
+      ],
+      "DEV-25-invoice-A": [
+        "details/DEV-25-S1",
+        "details/DEV-25-S2"
+      ],
+      "DEV-26-invoice-A": [
+        "details/DEV-26-S1",
+        "details/DEV-26-S2"
+      ],
+      "DEV-27-packing_list-A": [
+        "details/DEV-27-S1",
+        "details/DEV-27-S2"
+      ],
+      "DEV-28-packing_list-A": [
+        "details/DEV-28-S1",
+        "details/DEV-28-S2"
+      ]
+    },
+    "acceptance": {
+      "ACC-07-invoice-A": [
+        "details/ACC-107-S1",
+        "details/ACC-107-S2"
+      ],
+      "ACC-08-invoice-A": [
+        "details/ACC-108-S1",
+        "details/ACC-108-S2"
+      ],
+      "ACC-09-invoice-A": [
+        "details/ACC-109-S1",
+        "details/ACC-109-S2"
+      ],
+      "ACC-10-invoice-B": [
+        "details/ACC-110-S1",
+        "details/ACC-110-S2"
+      ],
+      "ACC-11-invoice-B": [
+        "details/ACC-111-S1",
+        "details/ACC-111-S2"
+      ],
+      "ACC-12-invoice-B": [
+        "details/ACC-112-S1",
+        "details/ACC-112-S2"
+      ],
+      "ACC-13-packing_list-A": [
+        "details/ACC-113-S1",
+        "details/ACC-113-S2"
+      ],
+      "ACC-14-packing_list-A": [
+        "details/ACC-114-S1",
+        "details/ACC-114-S2"
+      ],
+      "ACC-15-packing_list-A": [
+        "details/ACC-115-S1",
+        "details/ACC-115-S2"
+      ],
+      "ACC-16-packing_list-B": [
+        "details/ACC-116-S1",
+        "details/ACC-116-S2"
+      ],
+      "ACC-17-packing_list-B": [
+        "details/ACC-117-S1",
+        "details/ACC-117-S2"
+      ],
+      "ACC-18-packing_list-B": [
+        "details/ACC-118-S1",
+        "details/ACC-118-S2"
+      ],
+      "ACC-19-customs_declaration-A": [
+        "details/ACC-119-S1",
+        "details/ACC-119-S2"
+      ],
+      "ACC-20-customs_declaration-A": [
+        "details/ACC-120-S1",
+        "details/ACC-120-S2"
+      ],
+      "ACC-21-customs_declaration-A": [
+        "details/ACC-121-S1",
+        "details/ACC-121-S2"
+      ],
+      "ACC-22-customs_declaration-B": [
+        "details/ACC-122-S1",
+        "details/ACC-122-S2"
+      ],
+      "ACC-23-customs_declaration-B": [
+        "details/ACC-123-S1",
+        "details/ACC-123-S2"
+      ],
+      "ACC-24-customs_declaration-B": [
+        "details/ACC-124-S1",
+        "details/ACC-124-S2"
+      ],
+      "ACC-25-invoice-A": [
+        "details/ACC-125-S1",
+        "details/ACC-125-S2"
+      ],
+      "ACC-26-invoice-A": [
+        "details/ACC-126-S1",
+        "details/ACC-126-S2"
+      ],
+      "ACC-27-packing_list-A": [
+        "details/ACC-127-S1",
+        "details/ACC-127-S2"
+      ],
+      "ACC-28-packing_list-A": [
+        "details/ACC-128-S1",
+        "details/ACC-128-S2"
+      ]
+    }
+  }
+}

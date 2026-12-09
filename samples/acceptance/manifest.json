@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "split": "acceptance",
   "synthetic": true,
   "files": [
@@ -258,7 +258,7 @@
   ],
   "gold": {
     "path": "gold.json",
-    "sha256": "8ae85e8cebcabfc862be9a35033e8700e0d74e663a79dda9116760e3e99e7b82"
+    "sha256": "db48a18f0e3583ca581d2f023dc4401ea3ba75b4c5a9b727c65244ad0a837d7f"
   },
   "source_originals": {
     "path": "source-originals.json",

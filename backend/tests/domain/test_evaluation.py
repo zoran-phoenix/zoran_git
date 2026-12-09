@@ -270,3 +270,133 @@ def test_unknown_basis_and_failed_predictions_cannot_claim_difference_hits():
     gold, p = example()
     p[0].update(status="failed", fields={}, details=[])
     assert score(p, gold)["differences"]["hits"] == 0
+
+
+@pytest.mark.parametrize("raw,want", [("件", "pcs"), ("pcs", "pcs"), ("箱", "carton"), ("carton", "carton")])
+def test_standalone_unit_uses_quantity_aliases(raw, want):
+    assert normalize_value("unit", raw, None) == want
+    gold, p = example()
+    gold[0]["details"][0]["fields"]["unit"] = {"value": want}
+    p[0]["details"][0]["fields"]["unit"] = {"value": raw}
+    assert score(p, gold)["accuracy"] == 1
+
+
+def test_standalone_unit_refuses_unknown():
+    with pytest.raises(ValueError):
+        normalize_value("unit", "crate", None)
+
+
+@pytest.mark.parametrize("currency,want", [("USD", True), ("CNY", True), ("ABC", False), ("XXX", False), ("UNK", False), ("usd", False), (None, False)])
+def test_currency_comparison_uses_design_scope(currency, want):
+    assert comparable_amounts(currency, currency, "FOB", "FOB") is want
+
+
+def revision_from_gold(record):
+    def fields(values):
+        return {name: {"raw_value": value["value"], "normalized_value": value["value"],
+                       "unit": value.get("unit"), "evidence": {"kind": "cell", "sheet": "test", "cell": "A1"}}
+                for name, value in values.items()}
+
+    return ExtractionRevisionView.model_validate({
+        "id": str(uuid4()), "document_id": str(uuid4()), "document_type": record["document_type"],
+        "document_version": 1, "version": 1, "modified_by": None, "origin": "automatic",
+        "fields": fields(record["fields"]),
+        "details": [{"id": str(i), "fields": fields({"sku": {"value": d["sku"]}, **d["fields"]})}
+                    for i, d in enumerate(record["details"])]})
+
+
+@pytest.mark.parametrize("split", ["development", "acceptance"])
+def test_frozen_schema_export_and_required_denominator_agree(split):
+    from app.domain.documents.schemas import FIELD_PROFILES
+
+    gold = verify_manifest(ROOT / "samples" / split / "manifest.json")
+    predictions = []
+    for record in gold:
+        revision = revision_from_gold(record)
+        assert revision.missing_required() == []
+        profile = FIELD_PROFILES[record["document_type"]]
+        required = set(profile["required"])
+        for detail in record["details"]:
+            prefix = f"details/{detail['sku']}"
+            required.update(prefix if name == "sku" else f"{prefix}/{name}" for name in profile["detail_required"])
+        assert set(record["required"]) == required
+        predictions.append(revision.to_evaluation(record["id"], [{"rule": rule, "status": "difference"} for rule in record["differences"]]))
+    result = score(predictions, gold)
+    assert result["accuracy"] == 1
+    assert result["required_coverage"] == {"covered": sum(len(g["required"]) for g in gold),
+                                           "denominator": sum(len(g["required"]) for g in gold), "coverage": 1}
+
+
+def test_missing_sku_exports_needs_review_without_matching_by_row_id():
+    gold, _ = example()
+    revision = revision_from_gold(gold[0])
+    del revision.details[0].fields["sku"]
+    assert "details/0/sku" in revision.missing_required()
+    p = revision.to_evaluation("a", [{"rule": "arithmetic", "status": "difference"}])
+    assert p["status"] == "needs_review" and p["details"] == [] and p["fields"] == {}
+    result = score([p], gold)
+    assert result["accuracy"] == 0 and result["differences"]["hits"] == 0
+
+
+def test_explicit_schema_sku_is_not_extra_or_allowed_to_disagree():
+    gold, p = example()
+    p[0]["details"][0]["fields"]["sku"] = {"value": "A"}
+    assert score(p, gold)["denominator"] == 5
+    assert score(p, gold)["accuracy"] == 1
+    p[0]["details"][0]["fields"]["sku"]["value"] = "B"
+    with pytest.raises(ValueError):
+        score(p, gold)
+
+
+def test_schema_export_preserves_raw_weight_unit_for_single_normalization():
+    record = {"document_type": "bill_of_lading", "fields": {
+        "document_number": {"value": "BL-1"}, "shipper": {"value": "S"}, "consignee": {"value": "C"},
+        "port_of_loading": {"value": "P"}, "port_of_discharge": {"value": "Q"},
+        "package_count": {"value": "2", "unit": "carton"}, "gross_weight": {"value": "2.5", "unit": "kg"},
+        "container_number": {"value": "CONT-1"}}, "details": []}
+    revision = revision_from_gold(record)
+    revision.fields["gross_weight"].raw_value = "2500"
+    revision.fields["gross_weight"].unit = "g"
+    revision = ExtractionRevisionView.model_validate(revision.model_dump())
+    gold = [{**record, "id": "w", "format": "pdf", "required": list(record["fields"]), "differences": [], "negative": False}]
+    assert score([revision.to_evaluation("w", [])], gold)["accuracy"] == 1
+
+
+@pytest.mark.parametrize("mutation", ["unknown_unit", "sku_conflict", "no_sku", "unsuccessful_values", "invalid_decimal"])
+def test_cli_keeps_invalid_input_exit_two(mutation, tmp_path):
+    gold, p = example()
+    detail = p[0]["details"][0]
+    if mutation == "unknown_unit":
+        detail["fields"]["unit"] = {"value": "crate"}
+    elif mutation == "sku_conflict":
+        detail["fields"]["sku"] = {"value": "B"}
+    elif mutation == "no_sku":
+        del detail["sku"]
+    elif mutation == "unsuccessful_values":
+        p[0]["status"] = "needs_review"
+    else:
+        detail["fields"]["quantity"] = {"value": "NaN"}
+    g, pred, out = [tmp_path / name for name in ("gold.json", "pred.json", "out.json")]
+    g.write_text(json.dumps(gold))
+    pred.write_text(json.dumps(p))
+    result = subprocess.run([sys.executable, str(ROOT / "eval/score.py"), "--predictions", str(pred),
+                             "--gold", str(g), "--output", str(out)], capture_output=True)
+    assert result.returncode == 2
+    assert json.loads(out.read_text())["status"] == "invalid_input"
+
+
+def test_freeze_v2_only_corrects_required_metadata_and_tracks_hashes():
+    import hashlib
+
+    ledger = json.loads((ROOT / "eval/freeze-corrections-v2.json").read_text(encoding="utf-8"))
+    for change in ledger["changes"]:
+        assert hashlib.sha256((ROOT / change["path"]).read_bytes()).hexdigest() == change["new_sha256"]
+    for path, expected in ledger["unchanged"].items():
+        assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == expected
+    for split in ("development", "acceptance"):
+        records = verify_manifest(ROOT / "samples" / split / "manifest.json")
+        changes = ledger["added_required_sku"][split]
+        assert len(changes) == 22 and sum(map(len, changes.values())) == 44
+        for record in records:
+            for path in changes.get(record["id"], []):
+                assert path in record["required"]

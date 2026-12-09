@@ -116,6 +116,23 @@ class ExtractionRevisionView(BaseModel):
     def review_fields(self) -> list[str]:
         return [path for path, field in self._field_paths() if field.evidence.kind == "unknown"]
 
+    def to_evaluation(self, identifier: str, findings: list[dict]) -> dict:
+        """导出评分契约；行 id 仅追踪，绝不替代缺失的商品编码。"""
+        needs_review = bool(self.missing_required() or self.review_fields())
+
+        def values(fields):
+            return {name: {"value": field.raw_value, "unit": field.unit}
+                    for name, field in fields.items()}
+
+        return {"id": identifier, "origin": self.origin,
+                "status": "needs_review" if needs_review else "succeeded",
+                "fields": {} if needs_review else values(self.fields),
+                "details": [] if needs_review else [
+                    {"sku": detail.fields["sku"].normalized_value,
+                     "fields": values({name: field for name, field in detail.fields.items() if name != "sku"})}
+                    for detail in self.details],
+                "findings": findings}
+
     def missing_required(self) -> list[str]:
         profile = FIELD_PROFILES[self.document_type]
         missing = sorted(profile["required"] - self.fields.keys())

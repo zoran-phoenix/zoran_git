@@ -23,3 +23,9 @@ python eval/score.py --predictions reports/predictions.json --gold samples/accep
 退出码0仅表示传入预测达到>=95%、差异全命中、零误报及负例全部明确处理；1表示未达门槛；2表示无效JSON、结构/单位/数值、未知或重复文档、hash异常。CLI不能证明调用者声称的 automatic 来自真实模型，真实验收还必须保留模型版本、调用与版本化来源记录。Task9没有真实模型输出，也没有准确率达标报告。手造 predictions 仅验证评分器。
 
 `ExtractionRevisionView` 位于 `backend/app/domain/documents/schemas.py`，包含 UUID id/document_id、document_type、document_version、version、modified_by、origin、fields、details。字段包含 raw_value、normalized_value、unit、evidence、confidence=null。证据是 page/token_ids、sheet/cell 或带 reason 的 unknown；坐标只从真实OCR token查取，不允许另填。调用边界必须执行 `validate_sources(ocr, cells)`，cells 为可信工作簿读取的 `sheet!cell -> 原始文本`；无法解析引用或原值不相符直接拒绝。`review_fields()` 列unknown，`missing_required()` 列缺失；schema允许缺失以表达失败，不补空零，也不代表审核通过。数值归一验证，按类型拒绝不适用字段。人工修订需要modified_by，历史持久化留待后续任务。
+
+Fixround1 冻结更正 v2（BASE `129cac0`）：只修两集 `gold.required` 漏列 SKU 的元数据，各22文档/44条路径；所有字段答案与 differences 均未改变。原件、原稿、任务基准不重生；旧/新 SHA256 与逐路径不变 hash 记录于 `freeze-corrections-v2.json`，由根 manifest 固定。原始 v1 字节可从 BASE 追溯。这是已审查的契约矛盾更正，不是验收答案调优。
+
+schema 明细的 `id` 是追踪标识，`fields.sku` 才是编码。`ExtractionRevisionView.to_evaluation(id, findings)` 将编码移至评分外层 `sku`，其余字段保留原值与原单位供评分归一一次；缺必填或 unknown 证据导出无成功值的 needs_review，不从行号猜编码。来源核验仍必须由调用边界先执行。评分兼容显式内层 sku，但须与外层一致，只计一次 `details/{sku}`，该路径同时代表行存在性和必填 SKU。两集 required 均计入该路径；无编码成功行仍是无效输入。重复 SKU 惩罚不变。
+
+独立 `unit.value` 复用 quantity 的同义表，件/pcs、箱/carton分别归一，未知单位拒绝，件箱不暗转。`comparable_amounts` 按 design 第4节首版仅接受 USD/CNY，币种和已知贸易口径均相同才可比；包括 ABC 的其他币种均返回不可比较，无新增依赖。

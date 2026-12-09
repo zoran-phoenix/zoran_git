@@ -1,18 +1,19 @@
 {
-  "version": 1,
-  "normalization_sha256": "8cb9273db48282d0483b9d5d98e6c13969eb01dba49fcef6a6141aa3cc9f10eb",
+  "version": 2,
+  "normalization_sha256": "66accd8de51e5c63150978ab0815ff166336af2d315d68f8ce2c7588554eaf45",
   "sets": {
     "development": {
-      "manifest_sha256": "db2f7576d32aa93528b0599ed002bde1e2bd03e78a9cbf8c8810ea811a1ae528",
+      "manifest_sha256": "e90f5a1409995c81f719dd00fe75cfaf07a5a46834560aa8c27cc22cf7b0d7ac",
       "files": 28
     },
     "acceptance": {
-      "manifest_sha256": "49edd641355aca240ca6bafbd6cc7bbcc1eddeeaabbd983f979685a8c6e61564",
+      "manifest_sha256": "2ba74cad0b01083e323a39d5a03c16cbbd672770b4b4fc2d156e8b6c0040ed72",
       "files": 28
     },
     "negative": {
       "manifest_sha256": "4aad68adf4003a6cf4b00451dfde7baf788e6e3da48dbe767482f32fa19bbc26",
       "files": 2
     }
-  }
+  },
+  "corrections_sha256": "073ddd92577e0200707237d17fdb7366d0928508f98bc21f245fd246c5277f26"
 }

@@ -388,7 +388,9 @@
       "details/ACC-107-S2/quantity",
       "details/ACC-107-S2/unit",
       "details/ACC-107-S2/line_amount",
-      "details/ACC-107-S2/unit_price"
+      "details/ACC-107-S2/unit_price",
+      "details/ACC-107-S1",
+      "details/ACC-107-S2"
     ],
     "differences": [],
     "negative": false
@@ -482,7 +484,9 @@
       "details/ACC-108-S2/quantity",
       "details/ACC-108-S2/unit",
       "details/ACC-108-S2/line_amount",
-      "details/ACC-108-S2/unit_price"
+      "details/ACC-108-S2/unit_price",
+      "details/ACC-108-S1",
+      "details/ACC-108-S2"
     ],
     "differences": [],
     "negative": false
@@ -576,7 +580,9 @@
       "details/ACC-109-S2/quantity",
       "details/ACC-109-S2/unit",
       "details/ACC-109-S2/line_amount",
-      "details/ACC-109-S2/unit_price"
+      "details/ACC-109-S2/unit_price",
+      "details/ACC-109-S1",
+      "details/ACC-109-S2"
     ],
     "differences": [],
     "negative": false
@@ -670,7 +676,9 @@
       "details/ACC-110-S2/quantity",
       "details/ACC-110-S2/unit",
       "details/ACC-110-S2/line_amount",
-      "details/ACC-110-S2/unit_price"
+      "details/ACC-110-S2/unit_price",
+      "details/ACC-110-S1",
+      "details/ACC-110-S2"
     ],
     "differences": [],
     "negative": false
@@ -764,7 +772,9 @@
       "details/ACC-111-S2/quantity",
       "details/ACC-111-S2/unit",
       "details/ACC-111-S2/line_amount",
-      "details/ACC-111-S2/unit_price"
+      "details/ACC-111-S2/unit_price",
+      "details/ACC-111-S1",
+      "details/ACC-111-S2"
     ],
     "differences": [],
     "negative": false
@@ -858,7 +868,9 @@
       "details/ACC-112-S2/quantity",
       "details/ACC-112-S2/unit",
       "details/ACC-112-S2/line_amount",
-      "details/ACC-112-S2/unit_price"
+      "details/ACC-112-S2/unit_price",
+      "details/ACC-112-S1",
+      "details/ACC-112-S2"
     ],
     "differences": [],
     "negative": false
@@ -957,7 +969,9 @@
       "details/ACC-113-S2/quantity",
       "details/ACC-113-S2/unit",
       "details/ACC-113-S2/package_number",
-      "details/ACC-113-S2/packing_quantity"
+      "details/ACC-113-S2/packing_quantity",
+      "details/ACC-113-S1",
+      "details/ACC-113-S2"
     ],
     "differences": [],
     "negative": false
@@ -1056,7 +1070,9 @@
       "details/ACC-114-S2/quantity",
       "details/ACC-114-S2/unit",
       "details/ACC-114-S2/package_number",
-      "details/ACC-114-S2/packing_quantity"
+      "details/ACC-114-S2/packing_quantity",
+      "details/ACC-114-S1",
+      "details/ACC-114-S2"
     ],
     "differences": [],
     "negative": false
@@ -1155,7 +1171,9 @@
       "details/ACC-115-S2/quantity",
       "details/ACC-115-S2/unit",
       "details/ACC-115-S2/package_number",
-      "details/ACC-115-S2/packing_quantity"
+      "details/ACC-115-S2/packing_quantity",
+      "details/ACC-115-S1",
+      "details/ACC-115-S2"
     ],
     "differences": [],
     "negative": false
@@ -1254,7 +1272,9 @@
       "details/ACC-116-S2/quantity",
       "details/ACC-116-S2/unit",
       "details/ACC-116-S2/package_number",
-      "details/ACC-116-S2/packing_quantity"
+      "details/ACC-116-S2/packing_quantity",
+      "details/ACC-116-S1",
+      "details/ACC-116-S2"
     ],
     "differences": [],
     "negative": false
@@ -1353,7 +1373,9 @@
       "details/ACC-117-S2/quantity",
       "details/ACC-117-S2/unit",
       "details/ACC-117-S2/package_number",
-      "details/ACC-117-S2/packing_quantity"
+      "details/ACC-117-S2/packing_quantity",
+      "details/ACC-117-S1",
+      "details/ACC-117-S2"
     ],
     "differences": [],
     "negative": false
@@ -1452,7 +1474,9 @@
       "details/ACC-118-S2/quantity",
       "details/ACC-118-S2/unit",
       "details/ACC-118-S2/package_number",
-      "details/ACC-118-S2/packing_quantity"
+      "details/ACC-118-S2/packing_quantity",
+      "details/ACC-118-S1",
+      "details/ACC-118-S2"
     ],
     "differences": [],
     "negative": false
@@ -1551,7 +1575,9 @@
       "details/ACC-119-S2/quantity",
       "details/ACC-119-S2/unit",
       "details/ACC-119-S2/line_amount",
-      "details/ACC-119-S2/hs_code"
+      "details/ACC-119-S2/hs_code",
+      "details/ACC-119-S1",
+      "details/ACC-119-S2"
     ],
     "differences": [],
     "negative": false
@@ -1650,7 +1676,9 @@
       "details/ACC-120-S2/quantity",
       "details/ACC-120-S2/unit",
       "details/ACC-120-S2/line_amount",
-      "details/ACC-120-S2/hs_code"
+      "details/ACC-120-S2/hs_code",
+      "details/ACC-120-S1",
+      "details/ACC-120-S2"
     ],
     "differences": [],
     "negative": false
@@ -1749,7 +1777,9 @@
       "details/ACC-121-S2/quantity",
       "details/ACC-121-S2/unit",
       "details/ACC-121-S2/line_amount",
-      "details/ACC-121-S2/hs_code"
+      "details/ACC-121-S2/hs_code",
+      "details/ACC-121-S1",
+      "details/ACC-121-S2"
     ],
     "differences": [],
     "negative": false
@@ -1848,7 +1878,9 @@
       "details/ACC-122-S2/quantity",
       "details/ACC-122-S2/unit",
       "details/ACC-122-S2/line_amount",
-      "details/ACC-122-S2/hs_code"
+      "details/ACC-122-S2/hs_code",
+      "details/ACC-122-S1",
+      "details/ACC-122-S2"
     ],
     "differences": [],
     "negative": false
@@ -1947,7 +1979,9 @@
       "details/ACC-123-S2/quantity",
       "details/ACC-123-S2/unit",
       "details/ACC-123-S2/line_amount",
-      "details/ACC-123-S2/hs_code"
+      "details/ACC-123-S2/hs_code",
+      "details/ACC-123-S1",
+      "details/ACC-123-S2"
     ],
     "differences": [],
     "negative": false
@@ -2046,7 +2080,9 @@
       "details/ACC-124-S2/quantity",
       "details/ACC-124-S2/unit",
       "details/ACC-124-S2/line_amount",
-      "details/ACC-124-S2/hs_code"
+      "details/ACC-124-S2/hs_code",
+      "details/ACC-124-S1",
+      "details/ACC-124-S2"
     ],
     "differences": [],
     "negative": false
@@ -2140,7 +2176,9 @@
       "details/ACC-125-S2/quantity",
       "details/ACC-125-S2/unit",
       "details/ACC-125-S2/line_amount",
-      "details/ACC-125-S2/unit_price"
+      "details/ACC-125-S2/unit_price",
+      "details/ACC-125-S1",
+      "details/ACC-125-S2"
     ],
     "differences": [],
     "negative": false
@@ -2234,7 +2272,9 @@
       "details/ACC-126-S2/quantity",
       "details/ACC-126-S2/unit",
       "details/ACC-126-S2/line_amount",
-      "details/ACC-126-S2/unit_price"
+      "details/ACC-126-S2/unit_price",
+      "details/ACC-126-S1",
+      "details/ACC-126-S2"
     ],
     "differences": [
       "invoice_arithmetic"
@@ -2335,7 +2375,9 @@
       "details/ACC-127-S2/quantity",
       "details/ACC-127-S2/unit",
       "details/ACC-127-S2/package_number",
-      "details/ACC-127-S2/packing_quantity"
+      "details/ACC-127-S2/packing_quantity",
+      "details/ACC-127-S1",
+      "details/ACC-127-S2"
     ],
     "differences": [],
     "negative": false
@@ -2434,7 +2476,9 @@
       "details/ACC-128-S2/quantity",
       "details/ACC-128-S2/unit",
       "details/ACC-128-S2/package_number",
-      "details/ACC-128-S2/packing_quantity"
+      "details/ACC-128-S2/packing_quantity",
+      "details/ACC-128-S1",
+      "details/ACC-128-S2"
     ],
     "differences": [
       "packing_balance"

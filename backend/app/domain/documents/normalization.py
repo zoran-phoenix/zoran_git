@@ -30,6 +30,10 @@ def normalize_value(field: str, value: str, unit: str | None) -> str:
     text = " ".join(unicodedata.normalize("NFKC", value).split())
     if not text:
         raise ValueError("Missing value")
+    if field == "unit":
+        if text not in QUANTITY_UNITS:
+            raise ValueError("Unknown quantity unit")
+        return QUANTITY_UNITS[text]
     if field == "date":
         match = re.fullmatch(r"(\d{4})[-/年](\d{1,2})[-/月](\d{1,2})日?", text)
         if not match:
@@ -67,4 +71,4 @@ def convert_quantity(value: str, source: str, target: str, pieces_per_carton: st
 
 def comparable_amounts(currency_a: str | None, currency_b: str | None, basis_a: str | None, basis_b: str | None) -> bool:
     known_bases = {"EXW", "FCA", "FAS", "FOB", "CFR", "CIF", "CPT", "CIP", "DAP", "DPU", "DDP"}
-    return bool(currency_a and currency_b and re.fullmatch(r"[A-Z]{3}", currency_a) and currency_a not in {"XXX", "UNK"} and basis_a in known_bases and currency_a == currency_b and basis_a == basis_b)
+    return bool(currency_a in {"USD", "CNY"} and basis_a in known_bases and currency_a == currency_b and basis_a == basis_b)

@@ -388,7 +388,9 @@
       "details/DEV-7-S2/quantity",
       "details/DEV-7-S2/unit",
       "details/DEV-7-S2/line_amount",
-      "details/DEV-7-S2/unit_price"
+      "details/DEV-7-S2/unit_price",
+      "details/DEV-7-S1",
+      "details/DEV-7-S2"
     ],
     "differences": [],
     "negative": false
@@ -482,7 +484,9 @@
       "details/DEV-8-S2/quantity",
       "details/DEV-8-S2/unit",
       "details/DEV-8-S2/line_amount",
-      "details/DEV-8-S2/unit_price"
+      "details/DEV-8-S2/unit_price",
+      "details/DEV-8-S1",
+      "details/DEV-8-S2"
     ],
     "differences": [],
     "negative": false
@@ -576,7 +580,9 @@
       "details/DEV-9-S2/quantity",
       "details/DEV-9-S2/unit",
       "details/DEV-9-S2/line_amount",
-      "details/DEV-9-S2/unit_price"
+      "details/DEV-9-S2/unit_price",
+      "details/DEV-9-S1",
+      "details/DEV-9-S2"
     ],
     "differences": [],
     "negative": false
@@ -670,7 +676,9 @@
       "details/DEV-10-S2/quantity",
       "details/DEV-10-S2/unit",
       "details/DEV-10-S2/line_amount",
-      "details/DEV-10-S2/unit_price"
+      "details/DEV-10-S2/unit_price",
+      "details/DEV-10-S1",
+      "details/DEV-10-S2"
     ],
     "differences": [],
     "negative": false
@@ -764,7 +772,9 @@
       "details/DEV-11-S2/quantity",
       "details/DEV-11-S2/unit",
       "details/DEV-11-S2/line_amount",
-      "details/DEV-11-S2/unit_price"
+      "details/DEV-11-S2/unit_price",
+      "details/DEV-11-S1",
+      "details/DEV-11-S2"
     ],
     "differences": [],
     "negative": false
@@ -858,7 +868,9 @@
       "details/DEV-12-S2/quantity",
       "details/DEV-12-S2/unit",
       "details/DEV-12-S2/line_amount",
-      "details/DEV-12-S2/unit_price"
+      "details/DEV-12-S2/unit_price",
+      "details/DEV-12-S1",
+      "details/DEV-12-S2"
     ],
     "differences": [],
     "negative": false
@@ -957,7 +969,9 @@
       "details/DEV-13-S2/quantity",
       "details/DEV-13-S2/unit",
       "details/DEV-13-S2/package_number",
-      "details/DEV-13-S2/packing_quantity"
+      "details/DEV-13-S2/packing_quantity",
+      "details/DEV-13-S1",
+      "details/DEV-13-S2"
     ],
     "differences": [],
     "negative": false
@@ -1056,7 +1070,9 @@
       "details/DEV-14-S2/quantity",
       "details/DEV-14-S2/unit",
       "details/DEV-14-S2/package_number",
-      "details/DEV-14-S2/packing_quantity"
+      "details/DEV-14-S2/packing_quantity",
+      "details/DEV-14-S1",
+      "details/DEV-14-S2"
     ],
     "differences": [],
     "negative": false
@@ -1155,7 +1171,9 @@
       "details/DEV-15-S2/quantity",
       "details/DEV-15-S2/unit",
       "details/DEV-15-S2/package_number",
-      "details/DEV-15-S2/packing_quantity"
+      "details/DEV-15-S2/packing_quantity",
+      "details/DEV-15-S1",
+      "details/DEV-15-S2"
     ],
     "differences": [],
     "negative": false
@@ -1254,7 +1272,9 @@
       "details/DEV-16-S2/quantity",
       "details/DEV-16-S2/unit",
       "details/DEV-16-S2/package_number",
-      "details/DEV-16-S2/packing_quantity"
+      "details/DEV-16-S2/packing_quantity",
+      "details/DEV-16-S1",
+      "details/DEV-16-S2"
     ],
     "differences": [],
     "negative": false
@@ -1353,7 +1373,9 @@
       "details/DEV-17-S2/quantity",
       "details/DEV-17-S2/unit",
       "details/DEV-17-S2/package_number",
-      "details/DEV-17-S2/packing_quantity"
+      "details/DEV-17-S2/packing_quantity",
+      "details/DEV-17-S1",
+      "details/DEV-17-S2"
     ],
     "differences": [],
     "negative": false
@@ -1452,7 +1474,9 @@
       "details/DEV-18-S2/quantity",
       "details/DEV-18-S2/unit",
       "details/DEV-18-S2/package_number",
-      "details/DEV-18-S2/packing_quantity"
+      "details/DEV-18-S2/packing_quantity",
+      "details/DEV-18-S1",
+      "details/DEV-18-S2"
     ],
     "differences": [],
     "negative": false
@@ -1551,7 +1575,9 @@
       "details/DEV-19-S2/quantity",
       "details/DEV-19-S2/unit",
       "details/DEV-19-S2/line_amount",
-      "details/DEV-19-S2/hs_code"
+      "details/DEV-19-S2/hs_code",
+      "details/DEV-19-S1",
+      "details/DEV-19-S2"
     ],
     "differences": [],
     "negative": false
@@ -1650,7 +1676,9 @@
       "details/DEV-20-S2/quantity",
       "details/DEV-20-S2/unit",
       "details/DEV-20-S2/line_amount",
-      "details/DEV-20-S2/hs_code"
+      "details/DEV-20-S2/hs_code",
+      "details/DEV-20-S1",
+      "details/DEV-20-S2"
     ],
     "differences": [],
     "negative": false
@@ -1749,7 +1777,9 @@
       "details/DEV-21-S2/quantity",
       "details/DEV-21-S2/unit",
       "details/DEV-21-S2/line_amount",
-      "details/DEV-21-S2/hs_code"
+      "details/DEV-21-S2/hs_code",
+      "details/DEV-21-S1",
+      "details/DEV-21-S2"
     ],
     "differences": [],
     "negative": false
@@ -1848,7 +1878,9 @@
       "details/DEV-22-S2/quantity",
       "details/DEV-22-S2/unit",
       "details/DEV-22-S2/line_amount",
-      "details/DEV-22-S2/hs_code"
+      "details/DEV-22-S2/hs_code",
+      "details/DEV-22-S1",
+      "details/DEV-22-S2"
     ],
     "differences": [],
     "negative": false
@@ -1947,7 +1979,9 @@
       "details/DEV-23-S2/quantity",
       "details/DEV-23-S2/unit",
       "details/DEV-23-S2/line_amount",
-      "details/DEV-23-S2/hs_code"
+      "details/DEV-23-S2/hs_code",
+      "details/DEV-23-S1",
+      "details/DEV-23-S2"
     ],
     "differences": [],
     "negative": false
@@ -2046,7 +2080,9 @@
       "details/DEV-24-S2/quantity",
       "details/DEV-24-S2/unit",
       "details/DEV-24-S2/line_amount",
-      "details/DEV-24-S2/hs_code"
+      "details/DEV-24-S2/hs_code",
+      "details/DEV-24-S1",
+      "details/DEV-24-S2"
     ],
     "differences": [],
     "negative": false
@@ -2140,7 +2176,9 @@
       "details/DEV-25-S2/quantity",
       "details/DEV-25-S2/unit",
       "details/DEV-25-S2/line_amount",
-      "details/DEV-25-S2/unit_price"
+      "details/DEV-25-S2/unit_price",
+      "details/DEV-25-S1",
+      "details/DEV-25-S2"
     ],
     "differences": [],
     "negative": false
@@ -2234,7 +2272,9 @@
       "details/DEV-26-S2/quantity",
       "details/DEV-26-S2/unit",
       "details/DEV-26-S2/line_amount",
-      "details/DEV-26-S2/unit_price"
+      "details/DEV-26-S2/unit_price",
+      "details/DEV-26-S1",
+      "details/DEV-26-S2"
     ],
     "differences": [
       "invoice_arithmetic"
@@ -2335,7 +2375,9 @@
       "details/DEV-27-S2/quantity",
       "details/DEV-27-S2/unit",
       "details/DEV-27-S2/package_number",
-      "details/DEV-27-S2/packing_quantity"
+      "details/DEV-27-S2/packing_quantity",
+      "details/DEV-27-S1",
+      "details/DEV-27-S2"
     ],
     "differences": [],
     "negative": false
@@ -2434,7 +2476,9 @@
       "details/DEV-28-S2/quantity",
       "details/DEV-28-S2/unit",
       "details/DEV-28-S2/package_number",
-      "details/DEV-28-S2/packing_quantity"
+      "details/DEV-28-S2/packing_quantity",
+      "details/DEV-28-S1",
+      "details/DEV-28-S2"
     ],
     "differences": [
       "packing_balance"

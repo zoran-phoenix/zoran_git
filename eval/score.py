@@ -20,6 +20,8 @@ def digest(path):
 
 def verify_manifest(path: Path) -> list[dict]:
     frozen = json.loads((ROOT / "eval/manifest.json").read_text(encoding="utf-8"))
+    if digest(ROOT / "eval/freeze-corrections-v2.json") != frozen["corrections_sha256"]:
+        raise ValueError("Freeze correction record changed")
     key = path.parent.name
     if key not in frozen["sets"] or digest(path) != frozen["sets"][key]["manifest_sha256"]:
         raise ValueError("Manifest hash mismatch")
@@ -78,6 +80,8 @@ def _validate(records, prediction):
             _fields(detail["fields"])
             if "/" in detail["sku"] or "#" in detail["sku"]:
                 raise ValueError("Reserved characters in SKU")
+            if "sku" in detail["fields"] and _canonical("sku", detail["fields"]["sku"]) != (normalize_value("sku", detail["sku"], None), None):
+                raise ValueError("Detail SKU disagrees with outer SKU")
         if prediction:
             if record["origin"] not in {"automatic", "manual"} or record["status"] not in STATUSES:
                 raise ValueError("Invalid origin/status")
@@ -123,6 +127,8 @@ def _flatten(record):
         prefix = f"details/{sku}{suffix}"
         flat[prefix] = ("sku", {"value": sku}, True)
         for name, value in detail["fields"].items():
+            if name == "sku":
+                continue
             flat[f"{prefix}/{name}"] = (name, value, True)
     return flat
 

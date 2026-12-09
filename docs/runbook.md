@@ -205,3 +205,5 @@ docker compose --env-file .env.task8 -p wm-test-task8 -f compose.test.yml run --
 第二条需调用者先显式只读挂载真实预测文件到 `/app/reports`，并将 `/tmp/acceptance.json` 复制保存；仓库不提供假模型预测。也可在安装项目依赖的主机运行 brief 的 `python eval/score.py ...` 命令。退出0=所传预测达门槛，1=未达标，2=输入/冻结校验失败；CLI不能认证预测来源真实性，真实验收需模型运行记录。人工修订按没有自动输出处理，needs_review不计差异命中；无清晰样本分母不报成功。
 
 冻结的 manifest/hash 覆盖原件、gold、原稿和独立任务基准；不得使用验收答案调优或回填。产品提取不得读取 `samples/*/gold.json` 或 `source-originals.json`。无原文来源时 evidence=unknown 且注明原因；`validate_sources` 由提取边界对真实OCR/cells执行。缺失用不存在字段表达，拒绝空值、伪造token、未注明单位。日期/空白/Decimal规则见 `eval/normalization.json`，没有隐式汇率或件箱关系。
+
+Task9 Fixround1 使用冻结更正 v2：两集只补 required SKU 元数据，旧/新 hash 及原件不变记录见 `eval/freeze-corrections-v2.json`。schema 到评分请调用 `to_evaluation`，SKU 不从行 id 推测，缺编码保留 needs_review；仍须先核验真实来源。独立 unit 与 quantity 共用单位别名；金额仅首版 USD/CNY 同币种同已知贸易口径可比。
