@@ -2,7 +2,7 @@
 
 import { type Client, formDataBodySerializer, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { documentsDownloadOriginalData, documentsDownloadOriginalErrors, documentsDownloadOriginalResponses, documentsGetDocumentsData, documentsGetDocumentsErrors, documentsGetDocumentsResponses, documentsUploadDocumentData, documentsUploadDocumentErrors, documentsUploadDocumentResponses, jobsReadJobData, jobsReadJobErrors, jobsReadJobResponses, jobsRetryProcessingData, jobsRetryProcessingErrors, jobsRetryProcessingResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginTestTokenData, loginTestTokenResponses, quotesCreateQuoteData, quotesCreateQuoteErrors, quotesCreateQuoteResponses, quotesGetQuotesData, quotesGetQuotesErrors, quotesGetQuotesResponses, quotesSelectQuoteData, quotesSelectQuoteErrors, quotesSelectQuoteResponses, shipmentsCopyShipmentCaseData, shipmentsCopyShipmentCaseErrors, shipmentsCopyShipmentCaseResponses, shipmentsCreateShipmentData, shipmentsCreateShipmentErrors, shipmentsCreateShipmentResponses, shipmentsGetShipmentData, shipmentsGetShipmentErrors, shipmentsGetShipmentResponses, shipmentsListShipmentsData, shipmentsListShipmentsResponses, shipmentsShipmentHistoryData, shipmentsShipmentHistoryErrors, shipmentsShipmentHistoryResponses, shipmentsUpdateShipmentData, shipmentsUpdateShipmentErrors, shipmentsUpdateShipmentResponses, trackingAdvanceDemoData, trackingAdvanceDemoErrors, trackingAdvanceDemoResponses, trackingGetTrackingData, trackingGetTrackingErrors, trackingGetTrackingResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses } from './types.gen';
+import type { documentsDownloadOriginalData, documentsDownloadOriginalErrors, documentsDownloadOriginalResponses, documentsGetDocumentsData, documentsGetDocumentsErrors, documentsGetDocumentsResponses, documentsUploadDocumentData, documentsUploadDocumentErrors, documentsUploadDocumentResponses, jobsReadJobData, jobsReadJobErrors, jobsReadJobResponses, jobsRetryProcessingData, jobsRetryProcessingErrors, jobsRetryProcessingResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginTestTokenData, loginTestTokenResponses, quotesCreateQuoteData, quotesCreateQuoteErrors, quotesCreateQuoteResponses, quotesGetQuotesData, quotesGetQuotesErrors, quotesGetQuotesResponses, quotesSelectQuoteData, quotesSelectQuoteErrors, quotesSelectQuoteResponses, shipmentsCopyShipmentCaseData, shipmentsCopyShipmentCaseErrors, shipmentsCopyShipmentCaseResponses, shipmentsCreateShipmentData, shipmentsCreateShipmentErrors, shipmentsCreateShipmentResponses, shipmentsGetShipmentData, shipmentsGetShipmentErrors, shipmentsGetShipmentResponses, shipmentsListShipmentsData, shipmentsListShipmentsResponses, shipmentsShipmentHistoryData, shipmentsShipmentHistoryErrors, shipmentsShipmentHistoryResponses, shipmentsUpdateShipmentData, shipmentsUpdateShipmentErrors, shipmentsUpdateShipmentResponses, trackingAdvanceDemoData, trackingAdvanceDemoErrors, trackingAdvanceDemoResponses, trackingGetTrackingData, trackingGetTrackingErrors, trackingGetTrackingResponses, usageReadReservationData, usageReadReservationErrors, usageReadReservationResponses, usageReadUsageData, usageReadUsageResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -398,6 +398,32 @@ export class JobsService {
             responseType: 'json',
             security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/jobs/{job_id}/retry',
+            ...options
+        });
+    }
+}
+
+export class UsageService {
+    /**
+     * Read Usage
+     */
+    public static readUsage<ThrowOnError extends boolean = true>(options?: Options<usageReadUsageData, ThrowOnError>) {
+        return (options?.client ?? client).get<usageReadUsageResponses, unknown, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/usage/',
+            ...options
+        });
+    }
+
+    /**
+     * Read Reservation
+     */
+    public static readReservation<ThrowOnError extends boolean = true>(options: Options<usageReadReservationData, ThrowOnError>) {
+        return (options.client ?? client).get<usageReadReservationResponses, usageReadReservationErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/usage/{reservation_id}',
             ...options
         });
     }

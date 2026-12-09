@@ -1017,6 +1017,106 @@ export type UpdatePassword = {
 };
 
 /**
+ * UsageSummary
+ */
+export type UsageSummary = {
+    /**
+     * Month
+     */
+    month: string;
+    /**
+     * Limit
+     */
+    limit: string;
+    /**
+     * Spent Estimate
+     */
+    spent_estimate: string;
+    /**
+     * Reserved
+     */
+    reserved: string;
+    /**
+     * Remaining
+     */
+    remaining: string;
+    /**
+     * Pause Reason
+     */
+    pause_reason: string | null;
+    /**
+     * Calls
+     */
+    calls: Array<UsageView>;
+};
+
+/**
+ * UsageView
+ */
+export type UsageView = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Request Id
+     */
+    request_id: string;
+    /**
+     * Month
+     */
+    month: string;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Provider
+     */
+    provider: string;
+    /**
+     * Model
+     */
+    model: string;
+    /**
+     * Estimated Input Tokens
+     */
+    estimated_input_tokens: number;
+    /**
+     * Max Output Tokens
+     */
+    max_output_tokens: number;
+    /**
+     * Input Tokens
+     */
+    input_tokens: number | null;
+    /**
+     * Output Tokens
+     */
+    output_tokens: number | null;
+    /**
+     * Input Price
+     */
+    input_price: string;
+    /**
+     * Output Price
+     */
+    output_price: string;
+    /**
+     * Reserved
+     */
+    reserved: string;
+    /**
+     * Spent Estimate
+     */
+    spent_estimate: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
  * UserCreate
  */
 export type UserCreate = {
@@ -1864,3 +1964,49 @@ export type jobsRetryProcessingResponses = {
 };
 
 export type jobsRetryProcessingResponse = jobsRetryProcessingResponses[keyof jobsRetryProcessingResponses];
+
+export type usageReadUsageData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/usage/';
+};
+
+export type usageReadUsageResponses = {
+    /**
+     * Successful Response
+     */
+    200: UsageSummary;
+};
+
+export type usageReadUsageResponse = usageReadUsageResponses[keyof usageReadUsageResponses];
+
+export type usageReadReservationData = {
+    body?: never;
+    path: {
+        /**
+         * Reservation Id
+         */
+        reservation_id: string;
+    };
+    query?: never;
+    url: '/api/v1/usage/{reservation_id}';
+};
+
+export type usageReadReservationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type usageReadReservationError = usageReadReservationErrors[keyof usageReadReservationErrors];
+
+export type usageReadReservationResponses = {
+    /**
+     * Successful Response
+     */
+    200: UsageView;
+};
+
+export type usageReadReservationResponse = usageReadReservationResponses[keyof usageReadReservationResponses];

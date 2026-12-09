@@ -1,3 +1,4 @@
+from decimal import Decimal
 from typing import Self
 
 from pydantic import (
@@ -25,6 +26,12 @@ class Settings(BaseSettings):
     FRONTEND_HOST: str = "http://127.0.0.1:8000"
 
     PROJECT_NAME: str
+    MODEL_PROVIDER: str | None = None
+    MODEL_NAME: str | None = None
+    MODEL_INPUT_CNY_PER_MILLION: Decimal | None = None
+    MODEL_OUTPUT_CNY_PER_MILLION: Decimal | None = None
+    MODEL_MAX_OUTPUT_TOKENS: int = 4096
+    MODEL_TIMEOUT_SECONDS: int = 60
     SENTRY_DSN: HttpUrl | None = None
     DATABASE_URL: PostgresDsn
 

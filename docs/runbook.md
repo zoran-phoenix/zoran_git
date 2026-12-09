@@ -207,3 +207,55 @@ docker compose --env-file .env.task8 -p wm-test-task8 -f compose.test.yml run --
 冻结的 manifest/hash 覆盖原件、gold、原稿和独立任务基准；不得使用验收答案调优或回填。产品提取不得读取 `samples/*/gold.json` 或 `source-originals.json`。无原文来源时 evidence=unknown 且注明原因；`validate_sources` 由提取边界对真实OCR/cells执行。缺失用不存在字段表达，拒绝空值、伪造token、未注明单位。日期/空白/Decimal规则见 `eval/normalization.json`，没有隐式汇率或件箱关系。
 
 Task9 Fixround1 使用冻结更正 v2：两集只补 required SKU 元数据，旧/新 hash 及原件不变记录见 `eval/freeze-corrections-v2.json`。schema 到评分请调用 `to_evaluation`，SKU 不从行 id 推测，缺编码保留 needs_review；仍须先核验真实来源。独立 unit 与 quantity 共用单位别名；金额仅首版 USD/CNY 同币种同已知贸易口径可比。
+
+## Task10 全局模型预算
+
+预算按服务器真实时间的 Asia/Shanghai 自然月计算，绝不读取 shipment 的 demo_now。
+40 CNY 是应用估算阈值，不是服务商账单硬限制，也不能保证真实账单不超过50元。
+本任务没有模型调用或付费评测；Task11 必须核实官方价格、具体模型版本和服务商限额，真实 key 仅通过环境注入。
+
+在 API 及后续调用预算服务的可信进程中配置 `.env.example` 的 MODEL_* 字段。
+输入/输出价格单位为 CNY/百万 tokens，必须为正数 Decimal（最多12位小数），缺价格不能预留。
+provider 只允许 `deepseek` / `qwen`，官方 endpoint 分别固定为 `https://api.deepseek.com` / `https://dashscope.aliyuncs.com/compatible-mode/v1`，没有前端自定义 URL 接口。
+价格和 endpoint 仅为调用配置，不代表这些候选模型已经评测通过。
+
+迁移：`docker compose run --rm api uv run alembic upgrade head`。
+新增 BudgetMonth 和 UsageReservation metadata；旧迁移不变。
+compose.yml 已把 MODEL_* 显式注入 API；当前 worker 不执行真实模型阶段，后续接入须通过可信服务边界消费预算和调用快照，不得绕过账本。
+
+所有后续提取、匹配建议、聊天、通知草稿、评测必须调用
+`reserve_usage(session, actor, request_id, estimated_input_tokens, max_output_tokens)`，
+取得批准并提交预留后才能访问模型。输入估算使用 `estimate_input_tokens(完整序列化的messages/tools/schema)`：
+按 UTF-8 字节数保守计数；调用方还须计入 provider 隐含消息包装 tokens，不可只估用户正文。
+输出上限必须为正且不超过 MODEL_MAX_OUTPUT_TOKENS，并实际传给 provider。
+数值全程 Decimal，调用时保存 provider/model/endpoint/timeout 和价格快照，后续价格更改不追溯旧账。
+可信后端可读取 UsageReservation 的内部调用快照，公共 DTO 不含 endpoint、timeout、凭据或核对依据。
+
+request_id 按 owner 幂等且跨月不变；不同参数重用返回409，其他用户同编号得到独立记录。
+重复 reserve 返回原记录：is_approved 表示该预留是否仍获批，不是再次发送的授权。
+调用方必须用 job execution lease/持久化发送状态确保仅一个执行者发送一次；禁止因重复 reserve、超时或重启再次发起同一付费调用。
+现有 jobs 的 `budget_paused` / `usage_unknown` / `model_timeout` 错误类别可直接消费，无新增空 adapter。
+Python3.11 worker 后续通过受保护边界消费这些服务，不能绕过预算自行访问 provider；当前无对外 reserve/settle HTTP 路由。
+
+完成后可信执行者调用 `settle_usage(session, reservation_id, input_tokens, output_tokens)`。
+已知 API usage 按原快照结算回原预留月份；重复相同结算不双扣，不同数值返回409。
+任何一个 usage 缺失或 timeout/unknown 必须传 None，状态 uncertain，保留全部预留，不自动退款、重试。
+普通 settle 不能纠正 uncertain。明确取得服务商用量依据后，可信操作员/执行者主动调用
+`reconcile_usage(..., evidence="服务商收据/核对引用")`；依据不公开、不写日志，不接受猜测用量。
+未知调用后用户主动重试应有新 request_id，旧预留继续保留，不能用 retry_job 释放预算。
+
+实际估算超过预留时完整记账，暂停该月份新批准，余额允许为负以显示真实差额；不 clamp。
+即使尚未超过40也暂停，防止输入估算或输出限制失效后继续计费。没有自动清除超额暂停的接口；
+须人工核实 provider usage 和估算策略，新自然月独立账本。无调用时月行以 PG upsert 原子创建，
+所有批准与结算均锁月份行；允许最后一笔恰好等于40，随后停止批准。
+
+`GET /api/v1/usage/` 返回本人调用历史及当前全局余额/暂停原因；
+`GET /api/v1/usage/{reservation_id}` 仅返回本人记录，管理员无跨 owner 旁路。
+停用账号、过期 credential、首次改密均沿用 Task2 拦截。日志只记 reservation_id、month、状态，
+不记录 prompt、单证、key、认证头、核对依据或其他用户内容。
+本地 OCR、规则审核、报价、轨迹不依赖预算。
+
+验证使用独立 `wm-test-task10` 项目和卷：
+`docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml run --rm api uv run pytest tests/integration/test_budget.py -v`。
+`.env.task10` 为忽略的本机配置，TEST_FRONTEND_PORT=18010；本任务没有新页面，也无需启动 frontend。
+不得删除其他项目卷，不打印 env/compose 展开配置中的秘密。
