@@ -28,4 +28,6 @@ Fixround1 冻结更正 v2（BASE `129cac0`）：只修两集 `gold.required` 漏
 
 schema 明细的 `id` 是追踪标识，`fields.sku` 才是编码。`ExtractionRevisionView.to_evaluation(id, findings)` 将编码移至评分外层 `sku`，其余字段保留原值与原单位供评分归一一次；缺必填或 unknown 证据导出无成功值的 needs_review，不从行号猜编码。来源核验仍必须由调用边界先执行。评分兼容显式内层 sku，但须与外层一致，只计一次 `details/{sku}`，该路径同时代表行存在性和必填 SKU。两集 required 均计入该路径；无编码成功行仍是无效输入。重复 SKU 惩罚不变。
 
+提单无需逐商品明细；若提供明细，仅 SKU、描述适用且均可选。空 fields 或仅描述的明细保持合法，缺 SKU 由 `review_fields()` 列出 `details/{id}/sku`，与 SKU 证据 unknown 一样使整份导出 needs_review（fields={}、details=[]），不参与成功字段及差异命中评分。`missing_required()` 不将提单可选 SKU 变为必填；其他类型的明细及 SKU 必填要求保持。SKU 字段若显式提供 null、空串或空白值，schema 直接拒绝。
+
 独立 `unit.value` 复用 quantity 的同义表，件/pcs、箱/carton分别归一，未知单位拒绝，件箱不暗转。`comparable_amounts` 按 design 第4节首版仅接受 USD/CNY，币种和已知贸易口径均相同才可比；包括 ABC 的其他币种均返回不可比较，无新增依赖。

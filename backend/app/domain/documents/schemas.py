@@ -30,7 +30,7 @@ class DocumentView(BaseModel):
 FIELD_PROFILES = {
     "bill_of_lading": {
         "required": {"document_number", "shipper", "consignee", "port_of_loading", "port_of_discharge", "package_count", "gross_weight", "container_number"},
-        "optional": {"date", "description"}, "detail_required": set(), "detail_optional": set(),
+        "optional": {"date", "description"}, "detail_required": set(), "detail_optional": {"sku", "description"},
     },
     "invoice": {
         "required": {"document_number", "date", "seller", "buyer", "currency", "trade_basis", "total_amount"},
@@ -114,7 +114,9 @@ class ExtractionRevisionView(BaseModel):
         return self
 
     def review_fields(self) -> list[str]:
-        return [path for path, field in self._field_paths() if field.evidence.kind == "unknown"]
+        unknown = [path for path, field in self._field_paths() if field.evidence.kind == "unknown"]
+        # 可选明细仍需可信编码才能参与跨单证匹配。
+        return unknown + [f"details/{detail.id}/sku" for detail in self.details if "sku" not in detail.fields]
 
     def to_evaluation(self, identifier: str, findings: list[dict]) -> dict:
         """导出评分契约；行 id 仅追踪，绝不替代缺失的商品编码。"""

@@ -338,6 +338,86 @@ def test_missing_sku_exports_needs_review_without_matching_by_row_id():
     assert result["accuracy"] == 0 and result["differences"]["hits"] == 0
 
 
+@pytest.mark.parametrize("shape", ["empty", "description", "unknown_sku", "trusted_sku", "no_details"])
+def test_bill_of_lading_optional_details_export_only_with_trusted_sku(shape):
+    gold = next(r for r in verify_manifest(ROOT / "samples/development/manifest.json")
+                if r["document_type"] == "bill_of_lading")
+    data = revision_from_gold(gold).model_dump()
+    field = {"raw_value": "Goods", "normalized_value": "Goods", "unit": None,
+             "evidence": {"kind": "cell", "sheet": "test", "cell": "A1"}}
+    fields = {} if shape == "empty" else {"description": field}
+    if shape in {"unknown_sku", "trusted_sku"}:
+        fields["sku"] = {**field, "raw_value": "A", "normalized_value": "A"}
+        if shape == "unknown_sku":
+            fields["sku"]["evidence"] = {"kind": "unknown", "reason": "code unconfirmed"}
+    data["details"] = [] if shape == "no_details" else [{"id": "row-1", "fields": fields}]
+    revision = ExtractionRevisionView.model_validate(data)
+    assert revision.missing_required() == []
+    needs_review = shape not in {"trusted_sku", "no_details"}
+    prediction = revision.to_evaluation(gold["id"], [{"rule": "arithmetic", "status": "difference"}])
+    assert revision.review_fields() == (["details/row-1/sku"] if needs_review else [])
+    assert prediction["status"] == ("needs_review" if needs_review else "succeeded")
+    if needs_review:
+        assert prediction["fields"] == {} and prediction["details"] == []
+        result = score([prediction], [gold])
+        assert result["accuracy"] == 0 and result["required_coverage"]["covered"] == 0
+        assert result["differences"]["hits"] == result["differences"]["false_positives"] == 0
+    elif shape == "trusted_sku":
+        assert prediction["details"] == [{"sku": "A", "fields": {"description": {"value": "Goods", "unit": None}}}]
+        assert score([prediction], [gold])["details"]["denominator"] == 2
+    else:
+        assert prediction["details"] == []
+        assert score([prediction], [gold])["accuracy"] == 1
+
+
+@pytest.mark.parametrize("document_type", ["invoice", "packing_list", "customs_declaration"])
+@pytest.mark.parametrize("shape", ["missing_sku", "unknown_sku", "no_details"])
+def test_other_profiles_still_require_details_and_trusted_sku(document_type, shape):
+    gold = next(r for r in verify_manifest(ROOT / "samples/development/manifest.json")
+                if r["document_type"] == document_type)
+    data = revision_from_gold(gold).model_dump()
+    if shape == "no_details":
+        data["details"] = []
+    elif shape == "missing_sku":
+        del data["details"][0]["fields"]["sku"]
+    else:
+        data["details"][0]["fields"]["sku"]["evidence"] = {"kind": "unknown", "reason": "code unconfirmed"}
+    revision = ExtractionRevisionView.model_validate(data)
+    if shape == "unknown_sku":
+        assert revision.missing_required() == []
+        assert "details/0/sku" in revision.review_fields()
+    else:
+        assert ("details" if shape == "no_details" else "details/0/sku") in revision.missing_required()
+    prediction = revision.to_evaluation(gold["id"], [])
+    assert prediction["status"] == "needs_review"
+    assert prediction["fields"] == {} and prediction["details"] == []
+    assert score([prediction], [gold])["accuracy"] == 0
+
+
+@pytest.mark.parametrize("name", ["unit_price", "line_amount", "quantity"])
+def test_bill_of_lading_detail_applicability_stays_limited(name):
+    gold = next(r for r in verify_manifest(ROOT / "samples/development/manifest.json")
+                if r["document_type"] == "bill_of_lading")
+    data = revision_from_gold(gold).model_dump()
+    data["details"] = [{"id": "row-1", "fields": {name: {
+        "raw_value": "1", "normalized_value": "1", "unit": None,
+        "evidence": {"kind": "cell", "sheet": "test", "cell": "A1"}}}}]
+    with pytest.raises(ValidationError, match="Field not applicable"):
+        ExtractionRevisionView.model_validate(data)
+
+
+@pytest.mark.parametrize("value", [None, "", "   "])
+def test_bill_of_lading_sku_missing_value_is_rejected(value):
+    gold = next(r for r in verify_manifest(ROOT / "samples/development/manifest.json")
+                if r["document_type"] == "bill_of_lading")
+    data = revision_from_gold(gold).model_dump()
+    data["details"] = [{"id": "row-1", "fields": {"sku": {
+        "raw_value": value, "normalized_value": value, "unit": None,
+        "evidence": {"kind": "cell", "sheet": "test", "cell": "A1"}}}}]
+    with pytest.raises(ValidationError):
+        ExtractionRevisionView.model_validate(data)
+
+
 def test_explicit_schema_sku_is_not_extra_or_allowed_to_disagree():
     gold, p = example()
     p[0]["details"][0]["fields"]["sku"] = {"value": "A"}

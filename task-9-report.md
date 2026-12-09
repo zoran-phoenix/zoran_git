@@ -64,3 +64,26 @@ SKU 必填与适用 profile 未删除或放宽。增加 schema.to_evaluation 显
 自审：三项P2均有小输入及跨schema/gold/score验证；原必填集合保留，提单不强制SKU明细、装箱金额不适用保持；漏文/重复行/额外空行/人工排除/needs_review/invalid_input回归通过。全后端仅暂停本项目wm-test-task8 worker防抢作业，随后start恢复；ps显示api/db/frontend/worker均running。不操作其他项目、不删卷、不输出secret。UI无变，未跑browser。无阻塞重复三次情况。未运行真实OCR/模型、未制作假模型预测或声称自动性能达标。所有新增边界测试的首次绿与真实RED已明确区分。
 
 交付：DONE（仅三项Fixround1）；对应精确commit SHA见本次交付回复及Git日志，避免提交内自引用。
+
+## Task9 Fixround2
+
+基线 `126f7b97d7104a94251ae22f0c22aca244361839`，开始时工作区干净。已读 `.superpowers/sdd/2026-12-08-build-logistics-agent-demo/task-9-rereview1-result.md` 新增 P2 和本报告末尾。独立执行，无子代理；独立 review 由 controller 执行。本轮仅修提单合法缺 SKU 明细与导出契约不一致，未修改其他业务或 UI。
+
+根因：提单 detail_required 为空，合法空 fields 明细不触发 missing_required 或旧 review_fields，导出却直接索引 sku。最小修复复用既有 needs_review 导出分支：review_fields 对所有缺 SKU 明细列出 details/{id}/sku；提单仅新增 sku、description 两个可选明细字段，不要求逐商品明细、不强制 SKU 必填、不使用行号或空字符串补编码。有明确且非 unknown 编码才允许导出明细；空 fields、仅描述、SKU unknown 均整份导出 needs_review、fields={}、details=[]，score 不计成功字段或 difference 命中。显式 null/空串/空白 SKU 仍由 schema 拒绝；金额、数量等提单不适用明细仍拒绝。来源引用可信性仍须调用 validate_sources，不将已构造 schema 冒称完成来源核验。
+
+新增20项参数化边界测试：合法空 fields 提单 detail、无编码但有描述、unknown/可信 SKU、无 detail、三类其他单证的缺 SKU/unknown SKU/无 detail、提单不适用字段以及 SKU null/空串/空白。首轮曾重复“仅描述/缺 SKU”输入，移除重复并将导出调用前移，以直接记录原始 KeyError；添加显式缺值用例。未先改生产代码。
+
+真实命令输出（C=`docker compose --env-file .env.task8 -p wm-test-task8 -f compose.test.yml`）：
+
+1. GitHub 成熟实现核对：`(Invoke-WebRequest -Uri https://raw.githubusercontent.com/pydantic/pydantic/v2.12.5/tests/test_validators.py).RawContentLength` → exit0，`89619`。继续复用现有 Pydantic 字段/profile 校验，无新依赖。
+2. 首次 RED：`C run --rm --no-deps api uv run --frozen pytest tests/domain/test_evaluation.py -q --tb=short` → exit1，`5 failed, 69 passed, 1 warning in 4.50s`。空 fields 未标复核，其余四项在适用性校验失败。
+3. 调整测试以直接执行导出、去重并补缺值用例后，同命令 → exit1，`4 failed, 72 passed, 1 warning in 4.87s`；empty 明确为 `schemas.py:131 KeyError: 'sku'`，description/unknown_sku/trusted_sku 为 `Field not applicable to document type`。这是预期产品缺口的 RED，非阻塞或环境失败。
+4. 最小生产修复后同命令 → exit0，`76 passed, 1 warning in 4.76s`。既有56项及新增20项全部通过，两冻结集 schema→export→score 与 required 分母回归保持通过。
+5. `C run --rm --no-deps api uv run --frozen ruff check app/domain/documents/schemas.py app/domain/documents/normalization.py tests/domain/test_evaluation.py /app/eval` → exit0，`All checks passed!`。
+6. 全后端：`C run --rm --no-deps api uv run --frozen pytest -q --tb=short` → exit0，`399 passed, 1 warning in 60.59s (0:01:00)`。warning 为既有 anyio 引用 pytest CallSpec2 弃用接口，无跳过。
+7. `python -m unittest discover -s tests -p test_logistics_plan.py -v` → exit0，`Ran 3 tests in 0.003s / OK`；`openspec validate build-logistics-agent-demo --strict` → exit0，`Change 'build-logistics-agent-demo' is valid`。
+8. `git diff 126f7b9 --exit-code -- samples eval/manifest.json eval/normalization.json eval/freeze-corrections-v2.json` → exit0，无输出。原件、gold值、required 元数据、冻结文件均未变，无重冻；既有 normalization.json 的“缺编码导出needs_review”口径保持，README 明确可选提单明细边界。`git diff --check` → exit0；仅 Git LF→CRLF 提示，无 whitespace error。
+
+自审：缺编码复核路径独立于业务必填，不把提单改成逐商品必填；unknown SKU 不重复列路径；无 details 提单仍可成功；其他三类型保持原缺失集合及 needs_review；成功可信 SKU 原样导出，缺码无伪造成功值，差异不误计命中。改动仅 schema 两处、测试、消费者 README 及本报告。未增加 score 分支或容错默认值，未更改 freeze 口径，无原件/gold修改。全后端期间仅 stop 本项目 wm-test-task8 worker，结束后 start 恢复，ps 为 api/db/frontend/worker running。无三次失败阻塞；无 UI/browser，无真实 OCR/模型运行或自动准确率声明。未自行声称独立复审通过。
+
+交付：DONE（仅 Fixround2 修复及自审，等待 controller 独立 review）；精确提交 SHA 见交付回复及 Git 日志，避免提交内自引用。
