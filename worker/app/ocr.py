@@ -25,8 +25,19 @@ def engines():
     from paddleocr import PaddleOCR, PPStructure
 
     create_predictor = inference.create_predictor
+    manifest = json.loads(Path('/app/worker/model-hashes.json').read_text())
 
     def cpu_predictor(config):
+        # Upstream downloads first; verify the entire model before native loading.
+        model_dir = Path(config.prog_file()).parent
+        entries = [(Path.home() / '.paddleocr' / relative, expected)
+                   for relative, expected in manifest.items()
+                   if (Path.home() / '.paddleocr' / relative).parent == model_dir]
+        if not entries:
+            raise ValueError('Model absent from integrity manifest')
+        for model, expected in entries:
+            if hashlib.sha256(model.read_bytes()).hexdigest() != expected:
+                raise ValueError(f'Model integrity mismatch: {model.name}')
         # Paddle 2.6.2 self-attention IR fusion raises SIGILL on the tested CPU.
         config.delete_pass('self_attention_fuse_pass')
         return create_predictor(config)
@@ -42,11 +53,6 @@ def engines():
         rec_dir = str(Path.home() / '.paddleocr/whl/rec/ch/ch_PP-OCRv4_rec_infer')
         structure = PPStructure(**options, layout=True, table=True, ocr=True,
                                 formula=False, formula_model_dir=rec_dir)
-        manifest = json.loads(Path('/app/worker/model-hashes.json').read_text())
-        for relative, expected in manifest.items():
-            model = Path.home() / '.paddleocr' / relative
-            if hashlib.sha256(model.read_bytes()).hexdigest() != expected:
-                raise ValueError(f'Model integrity mismatch: {relative}')
     finally:
         inference.create_predictor = create_predictor
     log.info('models_initialized seconds=%.3f', monotonic() - start)
@@ -57,6 +63,34 @@ def box(points, width, height):
     values = np.asarray(points).reshape(-1, 2)
     return [max(0, float(values[:, 0].min())), max(0, float(values[:, 1].min())),
             min(width, float(values[:, 0].max())), min(height, float(values[:, 1].max()))]
+
+
+def ruled_cells(image, tokens):
+    # OpenCV 4.11 morph_lines_detection: directional opening removes text.
+    gray = cv2.bitwise_not(cv2.cvtColor(image, cv2.COLOR_BGR2GRAY))
+    binary = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_MEAN_C,
+                                   cv2.THRESH_BINARY, 15, -2)
+    height, width = gray.shape
+    horizontal = cv2.morphologyEx(binary, cv2.MORPH_OPEN,
+                                 cv2.getStructuringElement(cv2.MORPH_RECT, (max(1, width // 30), 1)))
+    vertical = cv2.morphologyEx(binary, cv2.MORPH_OPEN,
+                               cv2.getStructuringElement(cv2.MORPH_RECT, (1, max(1, height // 30))))
+    contours, hierarchy = cv2.findContours(horizontal | vertical, cv2.RETR_CCOMP,
+                                           cv2.CHAIN_APPROX_SIMPLE)
+    cells = []
+    if hierarchy is None:
+        return cells
+    for contour, relation in zip(contours, hierarchy[0], strict=True):
+        if relation[3] < 0:
+            continue  # Only enclosed holes in the ruled-line mask are cells.
+        x, y, w, h = cv2.boundingRect(contour)
+        content = sorted((t for t in tokens
+                          if x < (t['bbox'][0] + t['bbox'][2]) / 2 < x + w
+                          and y < (t['bbox'][1] + t['bbox'][3]) / 2 < y + h),
+                         key=lambda t: (t['bbox'][1], t['bbox'][0]))
+        cells.append({'bbox': [x, y, x + w, y + h],
+                      'text': ' '.join(t['text'] for t in content)})
+    return sorted(cells, key=lambda c: (c['bbox'][1], c['bbox'][0]))
 
 
 def page_result(image, number):
@@ -71,18 +105,21 @@ def page_result(image, number):
             tokens.append({'id': f'p{number}-t{len(tokens) + 1}', 'text': content,
                            'bbox': box(points, width, height)})
     tables = []
+    grid = ruled_cells(image, tokens)
     for region in structure(image, return_ocr_result_in_table=True):
         if region['type'] == 'table':
             x1, y1, x2, y2 = region['bbox']
             refs = [t['id'] for t in tokens
                     if x1 <= (t['bbox'][0] + t['bbox'][2]) / 2 <= x2
                     and y1 <= (t['bbox'][1] + t['bbox'][3]) / 2 <= y2]
-            cells = []
+            text_regions = []
             for points, (content, confidence) in zip(region['res']['boxes'], region['res']['rec_res'], strict=True):
                 a, b, c, d = points
-                cells.append({'text': content, 'bbox': [a + x1, b + y1, c + x1, d + y1]})
+                text_regions.append({'text': content, 'bbox': [a + x1, b + y1, c + x1, d + y1]})
+            cells = [c for c in grid if x1 <= (c['bbox'][0] + c['bbox'][2]) / 2 <= x2
+                     and y1 <= (c['bbox'][1] + c['bbox'][3]) / 2 <= y2]
             tables.append({'bbox': [x1, y1, x2, y2], 'html': region['res']['html'],
-                           'token_ids': refs, 'cells': cells})
+                           'token_ids': refs, 'cells': cells, 'text_regions': text_regions})
     return {'page': number, 'width': width, 'height': height, 'tokens': tokens, 'tables': tables}
 
 

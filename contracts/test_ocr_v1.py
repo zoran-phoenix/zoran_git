@@ -12,7 +12,7 @@ def test_ocr_contract():
     evidence = {'schema_version': 1, 'pages': [{'page': 1, 'width': 100, 'height': 100,
                 'tokens': [{'id': 'p1-t1', 'text': '合同 Invoice', 'bbox': [1, 2, 80, 20]}],
                 'tables': [{'bbox': [0, 0, 100, 100], 'html': '<table></table>',
-                            'token_ids': ['p1-t1'], 'cells': [{'text': '合同 Invoice', 'bbox': [1, 2, 80, 20]}]}]}]}
+                            'token_ids': ['p1-t1'], 'text_regions': [], 'cells': [{'text': '合同 Invoice', 'bbox': [1, 2, 80, 20]}]}]}]}
     validator.validate(json.loads(json.dumps(evidence)))
     invalid = copy.deepcopy(evidence)
     invalid['pages'][0]['tokens'][0]['bbox'] = [1, 2]

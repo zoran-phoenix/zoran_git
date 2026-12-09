@@ -7,7 +7,7 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from threading import Barrier
+from threading import Barrier, Event
 from uuid import uuid4
 
 import psycopg
@@ -240,3 +240,89 @@ def test_database_disconnect_cannot_publish_result(queued):
     change("UPDATE job SET heartbeat=now()-interval '3 minutes' WHERE id=%s", (queued['job'],))
     interrupt_stale()
     assert row(queued)['status'] == 'interrupted'
+
+
+@pytest.mark.parametrize('after_pulse', ['disabled', 'reactivated', 'retry', 'expired'])
+def test_real_pulse_disabled_owner_retains_only_same_valid_attempt(queued, monkeypatch, after_pulse):
+    from app import jobs, ocr
+
+    pulsed = Event()
+    real_heartbeat, real_recognize = jobs.heartbeat, ocr.recognize
+    results = []
+
+    def heartbeat(lease):
+        alive = real_heartbeat(lease)
+        if not alive:
+            pulsed.set()
+        return alive
+
+    def recognize(path):
+        change('UPDATE "user" SET is_active=false WHERE id=%s', (queued['owner'],))
+        assert pulsed.wait(25), 'real pulse did not detect disabled owner'
+        saved = row(queued)
+        assert saved['status'] == 'failed' and saved['error_category'] == 'owner_inactive'
+        if after_pulse in ('reactivated', 'retry'):
+            change('UPDATE "user" SET is_active=true WHERE id=%s', (queued['owner'],))
+        if after_pulse == 'retry':
+            change("UPDATE job SET status='pending',worker_id=NULL,error_category=NULL WHERE id=%s", (queued['job'],))
+            assert jobs.claim('replacement')['attempt'] == 2
+        if after_pulse == 'expired':
+            change("UPDATE job SET heartbeat=now()-interval '3 minutes' WHERE id=%s", (queued['job'],))
+        result = real_recognize(path)
+        results.append(result)
+        return result
+
+    monkeypatch.setattr(jobs, 'heartbeat', heartbeat)
+    monkeypatch.setattr(ocr, 'recognize', recognize)
+    assert jobs.run_one()
+    saved = row(queued)
+    if after_pulse in ('retry', 'expired'):
+        assert saved['stage_results'] == {}
+    else:
+        assert saved['stage_results']['ocr'] == results[0]
+        assert saved['status'] == 'failed' and saved['stage'] == 'ocr'
+        assert saved['error_category'] == 'owner_inactive'
+
+
+def test_resident_process_recovers_after_real_database_disconnect(queued):
+    name = 'task8-disconnect-' + uuid4().hex
+    child = subprocess.Popen([sys.executable, '-m', 'app.main'],
+                             env={**os.environ, 'PGAPPNAME': name})
+
+    def wait_for(check):
+        deadline = time.monotonic() + 35
+        while not check():
+            assert child.poll() is None, 'resident worker exited after DB disconnect'
+            assert time.monotonic() < deadline, 'resident worker did not recover'
+            time.sleep(0.05)
+
+    try:
+        wait_for(lambda: row(queued)['status'] == 'running')
+        with psycopg.connect(os.environ['TEST_ADMIN_DATABASE_URL']) as admin:
+            admin.execute('SELECT id FROM "user" WHERE id=%s FOR UPDATE', (queued['owner'],))
+
+            def terminate_waiting_connection():
+                admin.execute('SELECT pg_stat_clear_snapshot()')
+                pid = admin.execute("SELECT pid FROM pg_stat_activity WHERE application_name=%s AND wait_event_type='Lock'", (name,)).fetchone()
+                if pid:
+                    assert admin.execute('SELECT pg_terminate_backend(%s)', pid).fetchone()[0]
+                    return True
+                return False
+
+            wait_for(terminate_waiting_connection)
+        time.sleep(3)
+        assert child.poll() is None, 'resident worker exited after DB disconnect'
+        saved = row(queued)
+        assert saved['attempt'] == 1 and saved['stage_results'] == {}
+        change("UPDATE job SET heartbeat=now()-interval '3 minutes' WHERE id=%s", (queued['job'],))
+        wait_for(lambda: row(queued)['status'] == 'interrupted')
+        assert row(queued)['attempt'] == 1, 'uncertain job must not replay'
+        change("UPDATE job SET status='pending',worker_id=NULL,error_category=NULL WHERE id=%s", (queued['job'],))
+        wait_for(lambda: 'ocr' in row(queued)['stage_results'])
+        saved = row(queued)
+        assert saved['attempt'] >= 2
+        assert saved['stage_results']['ocr']['pages'][0]['tokens']
+    finally:
+        if child.poll() is None:
+            child.terminate()
+        child.wait(timeout=30)

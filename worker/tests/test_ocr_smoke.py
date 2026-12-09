@@ -32,6 +32,14 @@ def test_real_chinese_english_table_and_multipage():
             assert any(cell['text'] == 'SKU-001'
                        for table in page['tables']
                        for cell in table['cells'])
+            sku = next(cell for table in page['tables'] for cell in table['cells']
+                       if cell['text'] == 'SKU-001')
+            # Grid geometry must enclose the text with the actual ruled borders.
+            token = next(t for t in tokens if t['text'] == 'SKU-001')
+            assert sku['bbox'][0] < token['bbox'][0] - 10
+            assert sku['bbox'][2] > token['bbox'][2] + 10
+            assert sku['bbox'][1] < token['bbox'][1] - 5
+            assert sku['bbox'][3] > token['bbox'][3] + 5
     assert len(results['two-pages.pdf']['pages']) == 2
     upright = results['invoice.jpg']['pages'][0]
     oriented = results['rotated-exif.jpg']['pages'][0]
@@ -47,3 +55,46 @@ def test_invalid_input_raises(tmp_path, name, data):
     path.write_bytes(data)
     with pytest.raises(Exception):
         recognize(str(path))
+
+
+def test_model_integrity_checked_before_predictor(monkeypatch):
+    import paddle.inference as inference
+    from app import ocr
+
+    ocr.engines.cache_clear()
+    original_read = Path.read_bytes
+
+    def corrupt(path):
+        if '.paddleocr' in path.parts:
+            return b'corrupt-model'
+        return original_read(path)
+
+    def forbidden(config):
+        pytest.fail('predictor loaded before model integrity check')
+
+    monkeypatch.setattr(Path, 'read_bytes', corrupt)
+    monkeypatch.setattr(inference, 'create_predictor', forbidden)
+    with pytest.raises(ValueError, match='Model integrity mismatch'):
+        ocr.engines()
+
+
+@pytest.mark.parametrize('scale', [1, 2])
+def test_grid_comes_from_borders_and_combines_tokens(scale):
+    import cv2
+    import numpy as np
+    from app.ocr import ruled_cells
+
+    image = np.full((300 * scale, 500 * scale, 3), 255, dtype=np.uint8)
+    tokens = [{'text': text, 'bbox': [v * scale for v in bounds]}
+              for text, bounds in [('part', [50, 50, 90, 70]),
+                                   ('one', [100, 50, 140, 70]),
+                                   ('two', [270, 160, 310, 180])]]
+    assert ruled_cells(image, tokens) == [], 'text regions cannot invent a grid'
+    for x in (20, 240, 470):
+        cv2.line(image, (x * scale, 20 * scale), (x * scale, 270 * scale), (0, 0, 0), 3)
+    for y in (20, 140, 270):
+        cv2.line(image, (20 * scale, y * scale), (470 * scale, y * scale), (0, 0, 0), 3)
+    cells = ruled_cells(image, tokens)
+    assert len(cells) == 4
+    assert [cell['text'] for cell in cells] == ['part one', '', '', 'two']
+    assert all(cell['bbox'][2] - cell['bbox'][0] > 200 * scale for cell in cells)

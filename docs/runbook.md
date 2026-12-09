@@ -190,6 +190,6 @@ docker compose --env-file .env.task8 -p wm-test-task8 -f compose.test.yml run --
 docker compose --env-file .env.task8 -p wm-test-task8 -f compose.test.yml up -d --wait api frontend worker
 ```
 
-生产初始化用模型卷 `<project>_models`；测试为 `<project>_test-models`。不删除已有卷。uploads为API生成的随机key，worker只读并校验大小/hash；模型卷持久化，首次需要下载5个模型，官方下载异常最多3次后明确阻塞，不切云/GPU。失心跳2分钟转interrupted，由用户/jobs/{id}/retry主动重试；数据库断开不自动重放不确定提交。
+生产初始化用模型卷 `<project>_models`；测试为 `<project>_test-models`。不删除已有卷。uploads为API生成的随机key，worker只读并校验大小/hash；模型卷持久化，首次需要下载5个模型，官方下载异常最多3次后明确阻塞，不切云/GPU。失心跳2分钟转interrupted，由用户/jobs/{id}/retry主动重试；数据库断开仅在常驻轮询边界记录异常类型并等待2秒重连，不自动重放不确定提交；恢复后可消费新任务或用户主动retry。
 
-OCR成功先落stage_results.ocr并进入pending structure；随后明确failed/model_unavailable，保留OCR。Task11尚未配置，不能认为整链succeeded。bbox是EXIF正向图/PDF144DPI像素；不支持无方向元数据任意90度扫描自动纠偏。真实表格HTML可能合并行，tables.cells仅真实表内OCR文本框，不能当可靠网格行列；Task8 smoke不等于真实提取准确率验收。模型hash、依赖版本、CPU耗时和已知限制见task-8-report.md与worker/README.md。
+OCR成功先落stage_results.ocr并进入pending structure；随后明确failed/model_unavailable，保留OCR。Task11尚未配置，不能认为整链succeeded。bbox是EXIF正向图/PDF144DPI像素；不支持无方向元数据任意90度扫描自动纠偏。SLANet原始HTML保留且可能合并行；tables.cells由OpenCV真实闭合线框恢复并聚合框内OCR tokens，无闭合线框则为空，text_regions单独保留表内OCR文字片段；Task8 smoke不等于真实提取准确率验收。模型hash、依赖版本、CPU耗时和已知限制见task-8-report.md与worker/README.md。

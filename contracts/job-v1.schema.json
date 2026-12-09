@@ -133,7 +133,8 @@
                     "bbox",
                     "html",
                     "token_ids",
-                    "cells"
+                    "cells",
+                    "text_regions"
                   ],
                   "properties": {
                     "bbox": {
@@ -152,7 +153,27 @@
                     },
                     "cells": {
                       "type": "array",
-                      "description": "Real table-crop OCR text regions, not guaranteed grid cells or row/column assignments",
+                      "description": "Cells enclosed by detected ruled borders in page coordinates; empty when no closed grid is detected",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "text",
+                          "bbox"
+                        ],
+                        "properties": {
+                          "text": {
+                            "type": "string"
+                          },
+                          "bbox": {
+                            "$ref": "#/$defs/bbox"
+                          }
+                        }
+                      }
+                    },
+                    "text_regions": {
+                      "type": "array",
+                      "description": "Table-crop OCR text regions; these are not grid cells",
                       "items": {
                         "type": "object",
                         "additionalProperties": false,

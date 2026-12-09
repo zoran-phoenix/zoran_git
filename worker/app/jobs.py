@@ -79,11 +79,13 @@ def claim(worker_id=WORKER_ID):
     return None
 
 
-def locked_execution(conn, lease):
+def locked_execution(conn, lease, *, retain_history=False):
     owner = conn.execute('SELECT id,is_active,must_change_password FROM "user" WHERE id=%s FOR UPDATE', (lease['owner_id'],)).fetchone()
     source = conn.execute('SELECT id,owner_id,version FROM shipment WHERE id=%s FOR UPDATE', (lease['shipment_id'],)).fetchone()
     job = conn.execute('SELECT * FROM job WHERE id=%s FOR UPDATE', (lease['id'],)).fetchone()
-    if (job is None or job['status'] != 'running' or job['worker_id'] != lease['worker_id']
+    history_only = (retain_history and job is not None and job['status'] == 'failed'
+                    and job['error_category'] == 'owner_inactive' and job['stage'] == 'ocr')
+    if (job is None or (job['status'] != 'running' and not history_only) or job['worker_id'] != lease['worker_id']
             or job['attempt'] != lease['attempt'] or job['stage'] != lease['stage']):
         raise LeaseLost('Execution superseded')
     fresh = conn.execute("SELECT heartbeat IS NOT NULL AND heartbeat >= now()-interval '2 minutes' AS fresh FROM job WHERE id=%s", (job['id'],)).fetchone()['fresh']
@@ -107,9 +109,9 @@ def heartbeat(lease):
 def finish(lease, result):
     validate_ocr(result)
     with connection() as conn:
-        job, owner, source = locked_execution(conn, lease)
+        job, owner, source = locked_execution(conn, lease, retain_history=True)
         results = {**job['stage_results'], 'ocr': result}
-        if not identity_valid(owner, source):
+        if job['status'] == 'failed' or not identity_valid(owner, source):
             status, stage, category = 'failed', 'ocr', 'owner_inactive'
         elif not current(conn, job, source):
             status, stage, category = 'failed', 'ocr', 'source_changed'
@@ -159,7 +161,7 @@ def run_one():
         while not stop.wait(15):
             try:
                 if not heartbeat(lease):
-                    lost.set()
+                    # Revocation blocks advancement; finish may retain this attempt's history.
                     return
             except (LeaseLost, psycopg.Error):
                 lost.set()

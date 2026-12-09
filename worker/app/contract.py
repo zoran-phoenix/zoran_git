@@ -25,7 +25,7 @@ def validate_ocr(value):
         for table in page['tables']:
             if not set(table['token_ids']) <= page_ids:
                 raise ValueError('Table references unknown tokens')
-            for region in [table, *table['cells']]:
+            for region in [table, *table['cells'], *table['text_regions']]:
                 x1, y1, x2, y2 = region['bbox']
                 if not (0 <= x1 < x2 <= page['width'] and 0 <= y1 < y2 <= page['height']):
                     raise ValueError('Table evidence outside page')

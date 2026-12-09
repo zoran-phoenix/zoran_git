@@ -66,3 +66,38 @@ warnings：PaddleOCR/setuptools/pkg_resources、PyMuPDF SWIG弃用；测试关�
 
 
 最终故障注入后全量验证：`C run --rm --no-deps worker-tests uv run --frozen pytest -q --tb=short` → **23 passed /7 warnings /29.57秒**，含SIGKILL、真实PG连接断开、真实OCR与数据库。新增故障测试为既有中断行为刻画测试（首次即绿），不冒称它们经历RED→GREEN；产品接口与表格证据的RED记录见上。最终ruff F检查与diff检查通过，四服务已恢复运行。
+
+
+## Fixround1（2026-12-10，BASE 698f30a）
+
+独立修复，未使用子代理。已阅读本任务目录task-8-review-result.md、task-8-brief.md和本报告。仅处理三个finding与附带的predictor前hash顺序；未改样本图片、依赖版本、模型、UI或业务答案。
+
+### 根因、实现与attempt计数
+
+1. 表格：原cells确实是boxes/rec_res文字框。独立尝试#1（上轮尺寸768/1024调整）失败，#2（上轮合成行高调整）失败；原task8-cell-red.log、task8-cell-compact.log等保持原样。此次#3采用GitHub OpenCV 4.11.0官方morph_lines_detection.py方向形态学管线（GitHub contents API真实读取成功），以横纵线mask的RETR_CCOMP子轮廓获取闭合单元格，再按坐标聚合真实页OCR tokens。没有硬编码SKU、表格坐标、行列数；不再调整图片。SLANet html原样保留，片段改名text_regions；cells现在是真实闭合线框，可含空格，未检测闭合线框则为空。精确SKU-001断言同时要求网格bbox明显包围文字bbox，防止文字片段冒充。真实PNG/JPEG/EXIF JPEG/两页PDF全部通过。累计三次尝试、前两次失败、第三次成功，因此未触发三次失败BLOCKED。独立双尺度四格测试检查边框、同格多token聚合、空格和无边框时不造格（测试为实现后补充，不冒称先红）。
+2. pulse：账号停用先使job failed，随后lost与running校验拒绝历史。修复仅允许finish在owner_inactive/ocr失败状态下继续校验同worker+attempt+stage及2分钟租约并保存历史；始终保持failed/ocr，即使账号恢复也不推进。真实15秒pulse同步等待后才进行真实OCR，覆盖停用、重新启用、replacement attempt、过期四种时序；旧attempt和过期结果不写入。修复尝试#1成功。
+3. DB：真实常驻python -m app.main在finish锁定连接被pg_terminate_backend后exit1。仅在main轮询边界捕获psycopg.Error，记录异常类型、等待2秒后以新连接继续轮询；不重放run_one，不改pending/failed/interrupted语义。进程测试用PGAPPNAME定位真实锁等待连接并终止，证明进程存活、不确定作业无结果且attempt仍1、过期interrupted、显式retry后同进程保存真实OCR。首次测试需清除pg_stat_activity事务快照才看到新连接，该测试问题日志保留；不计产品修复失败。修复尝试#1成功。
+4. hash：沿用已有predictor工厂兼容补丁，在上游下载完成后、调用真实native create_predictor之前验证该模型目录清单内全部文件；未列清单直接拒绝。没有改变首次下载路径。损坏模型测试确认真实predictor从未进入。修复尝试#1成功。
+
+### 真实命令与输出
+
+以下C为完整前缀：`docker compose --env-file .env.task8 -p wm-test-task8 -f compose.test.yml`。原日志与本轮日志均保留在ignored `.superpowers/sdd/2026-12-08-build-logistics-agent-demo/`，没有覆盖原失败证据或输出secret。
+
+- RED：`C run --rm --no-deps worker-tests uv run --frozen pytest tests/test_ocr_smoke.py tests/test_jobs.py -k 'real_chinese or real_pulse or resident_process' -q --tb=short` → `4 failed, 2 passed, 21 deselected, 7 warnings in 120.64s`。原始输出：`assert 121.0 < (120.0 - 10)`；pulse disabled/reactivated均`KeyError: 'ocr'`；进程测试首次统计快照超时。日志task8-fixround1-red.log。
+- DB明确RED：`C run --rm --no-deps worker-tests uv run --frozen pytest tests/test_jobs.py -k resident_process -q --tb=short` → `1 failed, 22 deselected in 11.23s`；`resident worker exited after DB disconnect`，`poll() == 1`，`psycopg.errors.AdminShutdown: terminating connection due to administrator command`，栈为main→run_one→finish→locked_execution。日志task8-fixround1-db-red.log。
+- hash RED：`C run --rm --no-deps worker-tests uv run --frozen pytest tests/test_ocr_smoke.py -k model_integrity -q --tb=short` → `1 failed, 4 deselected, 7 warnings in 4.42s`；`Failed: predictor loaded before model integrity check`。日志task8-fixround1-hash-red.log。
+- GREEN：`C run --rm --no-deps worker-tests uv run --frozen pytest tests/test_ocr_smoke.py tests/test_jobs.py -k 'real_chinese or real_pulse or resident_process or model_integrity' -q --tb=short` → `7 passed, 21 deselected, 7 warnings in 102.10s`。日志task8-fixround1-green.log。
+- 完整worker suite：`C run --rm --no-deps worker-tests uv run --frozen pytest -q --tb=short` → `31 passed, 7 warnings in 114.42s`。含真实OCR、DB、pulse、SIGKILL、断连及显式retry恢复，无skip。日志task8-fixround1-suite.log。
+- `C build worker` → `worker Built`，冻结依赖缓存复用，基础镜像registry元数据等待约90秒后成功。日志task8-fixround1-build.log。
+- 非root：`C run --rm --no-deps worker uv run --frozen pytest tests/test_ocr_smoke.py tests/test_contract.py -q --tb=short` → `8 passed, 7 warnings in 18.64s`。日志task8-fixround1-nonroot.log。
+- `C run --rm --no-deps worker python /app/contracts/test_ocr_v1.py`和test_job_v1.py → `OCR v1 contract valid and malformed coordinates rejected`、`job-v1 JSON Schema: valid wire and 5 invalid cases verified; no application imports`。Python3.14 api以`uv run --with jsonschema python /app/contracts/<同文件>`均输出相同通过结果。
+- 宿主uvx不可用（环境失败，不计TDD红灯）；改为`C run --rm --no-deps -v <repo>/worker:/task8:ro api uv run --with ruff ruff check --select F /task8/app /task8/tests /task8/provision.py` → `All checks passed!`。`git diff --check`与`C config --quiet`通过。
+- `C up -d --wait --no-build worker` → worker重新创建并启动；`C ps`四服务运行、api/db健康；`C exec -T worker id` → `uid=10001 gid=10001 groups=10001`。不删卷、不操作其他项目。
+
+### 作者自审
+
+使用requesting-code-review检查项自行审阅完整diff及调用链，遵照用户不使用子代理；不能冒称独立第三方评审。没有在业务函数吞DB错误，只有常驻主循环边界重连。failed历史通道仍有worker/attempt/stage/heartbeat fencing；retry竞争在相同锁序内拒绝旧结果。闭合线框恢复只承诺此任务的有线网格门槛，原始SLANet HTML仍可能合并行；无框/断线/倾斜业务表格准确率未验证。text_regions是新明确命名，已有历史JSON不改写，未来消费者必须区分上轮旧cells语义。本轮没有任何消费者读取tables.cells；backend contracts回归另列最终结果。
+
+未验证：空模型卷重下载、整Docker网络断网、其他CPU、真实业务95%准确率和Task11；均未扩展为本次修复要求。UI未改，按要求不重跑browser。保留既有Paddle/pkg_resources/PyMuPDF弃用警告及既有模型卷标签warning。
+
+最终backend：`C run --rm --no-deps api uv run --frozen pytest -q --tb=short` → `323 passed, 1 warning in 56.44s`，既有AnyIO CallSpec2弃用警告；日志task8-fixround1-backend.log。本轮三个finding修复状态DONE（限Task8本次修复验收，不代表Task11/真实业务整链DONE）。
