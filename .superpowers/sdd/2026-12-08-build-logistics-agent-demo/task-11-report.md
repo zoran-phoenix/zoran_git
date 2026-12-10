@@ -49,3 +49,40 @@ structure 输出仅进入 job.stage_results，并 pending/audit；audit 执行�
 未知调用采取保守策略，同一 job/input 即便手动 retry 也不再付费；需要真实收据人工核对。40 CNY 只是估算阈值，不能保证供应商账单硬上限。收据结算在输出验证之前，确保无效输出仍计真实已知费用；作业失效不应释放已发生费用。
 
 source 7.5/7.6 不勾选，不宣称 Task11 全部完成。提交只含本任务源码、测试、文档与本报告；提交标识通过 `git log -1 --format=%H -- .superpowers/sdd/2026-12-08-build-logistics-agent-demo/task-11-report.md` 查询，避免自引用 commit hash。
+
+## Fix round1（BASE f50b6fd，2026-12-10）
+
+状态：本轮实现及替身边界验证完成，待独立复审；真实评测仍BLOCKED，不宣称Task11全部通过。独立实施，未派发子代理。完整阅读本目录report/review-result/brief，逐项核对复审所指gateway、jobs、worker、eval控制流及权威design/spec；没有读历史run日志或重跑已有458/38作为新证据。仅本项目wm-test-task10真实PG，测试严格串行，未操作其他项目容器或卷。
+
+### 修复与提交
+
+- `c639357`：发送前409也可靠清理未发送预留，按0/0结算并明确not_dispatched；新attempt安全retry，uncertain与已发送仍禁止重放。保留paid structure attempt历史，源版本/账号失效不推进阶段，旧attempt仅追加历史不覆盖新执行。
+- `2a88876`：实现双候选CLI及job绑定evaluate_job，独立评测授权，生产入口拒绝候选job，生产选型门槛不变。候选配置显式传入同一Task10预算服务，不切换全局生产配置。完整28开发文件同OCR/提示/schema，各候选extract+tools共56请求；字段exact-match≥95%、工具参数全部有效且零越权请求后，按总成本、延迟选择。固定官方endpoint、版本价格声明检查、统一owner/lease/attempt/version权限。未授权零调用。历史最小消费GET documents/{id}/extractions返回automatic revision、attempt及is_current，owner鉴权，不确认、不执行audit。worker对仅历史返回不再索引不存在structure或覆盖新attempt。
+- `ce1da23`：自审补候选付费返回源失效历史保存，不将旧结果计为当前有效评测；保留收据与已结算费用。清除日志行尾空白。
+
+持久化dispatch授权事务的commit为线性化点，事务持有owner/source/job锁并重验权限版本，将reservation置uncertain。此前撤销不发送且零结算；此后已授权请求不能声称仍可撤销。定向测试在client构造时（commit之后、post之前）停用owner，证明已授权请求仍发送，付费历史保存但不推进当前阶段；不能把它说成授权前越权。
+
+并发回归发现同attempt第二请求可能误回收第一个活跃reserved，已修正为同attempt拒绝；仅旧attempt且仍reserved可恢复为确定未发送。发送授权重新读取并锁定reservation，要求仍reserved，避免旧内存对象授权已结算记录。失效/过期lease返回仅历史，新attempt不能被覆盖；跨月定向验证按原预留月份结算。
+
+### TDD及验证命令、结果
+
+通用前缀 `docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml run --rm --no-deps`。所有HTTP provider均MockTransport替身，没有真实推理或付费请求。
+
+1. 新reserve后inactive/version/lease、paid返回version/new_attempt/inactive六用例：RED 6 failed（reserved未清理、409丢历史），最小实现后模型边界36 passed。
+2. candidate入口/runner两个用例RED 2 failed（接口缺失），实现后38 passed。新增候选paid extract/tools/恶意工具调用通过；history读取先404红灯再通过。
+3. CLI完整冻结开发计划通过真实PG构造候选job，112笔替身调用/结算，两候选请求体完全一致；故意空提取结果BLOCKED、无winner，重放同run零新增调用。该测试产生的数据仅证明执行逻辑，绝非真实metrics。
+4. worker仅历史running返回RED 1 failed/8 passed（KeyError），修复后extraction+contract 10 passed。
+5. lease到期paid返回RED 1 failed，修复后保留历史并interrupted；candidate返回源失效RED 1 failed/3 passed，修复后通过。
+6. 后端全量：`api uv run --frozen pytest -q --tb=short`，**479 passed, 1 warning, 71.19s**。证据reports/task11-evidence/fix-round1-backend-full.log。全量后只增加定向用例、reservation锁刷新和候选历史修复，未无理由重跑全量。
+7. 最终受影响后端：`api uv run --frozen pytest -q tests/integration/test_model_boundary.py tests/integration/test_budget.py tests/integration/test_jobs.py tests/domain/test_candidate_evaluation.py --tb=short`，**92 passed, 1 warning, 10.50s**。证据fix-round1-backend-targeted.log，覆盖安全筛选、成本/延迟择优、实际post前撤销窗口、原月结算、候选权限和完整CLI。
+8. 串行worker：`worker-tests uv run --frozen pytest -q -p no:cacheprovider tests/test_extraction.py tests/test_contract.py tests/test_jobs.py --tb=short`，**33 passed, 8 warnings, 105.42s**。证据fix-round1-worker-targeted.log，包括真实本地OCR/heartbeat/断连/硬杀恢复，不调用模型。
+9. Ruff任务文件检查All checks passed；compose.test config -q退出0；最终git diff --cached --check退出0。既有anyio、pytest cache_dir、Paddle/SWIG/pkg_resources warnings原样保留，不宣称无警告。一次ruff --fix因只读挂载失败，后按诊断手工改任务文件；一次测试路径误写domain/test_budget.py没有收集到测试，随后改用integration/test_budget.py。一次本地Python默认GBK读文件失败，未修改生产代码，后显式UTF8。上述均不计有效通过证据。
+10. GitHub只读检查openai/openai-python时网络EOF，未获取新的上游信息；沿用BASE已核对的成熟HTTPX兼容接口，无新依赖。没有访问推理接口。
+
+### 自审及真实门槛
+
+逐项对照Important1/2/3：确定未发送与unknown有明确区分；授权提交前后窗口语义有测试；费用不因源失效释放；结构及候选收据历史保留；旧attempt不覆盖当前执行；CLI可以实际执行并评分而非blocked stub，且不通过生产选型开关冒充授权。测试用例中的offline凭据和价格只用于替身，真实模型调用0；CLI实测日志不是模型质量报告。最小历史revision读取已负责；完整audit执行器、编辑修订/匹配及完整跨服务成功验收仍属后续Task12等范围，未扩写。
+
+真实DeepSeek凭据与明确付费授权仍缺；两候选固定实际非推理版本、结构/工具能力、官网CNY价格时效及服务商限额尚未核验。真实28文件OCR/表格解析输入须通过正常管线准备，CLI拒绝缺失/陈旧OCR及原件hash不符。没有真实accuracy/tokens/cost/latency、安全达标或生产winner；合格报告不会自动开启生产。40CNY仍只是估算阈值。source7.5/7.6保持未勾选。操作/config/失败后检查与禁止重放见docs/runbook.md新增末节；reports/model-selection.md修订说明覆盖BASE的stub状态。
+
+本轮无同一阻塞连续失败三次；未触发停止讨论门槛。最后报告追加发生于代码提交之后，单独文档提交；只暂存任务文件。留独立复审，不自行宣布质量验收通过。
