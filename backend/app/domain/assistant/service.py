@@ -27,6 +27,7 @@ from app.domain.budget import gateway
 from app.domain.budget import service as budget
 from app.domain.budget.models import UsageReservation
 from app.domain.documents.models import Document
+from app.domain.drafts.models import NotificationConfirmation, NotificationDraft
 from app.domain.jobs.models import Job
 from app.domain.quotes.models import QuoteSelection
 from app.domain.shipments.service import check_actor, get_shipment, owned_shipment
@@ -63,6 +64,18 @@ def sources(session, source):
     result["tracking"] = clock.model_dump(mode="json") if clock else None
     selection = session.get(QuoteSelection, source.id, populate_existing=True)
     result["selection"] = selection.model_dump(mode="json") if selection else None
+    # Draft revisions are immutable; IDs/versions detect changes without copying text.
+    result["drafts"] = [
+        {"id": str(identifier), "version": version}
+        for identifier, version in session.exec(
+            select(NotificationDraft.id, NotificationDraft.version)
+            .join(NotificationConfirmation,
+                  NotificationConfirmation.id == NotificationDraft.confirmation_id)
+            .where(NotificationConfirmation.shipment_id == source.id,
+                   NotificationConfirmation.owner_id == source.owner_id)
+            .order_by(NotificationDraft.id)
+        ).all()
+    ]
     return result
 
 

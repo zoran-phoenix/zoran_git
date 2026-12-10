@@ -164,6 +164,96 @@ def run_job(db, owner, confirmation, *, regenerate=False):
     )
 
 
+@pytest.mark.parametrize("change", ["generate", "edit"])
+def test_draft_change_invalidates_assistant_evidence(db, confirmed, monkeypatch, change):
+    import json
+
+    from app.domain.assistant import service as assistant
+    from app.domain.drafts import service
+    from tests.integration.test_assistant import install, reply
+
+    owner, shipment, _, _, confirmation = confirmed
+    protocol(monkeypatch)
+    assert run_job(db, owner, confirmation).status == "succeeded"
+    original = service.list_drafts(db, owner, shipment.id)[0]
+    conversation = assistant.create_conversation(db, owner, shipment.id, uuid4())
+
+    def read_drafts():
+        calls = []
+        def handler(request):
+            calls.append(json.loads(request.content))
+            if len(calls) == 1:
+                return reply([("read-drafts", {})])
+            from app.domain.assistant.models import AssistantTool
+            tool = db.exec(select(AssistantTool).where(AssistantTool.turn_id ==
+                assistant.read_conversation(db, owner, conversation.id).turns[-1].id)).first()
+            return reply(content=json.dumps({"category": "business", "text": "已读取草稿",
+                                             "citations": [str(tool.id)]}))
+        install(monkeypatch, handler)
+        return assistant.run_turn(db, owner, conversation.id, shipment.id, "读取草稿", uuid4())
+
+    turn = read_drafts()
+    assert turn.is_success and turn.is_current and turn.tools[0].is_current
+    assert turn.tools[0].result["drafts"][0]["text"] == original.text
+    before = assistant.sources(db, service.owned_shipment(db, owner, shipment.id))
+    foreign = copy_case(db, owner, "delayed")
+    foreign_before = assistant.sources(db, service.owned_shipment(db, owner, foreign.id))
+    if change == "generate":
+        protocol(monkeypatch)
+        assert run_job(db, owner, confirmation, regenerate=True).status == "succeeded"
+    else:
+        service.edit_draft(db, owner, original.id, original.version, "Edited persisted draft")
+    after = assistant.sources(db, service.owned_shipment(db, owner, shipment.id))
+    assert assistant.sources(db, service.owned_shipment(db, owner, foreign.id)) == foreign_before
+    assert before["drafts"] == [{"id": str(original.id), "version": original.version}]
+    assert {k: v for k, v in before.items() if k != "drafts"} == {
+        k: v for k, v in after.items() if k != "drafts"}
+    history = assistant.read_conversation(db, owner, conversation.id).turns[0]
+    assert not history.is_current
+    assert not history.tools[0].is_current
+
+    def followup(request):
+        context = json.loads(json.loads(request.content)["messages"][1]["content"])
+        assert context["history_untrusted"][0]["is_current"] is False
+        return reply(content=json.dumps({"category": "clarification", "field": "change_target"}))
+    install(monkeypatch, followup)
+    assert assistant.run_turn(db, owner, conversation.id, shipment.id, "继续", uuid4()).is_success
+
+
+@pytest.mark.parametrize("boundary", ["model", "tool"])
+def test_draft_change_rechecked_during_assistant_turn(db, confirmed, monkeypatch, boundary):
+    import json
+
+    from app.domain.assistant import service as assistant, tools
+    from app.domain.drafts import service
+    from tests.integration.test_assistant import install, reply
+
+    owner, shipment, _, _, confirmation = confirmed
+    protocol(monkeypatch)
+    assert run_job(db, owner, confirmation).status == "succeeded"
+    original = service.list_drafts(db, owner, shipment.id)[0]
+    conversation = assistant.create_conversation(db, owner, shipment.id, uuid4())
+    def edit():
+        service.edit_draft(db, owner, original.id, original.version, "Changed during dispatch")
+    execute = tools.execute
+    def changed_tool(*args):
+        result = execute(*args)
+        edit()
+        return result
+    if boundary == "tool":
+        monkeypatch.setattr(tools, "execute", changed_tool)
+    def handler(request):
+        if boundary == "model":
+            edit()
+            return reply(content=json.dumps({"category": "clarification", "field": "change_target"}))
+        return reply([("read-drafts", {})])
+    install(monkeypatch, handler)
+    turn = assistant.run_turn(db, owner, conversation.id, shipment.id, "读取草稿", uuid4())
+    assert turn.status == "failed" and turn.error_category == "source_changed"
+    assert not turn.is_current
+    assert all(not tool.is_current for tool in turn.tools)
+
+
 def test_paid_result_during_delivery_is_history(db, confirmed, monkeypatch):
     from app.domain.drafts import service
 
