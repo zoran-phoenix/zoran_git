@@ -2,7 +2,7 @@
 
 基线 `59c9d0d03686347d90e9fae4fc23bdab364b0721`，交付版本为本报告所在 Git commit。独立执行，无子代理；待控制器独立 review。完整命令、退出码、版本、63个spec场景映射与局限见 [reports/final-acceptance.md](reports/final-acceptance.md)。
 
-本轮不访问日常项目卷，只新建 `wm-test-task18-*` 项目与 ignored env；无真实模型请求。新增 PowerShell backup/restore（pg_dump/pg_restore+uploads tar+manifest SHA-256），停自身API/worker形成一致性维护窗口，finally恢复原运行状态；拒越界/链接/非隔离项目、损坏备份、已存在恢复目标，不删除任何卷。恢复前后校验所有业务UUID/内容与25份原件hash，历史审核/修订/报价/轨迹/草稿及unknownusage保留；fresh未知paidjob恢复中断，恢复栈真实启动/restart后0自动付费dispatch。恢复中出错保留隔离目标，换新项目，不覆盖。
+本轮不访问日常项目卷，只新建 `wm-test-task18-*` 项目与 ignored env；无真实模型请求。新增 PowerShell backup/restore（pg_dump/pg_restore+uploads tar+manifest SHA-256），停自身API/worker形成一致性维护窗口，finally恢复原运行状态；拒越界/链接/非隔离项目、损坏备份、已存在恢复目标，不删除任何卷。恢复前后校验所有业务UUID/内容与25份原件hash，历史审核/修订/报价/轨迹/草稿及unknownusage保留；fresh未知paidjob恢复中断，恢复栈真实启动/restart后作业保持中断（原claim检查不构成独立worker网络观测）。恢复中出错保留隔离目标，换新项目，不覆盖。
 
 定向RED：PowerShell安全脚本缺失、backend恢复模块缺失（5 failed），手机13px checkbox、badge颜色阴影transition、助手继承上游animation filter、旧阶段一“无草稿”断言与补录cwd问题均有失败证据。最小修复CSS/测试配置；全后端、worker真实OCR、正式build及浏览器结果详见最终报告补充。新测试snapshot内容非仅counts，脚本拒危险目标，63场景映射和真实门槛不勾由unittest检查。
 
@@ -14,4 +14,11 @@
 
 最终精确通过结果与commit后状态见报告末尾补充。
 
-最终验证：完整backend **774 passed/142.08s，退出0**；worker完整 **43 passed/119.93s，退出0**（另真实OCR smoke8 passed/34.44s）；正式frontend build **退出0**；全Playwright串行 **38 passed/3.2m，退出0**；unittest全部 **9 passed，退出0**；OpenSpec strict、Ruff、diffcheck通过。最终脚本真实backup+restore再次退出0，恢复启动/restart后25文件hash及业务UUID/历史全表摘要一致，未知paidjob interrupted/unknownusage保留/0自动dispatch。作者自审已完成，控制器须独立review；真实模型门槛保持pending，未声称整体acceptance。提交仅任务文件，无env/敏感备份/巨型日志。
+最终验证：完整backend **774 passed/142.08s，退出0**；worker完整 **43 passed/119.93s，退出0**（另真实OCR smoke8 passed/34.44s）；正式frontend build **退出0**；全Playwright串行 **38 passed/3.2m，退出0**；unittest全部 **9 passed，退出0**；OpenSpec strict、Ruff、diffcheck通过。最终脚本真实backup+restore再次退出0，恢复启动/restart后25文件hash及业务UUID/历史全表摘要一致，未知paidjob interrupted/unknownusage保留；历史claim检查仅证明领取资格。作者自审已完成，控制器须独立review；真实模型门槛保持pending，未声称整体acceptance。提交仅任务文件，无env/敏感备份/巨型日志。
+
+
+Task18fixround1（BASE `807fa5e`）：仅测试与报告修复，无产品/CSS/依赖锁变更。指定 `task-18-review-result.md` 不在工作区，按用户列明唯一 Important+Minor 执行。真实PG中加载原worker `run_one`、context、内部FastAPI extract和gateway，仅内部HTTP/供应商HTTP传输替换；供应商替身记录并抛错，绝不联网。恢复正常时连续执行循环不领取、不dispatch，OCR历史和uncertain usage整行（含未知token为None）不变；pending正对照证明真实路径可达供应商，已有unknown usage则真实gateway失败且不重发。恢复误改pending的临时覆盖变异先RED 2 failed，恢复后GREEN，详见最终报告精确命令。旧utils verify移除无意义provider计数，仅声称claim eligibility；本轮是进程内协议测试，不声称观察了独立重启worker网络。
+
+Minor扫描全部业务keyframes（含assistant-exit），仅允许transform/opacity；运行时同步截获关闭状态，在普通/减少动态下验证真实动画属性、≤400ms或关闭且卸载。assistant-exit临时注入width先RED 1 failed，随后恢复原CSS GREEN。未修改现有合规CSS。历史774/43/38全套是BASE原轮结果，本轮按授权只跑必要覆盖；source真实模型门槛仍pending，历史hash/unknown数据不改。作者自审完成后交控制器scoped review，最终本轮结果见 reports/final-acceptance.md 的fixround1节。
+
+本轮scoped结果：backend restore/jobs/model-boundary **81 passed/32.72s**；worker jobs/extraction **34 passed/107.13s**；mobile-motion **3 passed/3.9s**；验收映射/source gate **2 passed**；Ruff与diffcheck退出0。既有警告及RED/调试失败如实记于最终报告。仅相关5文件提交，待控制器scoped review；真实source门槛pending。

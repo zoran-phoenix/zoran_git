@@ -39,7 +39,7 @@ GitHub 先检索 PostgreSQL Docker/PowerShell 成熟方案，实际阅读 `prodr
 
 配套备份包括60票、21单证、28修订、32审核、34报价、406轨迹事件、10通知草稿历史、7用量、4Excel预检；25个受保护原件/预检hash。UUID、行内容/历史、文件hash全部匹配，不仅比较数量。摘要仅规范化原running→restore_interrupted这一显式转换，其他作业状态/错误也纳入hash。未知usage和reserved保留。
 
-恢复后显式provision受限ocr_worker及新模型缓存，`R up -d --wait api frontend worker` → 0，`R restart api worker frontend` → 0；`R run --rm api uv run --frozen python -m tests.utils.task18_recovery verify` → 0。新鲜未知付费job为restore_interrupted，旧heartbeat_lost也保持interrupted，uncertain预留均保留，自动付费dispatch=0（verify-module.log / restarted-proof.log）。再次 `R run --rm api uv run --frozen python -m app.domain.recovery snapshot`，全表摘要差异=[]、25文件hash相同（compare-restart.log）。模型HTTP仅测试MockTransport，业务服务和PG真实；0dispatch证据同时受无key/未授权配置与真实claim状态约束。
+恢复后显式provision受限ocr_worker及新模型缓存，`R up -d --wait api frontend worker` → 0，`R restart api worker frontend` → 0；`R run --rm api uv run --frozen python -m tests.utils.task18_recovery verify` → 0。新鲜未知付费job为restore_interrupted，旧heartbeat_lost也保持interrupted，uncertain预留均保留（verify-module.log / restarted-proof.log；旧provider计数只包住claim，不能证明dispatch次数）。再次 `R run --rm api uv run --frozen python -m app.domain.recovery snapshot`，全表摘要差异=[]、25文件hash相同（compare-restart.log）。历史verify仅检查真实claim资格；未对独立重启worker安装供应商替身或观测其网络，不能声称其0dispatch。新协议执行证据见fixround1节。
 
 覆盖现有目标实测：相同restore命令再次运行 → 预期退出1，`Target project already exists; refusing overwrite`（refuse-existing.log），没有删卷。损坏manifest拒绝由PowerShell unittest实际执行。备份失败恢复实测：仅在恢复副本中移开DB登记原件，backup → 预期退出1/Missing original，finally恢复api/worker；ps仍api/db/frontend/worker，原文件已归还（backup-failure2.log / failure-services2.log）。首次选中了孤立原件不触发失败，记录为一次成功备份而非失败证明。
 
@@ -144,3 +144,28 @@ GitHub 先检索 PostgreSQL Docker/PowerShell 成熟方案，实际阅读 `prodr
 - 按reviewer清单独立自审脚本→卷/目录边界→停写finally→二进制dump→tar→hash→空目标事务恢复→实际上传/全表比较→旧租约/unknownusage→启动重启→UI动效与协议边界。用户要求无子代理，因此为作者自审，弱于控制器独立review。没有合并/部署/删除资源。未判定项：真实模型语义和全格式指标按明确授权边界blocked，风险是尚不能声称整体产品acceptance；既有报价datetime漂移保留。
 - 脚本范围仅Windows PowerShell7本机隔离测试Compose；维护窗口不允许另起写入命令。恢复信任本地配套备份与相同源码/镜像，hash不是签名。无新增产品任意shell执行能力。
 - 最终完整 Playwright 命令（同上env，串行workers1，无retry/skip）→ **退出0，38 passed/3.2m**（browser-complete.log）。覆盖两普通+admin、多包裹、四单专项、Excel、审核修订预算、助手确认与通知确认编辑历史、390px/reduced-motion；模型外部协议明确替身。全项目真实模型/全格式/通知语义仍pending。
+
+
+## Task18fixround1 scoped修复
+
+BASE `807fa5e4257898eeddeefdc9f964f41ea7a69d8e`；独立执行，无子代理。工作区没有用户指定的 `task-18-review-result.md`，按用户消息唯一Important+Minor开展。不读巨型历史。仅改3份测试/工具与这两份报告；产品、CSS、锁文件均无变更。使用已有httpx MockTransport、FastAPI TestClient和原worker实现，不引入框架；worker模块只额外挂载到后端测试容器，`--with jsonschema`为该临时测试环境补足worker现有依赖，未修改依赖声明/锁文件。所有DB套件串行使用原隔离 `wm-test-task18-worker`，浏览器用 `wm-test-task18-local`；不访问其他卷、不传模型真实key、不调用真实模型。下面所有日志在ignored `.task18/`。
+
+`F = docker compose --env-file .env.task18 -p wm-test-task18-worker -f compose.test.yml -f .task18/images.yml`，在仓库根执行。`ROOT`指本仓库绝对路径 `D:/Users/zoran/PycharmProjects/wm-agent-implementation`（PowerShell实际用 `${PWD}`）。
+
+- Meaningful RED：先写真实路径测试，再用临时单文件只读挂载变异（源码不修改）把恢复SQL `interrupted`改为`pending`。`F run --rm --no-deps -v "ROOT/worker/app:/app/worker/app:ro" -v "ROOT/.task18/fix1-recovery-mutant.py:/app/backend/app/domain/recovery.py:ro" api uv run --frozen --with jsonschema pytest tests/integration/test_restore.py -k restart -q --tb=short` → **退出1，2 failed/0.93s**（fix1-restore-red.log）。两例均真实run_one进入内部extract后才失败；无历史usage例触发供应商禁联网替身1次，unknown例gateway返回usage_unknown无供应商请求。不是仅assert claim None或mock整执行。
+- 测试夹具调试：第一次设置unknown reservation错误地绑定job UUID，pending正对照实际触发供应商替身，**1 failed/6 passed/1.20s**（fix1-restore-setup.log）。按生产结构化请求uuid5绑定修正后7 passed/0.95s；这是夹具错误，不当作产品RED或篡改历史usage。最终测试保存/比较usage整行，None token与uncertain预留保持，不伪造已知0。产品与物理恢复历史hash未改。
+- GREEN：`F run --rm --no-deps -v "ROOT/worker/app:/app/worker/app:ro" api uv run --frozen --with jsonschema pytest tests/integration/test_restore.py tests/integration/test_jobs.py tests/integration/test_model_boundary.py -q --tb=short` → **退出0，81 passed/32.72s**（fix1-backend-green.log），1个既有AnyIO弃用警告。测试加载未经替换的worker run_one/claim/job_context/extract_fields，真实PG+真实FastAPI路由+真实gateway，只有HTTP传输替身。正常恢复连续两次run_one不执行，无内部/供应商请求；pending正对照实际到gateway且在允许dispatch的例中由供应商替身记录并抛AssertionError，worker真实失败持久化；unknown例不重发且usage整行不变。
+- 旧 `tests.utils.task18_recovery.verify` 删除仅围住claim的provider替身/0计数，保留状态、unknown预留与claim资格检查，输出明确是claim-only。历史服务up/restart和25原件/全表hash比较仍是历史物理恢复事实；本轮新证据是**单后端测试进程内**运行原worker模块的协议观测，绝不是独立重启worker的网络观测。未重新执行物理恢复，不将新协议计数冒充旧容器网络记录。
+- Minor RED：临时在实际业务CSS的assistant-exit from帧注入width，运行 `node ../node_modules/@playwright/test/cli.js test tests/mobile-motion.spec.ts --project chromium --no-deps --workers 1 --reporter line -g '业务动效源码'` → **Playwright退出1，1 failed**（fix1-mobile-red.log；外层finally恢复命令本身退出0）。新扫描确实遍历首个media之后的assistant-exit并拒绝width。CSS按字节finally还原，无产品diff。
+- Mobile GREEN：从frontend执行 `$env:PLAYWRIGHT_ENV_FILE='.env.task18'; $env:PLAYWRIGHT_COMPOSE_PROJECT='wm-test-task18-local'; $env:PLAYWRIGHT_BASE_URL='http://127.0.0.1:18018'; $env:PLAYWRIGHT_EXECUTABLE_PATH='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'; node ../node_modules/@playwright/test/cli.js test tests/mobile-motion.spec.ts --project chromium --no-deps --workers 1 --reporter line` → **退出0，3 passed/3.9s**（fix1-mobile-green.log）。运行时截获data-state设置closed后的computed style及Web Animations各帧，普通动画名assistant-exit、只transform/opacity且≤400ms，减少动态为0s无动画，最终均卸载。初版MutationObserver在减少动态下晚于卸载取得空style（1 failed/2 passed），改为只在测试元素同步观测setAttribute；不修改组件、不降低断言。既有终端NO_COLOR/FORCE_COLOR提示保留。
+
+本节结果仅本轮scoped覆盖，前文774后端/43worker/38browser为BASE原轮历史结果，本轮不重跑也不冒称新结果。真实千问/DeepSeek/授权、全格式95%与全部差异检出/正常零误报、通知语义、真实注入安全及source tasks门槛仍pending/未勾。无同一外部阻塞连续3次失败。作者按Important/Minor逐项自审，待控制器scoped review，不能代替独立审查或项目整体验收。
+
+
+本轮其余最终验证（均退出0）：
+
+- `F run --rm --no-deps worker-tests uv run --frozen pytest tests/test_jobs.py tests/test_extraction.py -q -p no:cacheprovider --tb=short` → **34 passed/107.13s**，8个既有Paddle/SWIG/setuptools/cache警告（fix1-worker-green.log）；包含真实OCR与worker lease/bridge，不是全43套件。
+- `python -B -m unittest discover -s tests -p test_task18_acceptance.py -v` → **2 passed/0.003s**，63场景映射/source gate未勾验证。
+- `F run --rm --no-deps api uv run --frozen ruff check tests/integration/test_restore.py tests/utils/task18_recovery.py` → **All checks passed**；`git diff --check` → **退出0**（仅Git LF→CRLF提示）。最后仅fixture导入别名整理，相关7项再验证结果如下。
+
+最终导入别名整理后：`F run --rm --no-deps -v "ROOT/worker/app:/app/worker/app:ro" api uv run --frozen --with jsonschema pytest tests/integration/test_restore.py -q --tb=short` → **退出0，7 passed/0.89s**，1个既有AnyIO警告（fix1-restore-final.log）。作者最终自审确认diff只含上述5文件，产品/CSS/锁文件/source tasks/历史hash无差异；未读取或提交env/备份内容。

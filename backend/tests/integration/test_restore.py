@@ -4,47 +4,96 @@ from datetime import UTC, datetime
 import pytest
 
 from tests.domain.test_shipments import actor as actor_fixture
+from tests.integration.test_model_boundary import model_job as model_job_fixture
 
 actor = actor_fixture
+model_job = model_job_fixture
 
 
-def test_restart_restore_preserves_history_without_paid_retry(db, actor, monkeypatch):
+@pytest.mark.parametrize("unknown_usage", [False, True])
+def test_restart_restore_preserves_history_without_paid_retry(
+    db, client, model_job, monkeypatch, unknown_usage,
+):
+    import importlib
+    import json
+    from copy import deepcopy
     from decimal import Decimal
+    from uuid import uuid5
 
+    import httpx
+    from sqlmodel import select
+
+    import app
     from app.domain.budget.models import BudgetMonth, UsageReservation
     from app.domain.jobs.models import Job
-    from app.domain.jobs.service import claim_job
     from app.domain.recovery import interrupt_restored_jobs
-    from app.domain.shipments.cases import copy_case
+    from tests.integration.test_model_boundary import install_transport
 
-    shipment = copy_case(db, actor, "normal")
-    job = Job(owner_id=actor.id, shipment_id=shipment.id, stage="structure",
-              status="running", heartbeat=datetime.now(UTC), worker_id="lost",
-              input_versions={"shipment": shipment.version},
-              stage_results={"ocr": {"tokens": [{"text": "retained"}]}})
+    # Load the unchanged worker alongside the API; only HTTP transports are replaced.
+    monkeypatch.setattr(app, "__path__", [*app.__path__, "/app/worker/app"])
+    jobs = importlib.import_module("app.jobs")
+    extraction = importlib.import_module("app.extraction")
+    monkeypatch.setenv("WORKER_API_TOKEN", "offline-internal-token")
+    job_id = model_job.id
+    job = db.get(Job, job_id)
+    job.heartbeat = datetime.now(UTC)
+    history = deepcopy(job.stage_results)
     db.add(job)
-    month = BudgetMonth(month="2099-01", reserved=Decimal("1"))
-    db.merge(month)
-    db.flush()
-    usage = UsageReservation(owner_id=actor.id, request_id=job.id, month=month.month,
-                             status="uncertain", estimated_input_tokens=1, max_output_tokens=1,
-                             provider="deepseek", model="offline-protocol", endpoint="https://invalid.local",
-                             timeout_seconds=1, input_price=Decimal("1"), output_price=Decimal("1"), reserved=Decimal("1"))
-    db.add(usage)
+    if unknown_usage:
+        db.add(BudgetMonth(month="2099-01", reserved=Decimal("1")))
+        db.flush()
+        db.add(UsageReservation(
+            owner_id=job.owner_id,
+            request_id=uuid5(job.id, "structure:" + json.dumps(job.input_versions, sort_keys=True)),
+            month="2099-01",
+            status="uncertain", estimated_input_tokens=1, max_output_tokens=1,
+            provider="deepseek", model="offline-protocol", endpoint="https://invalid.local",
+            timeout_seconds=1, input_price=Decimal("1"), output_price=Decimal("1"), reserved=Decimal("1")))
     db.commit()
-    job_id, usage_id = job.id, usage.id
-    calls = []
-    from app.domain.budget import gateway
-    monkeypatch.setattr(gateway, "provider_client", lambda *a, **kw: calls.append(kw))
+    before_usage = [row.model_dump() for row in db.exec(select(UsageReservation)).all()]
+    internal_calls, provider_calls = [], []
+
+    def forbidden_provider(request):
+        provider_calls.append(str(request.url))
+        raise AssertionError("restored job attempted provider dispatch")
+
+    install_transport(monkeypatch, forbidden_provider)
+
+    def internal(request):
+        assert str(request.url) == f"http://api:8000/api/v1/jobs/{job_id}/extract"
+        internal_calls.append(request.url.path)
+        result = client.post(request.url.path, headers={"X-Worker-Token": request.headers["X-Worker-Token"]},
+                             json=json.loads(request.content))
+        return httpx.Response(result.status_code, content=result.content)
+
+    original_client = httpx.Client
+    monkeypatch.setattr(extraction, "internal_client", lambda **kw: original_client(
+        transport=httpx.MockTransport(internal), **kw))
     interrupt_restored_jobs(db)
-    db.expire_all()
-    restored = db.get(Job, job_id)
-    assert restored.status == "interrupted"  # fresh heartbeat must also be fenced
-    assert restored.stage_results["ocr"]["tokens"][0]["text"] == "retained"
-    assert db.get(UsageReservation, usage_id).status == "uncertain"
-    # No pending jobs from this test may become eligible for dispatch.
-    assert restored.id != getattr(claim_job(db, "restarted-worker"), "id", None)
-    assert calls == []
+    # Run the real loop before checking state: pending regressions must reach HTTP/fail.
+    assert not jobs.run_one(), f"restored job executed: internal={internal_calls}, provider={provider_calls}"
+    assert not jobs.run_one()
+    assert internal_calls == provider_calls == []
+    restored = db.get(Job, job_id, populate_existing=True)
+    assert restored.status == "interrupted" and restored.error_category == "restore_interrupted"
+    assert restored.stage_results == history
+    assert [row.model_dump() for row in db.exec(select(UsageReservation)).all()] == before_usage
+
+    # Positive control: pending MUST traverse run_one/context/internal API to the gateway.
+    restored.status = "pending"
+    db.add(restored)
+    db.commit()
+    assert jobs.run_one()
+    assert len(internal_calls) == 1
+    saved = db.get(Job, job_id, populate_existing=True)
+    assert saved.status == "failed" and saved.stage_results == history
+    if unknown_usage:
+        assert provider_calls == []
+        assert saved.error_category == "usage_unknown"
+        assert [row.model_dump() for row in db.exec(select(UsageReservation)).all()] == before_usage
+    else:
+        assert len(provider_calls) == 1
+    assert not jobs.run_one()
 
 
 @pytest.mark.parametrize("relative", ["../outside", "/etc/passwd", "imports/../../escape"])

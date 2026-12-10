@@ -63,7 +63,41 @@ for (const reduced of [false, true]) {
     await page.getByRole("button", { name: "打开任务助手", exact: true }).click()
     await inspect(".assistant-surface")
     if (reduced) expect(await page.locator(".assistant-surface").evaluate(el => getComputedStyle(el).animationDuration)).toBe("0s")
-    await page.getByRole("button", { name: "关闭助手", exact: true }).click()
+    // Observe closed styles before Radix unmounts, including reduced motion.
+    const exit = await page.locator(".assistant-surface").evaluate(el => new Promise<{
+      name: string; duration: string; transition: string;
+      animations: { duration: number | string; properties: string[] }[];
+    }>(resolve => {
+      const setAttribute = el.setAttribute.bind(el)
+      el.setAttribute = (name, value) => {
+        setAttribute(name, value)
+        if (name !== "data-state" || value !== "closed") return
+        const style = getComputedStyle(el)
+        const animations = el.getAnimations().map(animation => ({
+          duration: animation.effect!.getTiming().duration,
+          properties: (animation.effect as KeyframeEffect).getKeyframes().flatMap(frame =>
+            Object.keys(frame).filter(key => !["offset", "computedOffset", "easing", "composite"].includes(key))),
+        }))
+        el.setAttribute = setAttribute
+        resolve({ name: style.animationName, duration: style.animationDuration,
+          transition: style.transitionProperty, animations })
+      }
+      el.querySelector<HTMLButtonElement>('button[aria-label="关闭助手"]')!.click()
+    }))
+    if (reduced) {
+      expect(exit.duration).toBe("0s")
+      expect(exit.animations).toEqual([])
+    } else {
+      expect(exit.name).toBe("assistant-exit")
+      expect(exit.animations.length).toBeGreaterThan(0)
+      for (const animation of exit.animations) {
+        expect(animation.duration).toBeLessThanOrEqual(400)
+        expect(animation.properties.length).toBeGreaterThan(0)
+        for (const property of animation.properties) expect(["transform", "opacity"]).toContain(property)
+      }
+      for (const property of exit.transition.split(",")) expect(["transform", "opacity"]).toContain(property.trim())
+    }
+    await expect(page.locator(".assistant-surface")).toHaveCount(0)
   })
 }
 
@@ -78,6 +112,11 @@ test("业务动效源码只允许合成属性与短时长", () => {
   }
   for (const duration of business.matchAll(/animation\s*:[^;]*?(\d+)ms/g)) expect(Number(duration[1])).toBeLessThanOrEqual(400)
   expect(business).toContain("prefers-reduced-motion: reduce")
-  const keyframes = business.slice(business.indexOf("@keyframes"), business.indexOf("@media"))
-  expect(keyframes).not.toMatch(/\b(width|height|margin|padding|top|left)\s*:/)
+  const keyframes = [...business.matchAll(/@keyframes\s+([\w-]+)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g)]
+  expect(keyframes.map(([, name]) => name)).toEqual(expect.arrayContaining(["identity-enter", "assistant-exit"]))
+  for (const [, , body] of keyframes) {
+    const declarations = [...body.matchAll(/([\w-]+)\s*:/g)]
+    expect(declarations.length).toBeGreaterThan(0)
+    for (const [, property] of declarations) expect(["transform", "opacity"]).toContain(property)
+  }
 })

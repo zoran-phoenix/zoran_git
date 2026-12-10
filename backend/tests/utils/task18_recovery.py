@@ -75,21 +75,15 @@ def seed(session):
 def verify(session):
     from sqlmodel import select
 
-    from app.domain.budget import gateway
-
     jobs = session.exec(select(Job).where(Job.worker_id == "old-installation")).all()
     assert jobs and all(job.status == "interrupted" for job in jobs)
     assert any(job.error_category == "restore_interrupted" for job in jobs)
     for job in jobs:
         usage = session.exec(select(UsageReservation).where(UsageReservation.request_id == job.id)).one()
         assert usage.status == "uncertain" and usage.reserved > 0
-    calls = []
-    with MonkeyPatch.context() as patch:
-        patch.setattr(gateway, "provider_client", lambda *args, **kwargs: calls.append(kwargs))
-        eligible = claim_job(session, "restart-proof")
-        assert eligible is None or eligible.id not in {job.id for job in jobs}
-    assert calls == []
-    sys.stdout.write("Restored/restarted: interrupted unknown paid jobs, retained uncertain reserves, 0 automatic paid dispatch\n")
+    eligible = claim_job(session, "restart-proof")
+    assert eligible is None or eligible.id not in {job.id for job in jobs}
+    sys.stdout.write("Restored state: interrupted unknown paid jobs, retained uncertain reserves; claim eligibility only, no dispatch observation\n")
 
 
 if __name__ == "__main__":
