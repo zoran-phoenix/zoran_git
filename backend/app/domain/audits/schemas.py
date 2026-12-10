@@ -24,10 +24,12 @@ class ItemMatchView(BaseModel):
     revision_id: UUID
     version: int
     shipment_version: int
+    shipment_signature: dict | None = None
     detail_ids: list[str]
     item_id: UUID
     confirmed: bool
-    method: Literal["sku", "manual"]
+    method: Literal["sku", "manual", "model"]
+    rationale: str | None = None
 
 
 class MatchInput(BaseModel):

@@ -47,3 +47,12 @@ GitHub 首先核对 `https://github.com/fastapi/full-stack-fastapi-template` 和
 - 历史匹配确认版本在当前 ItemMatch 保留；AuditRun 已绑定版本，历史审核不删除。当前没有通用 PendingChange、撤销人工匹配或删除历史入口；修订提取后可重新关联。
 - 既有 PNG CRC 异常可从上传验证边界冒泡为 500，是本次测试发现的相邻旧问题，本任务未改动。
 - 只 source 3.3 与 8.4 勾为已交付。独立 review 尚未进行，由控制器按请求另派。此报告与任务代码同提交，提交 SHA 见最终返回及 git log。
+
+
+## Fixround1 工作记录（BASE 190d4e6）
+
+独立实施，不派子代理；原 finding 全文取自 `.superpowers/sdd/2026-12-08-build-logistics-agent-demo/task-12-review-result.md`。根目录不存在同名 review/brief，已读取实际交接目录及权威 document-audit spec。
+
+第一批：1–6、7 的证据身份基础。真实 Task11 完整结构历史、unknown SKU/unit/package、重复且额外 SKU、expected_days 与真实商品修改、件/pcs、明确单箱 allocation 换算、raw 重归一化和字段 422：首次 9 failed / 18 passed，修复后 27 passed。旧测试 EXTRA 原先 unknown，不足以声称可判定，调整为有证据的 EXTRA；新增单位测试按 SKU 找目标，避免 UUID 排序选择错商品。复用既有 normalize_value/convert_quantity，不猜箱比。报告与匹配共用业务签名，旧确认保留，失效后可替代。证据记录 document_id/field_path/raw/normalized/unit。
+
+验证：`docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml run --rm api uv run pytest tests/domain/test_audits.py tests/integration/test_model_boundary.py -q --tb=short` → 88 passed, 1 existing warning, 31.52s。后续建议调用/PDF/UI及完整回归尚在实施，不据此宣称全部完成。共享 DB 套件串行，无真实付费请求。

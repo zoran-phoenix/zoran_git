@@ -3,14 +3,24 @@
 from collections import Counter
 from decimal import ROUND_HALF_UP, Decimal, localcontext
 
+from app.domain.audits.dependencies import match_current
 from app.domain.audits.schemas import AuditFinding, AuditInput
-from app.domain.documents.normalization import comparable_amounts
+from app.domain.documents.normalization import (
+    comparable_amounts,
+    convert_quantity,
+    normalize_value,
+)
 
 TYPES = ("invoice", "packing_list", "bill_of_lading", "customs_declaration")
 
 
 def run_audit(data: AuditInput) -> list[AuditFinding]:
     findings = []
+    locations = {
+        id(field): {"document_id": str(rev.document_id), "field_path": path}
+        for rev in data.revisions
+        for path, field in rev._field_paths()
+    }
 
     def add(rule, status, explanation, values=None, fields=()):
         fields = list(fields)
@@ -27,7 +37,16 @@ def run_audit(data: AuditInput) -> list[AuditFinding]:
                 if status in {"needs_review", "not_executed"}
                 else "info",
                 values={} if values is None else values,
-                evidence=[f.evidence.model_dump() for f in fields],
+                evidence=[
+                    {
+                        **f.evidence.model_dump(),
+                        **locations[id(f)],
+                        "raw_value": f.raw_value,
+                        "normalized_value": f.normalized_value,
+                        "unit": f.unit,
+                    }
+                    for f in fields
+                ],
                 explanation=explanation,
             )
         )
@@ -210,7 +229,7 @@ def items(rev, data, add):
         for m in data.matches
         if m.document_id == rev.document_id
         and m.revision_id == rev.id
-        and m.shipment_version == data.shipment.version
+        and match_current(m, data.shipment)
         and m.confirmed
     ]
     covered = Counter(d for m in matches for d in m.detail_ids)
@@ -220,6 +239,21 @@ def items(rev, data, add):
         d.fields["sku"].normalized_value for d in rev.details if "sku" in d.fields
     )
     duplicates = [code for code, count in codes.items() if count > 1]
+    extra_fields = [
+        d.fields["sku"]
+        for d in rev.details
+        if "sku" in d.fields
+        and d.fields["sku"].normalized_value not in task_codes
+        and d.fields["sku"].evidence.kind != "unknown"
+    ]
+    if extra_fields:
+        add(
+            f"{prefix}.items",
+            "difference",
+            "存在任务外明确编码的额外商品",
+            {"extra": [f.normalized_value for f in extra_fields]},
+            extra_fields,
+        )
     if duplicates:
         packages = [d.fields.get("package_number") for d in rev.details]
         split = (
@@ -245,18 +279,7 @@ def items(rev, data, add):
                 {"duplicate": duplicates},
             )
             return
-    extra = [
-        d.fields["sku"].normalized_value
-        for d in rev.details
-        if "sku" in d.fields and d.fields["sku"].normalized_value not in task_codes
-    ]
-    if extra:
-        add(
-            f"{prefix}.items",
-            "difference",
-            "存在任务外明确编码的额外商品",
-            {"extra": extra},
-        )
+    if extra_fields:
         return
     if not ids or set(covered) != ids or any(n != 1 for n in covered.values()):
         add(
@@ -277,29 +300,89 @@ def items(rev, data, add):
             {"missing": [str(i) for i in set(targets) - matched]},
         )
     else:
-        add(f"{prefix}.items", "passed", "已确认对应关系覆盖全部商品")
+        add(
+            f"{prefix}.items",
+            "passed",
+            "已确认对应关系覆盖全部商品",
+            fields=[
+                f
+                for d in rev.details
+                for n, f in d.fields.items()
+                if n in {"sku", "package_number"}
+            ],
+        )
     for item_id in matched & set(targets):
         item = targets[item_id]
         rows = [by_id[d] for m in matches if m.item_id == item_id for d in m.detail_ids]
         quantity_name = "packing_quantity" if prefix == "packing_list" else "quantity"
         fields = [d.fields.get(quantity_name) for d in rows]
         units = [d.fields.get("unit") for d in rows]
-        if any(f is None for f in fields) or any(
-            u is None or u.normalized_value != item.unit for u in units
-        ):
+        dependencies = [
+            f
+            for d in rows
+            for n, f in d.fields.items()
+            if n in {"sku", "package_number", "unit"}
+        ]
+        operands = [f for f in fields if f is not None] + dependencies
+        converted = []
+        try:
+            for row, quantity, unit in zip(rows, fields, units, strict=True):
+                if quantity is None or unit is None:
+                    raise ValueError("Missing quantity or unit")
+                ratio = None
+                if normalize_value(
+                    "unit", unit.normalized_value, None
+                ) != normalize_value("unit", item.unit, None):
+                    package = row.fields.get("package_number")
+                    if (
+                        prefix != "packing_list"
+                        or package is None
+                        or package.evidence.kind == "unknown"
+                        or unit.normalized_value != "carton"
+                        or normalize_value("unit", item.unit, None) != "pcs"
+                        or Decimal(quantity.normalized_value) != 1
+                    ):
+                        raise ValueError("No verifiable carton allocation")
+                    packages = [
+                        p
+                        for p in data.shipment.packages
+                        if p.reference == package.normalized_value
+                    ]
+                    if len(packages) != 1:
+                        raise ValueError("Package not identified")
+                    allocations = [
+                        a
+                        for a in data.shipment.allocations
+                        if a.item_id == item.id and a.package_id == packages[0].id
+                    ]
+                    if len(allocations) != 1:
+                        raise ValueError("Allocation not identified")
+                    ratio = str(allocations[0].quantity)
+                converted.append(
+                    Decimal(
+                        convert_quantity(
+                            quantity.normalized_value,
+                            unit.normalized_value,
+                            item.unit,
+                            ratio,
+                        )
+                    )
+                )
+        except ValueError:
             add(
                 f"{prefix}.quantity:{item.sku}",
                 "needs_review",
                 "缺少数量或单位不可比，需要明确装箱换算关系",
+                fields=operands,
             )
         else:
-            total = sum((Decimal(f.normalized_value) for f in fields), Decimal(0))
+            total = sum(converted, Decimal(0))
             add(
                 f"{prefix}.quantity:{item.sku}",
                 "passed" if total == item.quantity else "difference",
                 "多包裹按商品统一单位汇总",
                 {"document": str(total), "shipment": str(item.quantity)},
-                fields,
+                operands,
             )
         names = [d.fields.get("description") for d in rows]
         add(
@@ -310,5 +393,5 @@ def items(rev, data, add):
             if all(n.normalized_value in {item.name_cn, item.name_en} for n in names)
             else "difference",
             "对照任务中英文品名，不推断翻译相等",
-            fields=[n for n in names if n is not None],
+            fields=[n for n in names if n is not None] + dependencies,
         )

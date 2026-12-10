@@ -202,6 +202,11 @@ def extract_job(session, job_id: UUID, request: WorkerExtraction, *, evaluation=
                     document_version=document.version, version=history[-1]["attempt"],
                     modified_by=None, origin="automatic", fields=snapshot["fields"], details=snapshot["details"])
         if existing is not None:
+            if existing.origin == "automatic":
+                snapshot = next(entry["result"] for entry in job.payload["_structure_history"]
+                    if uuid5(job.id, str(entry["attempt"])) == existing.id)
+                return complete_stage(session, job_id, StageResult(worker_id=request.worker_id,
+                    attempt=request.attempt, stage="structure", payload=snapshot))
             return complete_stage(session, job_id, StageResult(worker_id=request.worker_id,
                 attempt=request.attempt, stage="structure", payload={"document_version": document.version,
                     "fields": {name: value.model_dump(mode="json") for name, value in existing.fields.items()},

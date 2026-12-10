@@ -2,8 +2,11 @@ from collections import Counter
 from uuid import UUID, uuid4, uuid5
 
 from fastapi import HTTPException
+from fastapi.exceptions import RequestValidationError
+from pydantic import ValidationError
 from sqlmodel import Session, select
 
+from app.domain.audits.dependencies import match_current, signature
 from app.domain.audits.models import AuditRun, ExtractionRevision, ItemMatch
 from app.domain.audits.rules import run_audit
 from app.domain.audits.schemas import (
@@ -15,6 +18,7 @@ from app.domain.audits.schemas import (
 )
 from app.domain.documents.files import owned_document
 from app.domain.documents.models import Document
+from app.domain.documents.normalization import normalize_value
 from app.domain.documents.schemas import ExtractionRevisionView
 from app.domain.jobs.models import Job
 from app.domain.shipments.service import owned_shipment
@@ -105,17 +109,40 @@ def save_revision(
     if document.version != expected_version:
         raise HTTPException(409, "单证版本已变化，请重新对照后确认")
     previous = revisions(session, actor, document.id)
-    result = ExtractionRevisionView(
-        id=uuid4(),
-        document_id=document.id,
-        document_type=document.document_type,
-        document_version=document.version + 1,
-        version=max((r.version for r in previous), default=0) + 1,
-        modified_by=actor.id,
-        origin="manual",
-        fields=patch.fields,
-        details=patch.details,
-    )
+    patch = patch.model_copy(deep=True)
+    groups = [(("fields",), patch.fields)] + [
+        (("details", i, "fields"), d.fields) for i, d in enumerate(patch.details)
+    ]
+    for path, fields in groups:
+        for name, field in fields.items():
+            try:
+                field.normalized_value = normalize_value(
+                    name, field.raw_value, field.unit
+                )
+            except ValueError as error:
+                raise RequestValidationError(
+                    [
+                        {
+                            "loc": ("body", "patch", *path, name, "raw_value"),
+                            "msg": str(error),
+                            "type": "value_error",
+                        }
+                    ]
+                ) from error
+    try:
+        result = ExtractionRevisionView(
+            id=uuid4(),
+            document_id=document.id,
+            document_type=document.document_type,
+            document_version=document.version + 1,
+            version=max((r.version for r in previous), default=0) + 1,
+            modified_by=actor.id,
+            origin="manual",
+            fields=patch.fields,
+            details=patch.details,
+        )
+    except ValidationError as error:
+        raise RequestValidationError(error.errors(include_context=False)) from error
     # Manual values may differ from OCR; retain the position, never invent one.
     job = session.get(Job, document.job_id, populate_existing=True)
     validate_manual_sources(result, job.stage_results.get("ocr"))
@@ -244,6 +271,7 @@ def propose_match(session, actor, document_id, data: MatchInput):
         snapshot={
             "revision_id": str(rev.id),
             "shipment_version": source.version,
+            "shipment_signature": signature(shipment),
             "detail_ids": data.detail_ids,
             "item_id": str(data.item_id),
             "confirmed": False,
@@ -270,7 +298,7 @@ def confirm_match(
         row.version != expected_version
         or rev is None
         or str(rev.id) != row.snapshot["revision_id"]
-        or source.version != row.snapshot["shipment_version"]
+        or not match_current(match_view(row), shipment_view(session, source))
     ):
         raise HTTPException(409, "匹配或输入版本已变化，请重新确认")
     overlaps = session.exec(
@@ -279,6 +307,7 @@ def confirm_match(
     if any(
         other.id != row.id
         and other.snapshot["confirmed"]
+        and match_current(match_view(other), shipment_view(session, source))
         and other.snapshot["revision_id"] == str(rev.id)
         and set(other.snapshot["detail_ids"]) & set(row.snapshot["detail_ids"])
         for other in overlaps
@@ -289,24 +318,6 @@ def confirm_match(
     session.add(row)
     session.commit()
     return match_view(row)
-
-
-def signature(shipment):
-    return shipment.model_dump(
-        mode="json",
-        exclude={
-            "version",
-            "quote_version",
-            "order_reference",
-            "expected_days",
-            "origin_address",
-            "destination_address",
-            "destination_country",
-            "destination_postcode",
-            "origin_country",
-            "cargo_category",
-        },
-    )
 
 
 def audit_data(session, actor, shipment_id, profile):
@@ -323,7 +334,7 @@ def audit_data(session, actor, shipment_id, profile):
     matches = [
         m
         for m in list_matches(session, actor, shipment_id)
-        if m.document_id in document_ids
+        if m.document_id in document_ids and match_current(m, shipment)
     ]
     # Codes are trusted only when unambiguous; split packing rows require distinct packages.
     for rev in revs:
@@ -345,6 +356,12 @@ def audit_data(session, actor, shipment_id, profile):
             if (
                 rows
                 and (counts[item.sku] == 1 or split)
+                and all(d.fields["sku"].evidence.kind != "unknown" for d in rows)
+                and all(
+                    p is not None and p.evidence.kind != "unknown"
+                    for p in packages
+                    if rev.document_type == "packing_list"
+                )
                 and not any(
                     m.revision_id == rev.id and set(m.detail_ids) & {d.id for d in rows}
                     for m in matches
@@ -357,6 +374,7 @@ def audit_data(session, actor, shipment_id, profile):
                         revision_id=rev.id,
                         version=1,
                         shipment_version=shipment.version,
+                        shipment_signature=signature(shipment),
                         detail_ids=[d.id for d in rows],
                         item_id=item.id,
                         confirmed=True,
