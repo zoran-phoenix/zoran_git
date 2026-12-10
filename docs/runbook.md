@@ -374,4 +374,6 @@ fixround3 验证（数据库套件串行）：`docker compose --env-file .env.ta
 
 所有 Excel 读取先走现有 Content Types → workbook → rels → worksheets 的 ZIP/XML/资源/公式/宏/外链安全检查，无第二条宽松路径。模板字段缺失保留缺失。固定模板之外布局拒绝；旧扫描件入口用于 PDF/JPG/PNG，Excel 应选专用入口。
 
+固定单证解析和共享原件证据读取均在遍历前 `reset_dimensions()`，按真实单元格读取，不信任可能缩小为 `A1:A1` 的 dimension；人工修订仍校验原件位置存在。reset 不跳过安全预检：实际行≤100000、列≤1024、跨工作表累计展开≤2000000单元格及既有数据行/XML/ZIP预算保持生效。
+
 离线冻结开发4个XLSX评测：`docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml exec -T api uv run python -m eval.excel --manifest /app/samples/development/manifest.json --output /tmp/task14-excel-offline.json`，随后用 compose cp 保存报告。只读冻结输入与真实cell，先校验 manifest/原稿/基准/gold hash，提取不读gold，评分才比较gold；报告包含字段/明细/分组/覆盖/差异和原始证据。该报告仅 development XLSX 部分，不能证明完整独立集≥95%。PDF/JPG/PNG、模型选型与付费全格式验收仍 pending，禁止未授权真实调用。

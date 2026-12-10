@@ -1,5 +1,17 @@
 # Task14 report
 
+## Task14fixround1（BASE 977236d）
+
+独立实施、无子代理。当前工作区及父目录未找到 `task-14-review-result.md`，因此未声称已读该文件；按用户明确给出的唯一 Important 修复。交由控制器独立 scoped review，作者验证不代替独立评审。真实全格式/模型验收仍 pending，原报告 CONCERNS 不改为 PASS。
+
+根因是固定单证解析器已经 reset worksheet dimensions，但 `audits.service.evidence` 信任原件 dimension，导致同一真实 XLSX 上传解析 D10/F10 成功、原件证据只剩 A1，保留 cell 的人工修订被422拒绝。最小产品修改仅在共享 evidence 遍历前对每张工作表 `reset_dimensions()`，保留其 `validate_file` 前置调用与关闭 workbook 的 finally。明确连接点为 evidence API → service.evidence、save_revision → service.evidence → 原件 cell 存在性检查；固定解析器的主表/标识表及 Task14 `eval.excel.parse_frozen` 已 reset，无需改动。检查了其他 load_workbook：订单解析已有 reset；既有付费候选 `eval.compare` 不属本轮 Task14 路径，未扩改。先读取 GitHub openpyxl optimized reader 成熟文档，复用现有依赖，不新增读取抽象或依赖。
+
+TDD 使用真实 ZIP 修改所有 worksheet 的 dimension 为 `A1:A1`，并参数化保留未修改文件对照。RED：`tests/domain/test_document_excel.py -k fixed_excel_upload` → **1 failed、1 passed**；上传201及自动 D10/F10证据已成立，原件 evidence 缺 D10（KeyError），非环境错误。修复后覆盖原件 D10=10、F10=10.06、标识表 A1、审核 F10差异、保留真实 F10证据而改值的人工 revision成功、document_version=2、旧报告过期、automatic历史及原件F10仍为10.06；模型入口哨兵禁止真实调用。
+
+新增 dimension 缩小但实际行超限、列超限、展开预算超限负例，哨兵证明在 openpyxl reader 前拒绝。第一次相关套件 **254 passed、1 failed，62.91s**：新增测试错误将 ALM 当成第1025列，实际是1001列；纠正夹具为 AMK（1025），未修改安全算法。随后完整 document_excel **20 passed，1.78s**。相关套件含 document_excel / excel_evaluation / audits / audit_concurrency / files / integration model_boundary，数据库均以 `.env.task10`、`wm-test-task10` 串行执行；只使用该隔离项目，不读配置秘密、不碰其他容器卷。
+
+最终共享读取回归：`docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml run --rm api uv run pytest -q --tb=short` → **673 passed，103.69s，0 skipped**（全 backend 一次，包含上述相关套件最终夹具）。`ruff check app/domain/audits/service.py tests/domain/test_document_excel.py` 与 `git diff --check` 已通过；仅既有 anyio/pytest CallSpec2 弃用警告。UI没有改动，按授权不重跑 build/browser；无真实模型调用、未改冻结样本/gold/manifest。runbook补充 reset 与实际行列/累计展开预算关系。
+
 结果：CONCERNS（本地功能已交付，真实全格式独立验收 pending）。BASE `fc0af7cfbab26e28245055351ebe812a2db4e4f0`，工作区初始干净，独立实施、无子代理、无真实模型请求。任务 brief/global-context 实际位于 `.superpowers/sdd/2026-12-08-build-logistics-agent-demo/`，读取对应两文件、权威 design §4/§6、document-audit spec、source9.3–9.4；未读全计划或巨型历史。先查 GitHub openpyxl 成熟 reader https://github.com/ericgazoni/openpyxl/blob/master/openpyxl/reader/excel.py ，复用已安装 openpyxl 及本项目安全、normalize、evidence、修订和审核服务，未加依赖。
 
 ## 交付

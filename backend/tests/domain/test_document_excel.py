@@ -1,4 +1,6 @@
+import re
 from io import BytesIO
+from zipfile import ZipFile
 
 import pytest
 from fastapi import HTTPException
@@ -87,6 +89,9 @@ def test_missing_values_stay_missing(tmp_path):
     ("../escape.xml", b"<a/>", 422),
     ("extra.xml", b'<!DOCTYPE a [<!ENTITY x "bomb">]><a>&x;</a>', 422),
     ("xl/worksheets/sheet1.xml", b'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1000000000"/></sheetData></worksheet>', 413),
+    ("xl/worksheets/sheet1.xml", b'<worksheet><dimension ref="A1:A1"/><sheetData><row r="100001"><c r="A100001"/></row></sheetData></worksheet>', 413),
+    ("xl/worksheets/sheet1.xml", b'<worksheet><dimension ref="A1:A1"/><sheetData><row r="10"><c r="AMK10"/></row></sheetData></worksheet>', 413),
+    ("xl/worksheets/sheet1.xml", b'<worksheet><dimension ref="A1:A1"/><sheetData><row r="100000"><c r="ALL100000"/></row></sheetData></worksheet>', 413),
 ])
 def test_excel_parser_uses_shared_security_before_reader(tmp_path, monkeypatch, part, payload, status):
     from app.domain.documents import excel
@@ -100,7 +105,8 @@ def test_excel_parser_uses_shared_security_before_reader(tmp_path, monkeypatch, 
     assert error.value.status_code == status
 
 
-def test_fixed_excel_upload_audit_revision_history(client, business_accounts, monkeypatch, tmp_path):
+@pytest.mark.parametrize("shrunk_dimensions", [False, True])
+def test_fixed_excel_upload_audit_revision_history(client, business_accounts, monkeypatch, tmp_path, shrunk_dimensions):
     from app.core.config import settings
     from app.domain.budget import gateway
 
@@ -108,9 +114,18 @@ def test_fixed_excel_upload_audit_revision_history(client, business_accounts, mo
     monkeypatch.setattr(gateway, "configured_key", lambda *a, **k: pytest.fail("model call"))
     headers = business_accounts[0][1]
     shipment = client.post("/api/v1/shipments/", headers=headers, json=shipment_input()).json()
+    content = workbook(changes={"F10": "10.06"})
+    if shrunk_dimensions:
+        from tests.api.test_files import replace_zip
+
+        with ZipFile(BytesIO(content)) as archive:
+            sheets = {name: archive.read(name) for name in archive.namelist()
+                      if name.startswith("xl/worksheets/") and name.endswith(".xml")}
+        for name, xml in sheets.items():
+            content = replace_zip(content, name, re.sub(rb'<dimension ref="[^"]+"', b'<dimension ref="A1:A1"', xml))
     response = client.post(f"/api/v1/documents/excel/shipments/{shipment['id']}", headers=headers,
         data={"document_type": "invoice", "profile": "small_parcel"},
-        files={"upload": ("invoice.xlsx", workbook(changes={"F10": "10.06"}))})
+        files={"upload": ("invoice.xlsx", content)})
     assert response.status_code == 201, response.text
     doc = response.json()
     assert doc["job"]["status"] == "succeeded"
@@ -119,6 +134,12 @@ def test_fixed_excel_upload_audit_revision_history(client, business_accounts, mo
     history = client.get(url + "/revisions", headers=headers).json()
     assert len(history) == 1 and history[0]["origin"] == "automatic"
     assert history[0]["details"][0]["fields"]["quantity"]["evidence"]["cell"] == "D10"
+    assert history[0]["details"][0]["fields"]["line_amount"]["evidence"]["cell"] == "F10"
+    evidence = client.get(url + "/evidence", headers=headers)
+    assert evidence.status_code == 200, evidence.text
+    assert evidence.json()["cells"]["单证!D10"] == "10"
+    assert evidence.json()["cells"]["单证!F10"] == "10.06"
+    assert evidence.json()["cells"]["_template!A1"] == "wm-document-invoice-v1"
     for _, other_headers in business_accounts[1:]:
         assert client.get(url + "/revisions", headers=other_headers).status_code == 404
         assert client.get(url + "/evidence", headers=other_headers).status_code == 404
@@ -134,6 +155,7 @@ def test_fixed_excel_upload_audit_revision_history(client, business_accounts, mo
     saved = client.post(url + "/revisions", headers=headers, json={"expected_version": 1, "patch": patch})
     assert saved.status_code == 200, saved.text
     assert saved.json()["document_version"] == 2
+    assert saved.json()["details"][0]["fields"]["line_amount"]["evidence"] == {"kind": "cell", "sheet": "单证", "cell": "F10"}
     reports = client.get(audit_url, headers=headers).json()
     assert not reports[0]["is_current"]
     history = client.get(url + "/revisions", headers=headers).json()

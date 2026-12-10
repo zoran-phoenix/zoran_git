@@ -213,6 +213,8 @@ def evidence(session, actor, document_id):
                 stream, read_only=True, data_only=False, keep_links=False
             )
             try:
+                for sheet in book:
+                    sheet.reset_dimensions()
                 cells = {
                     f"{sheet.title}!{cell.coordinate}": str(cell.value)
                     for sheet in book
