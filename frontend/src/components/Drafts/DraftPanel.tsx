@@ -41,13 +41,13 @@ const failures: Record<string, string> = {
   heartbeat_lost: "作业已中断，不会自动重试",
 }
 
-export function DraftPanel({ shipmentId, tracking, onPendingChange }: { shipmentId: string; tracking: TrackingView; onPendingChange: (pending: boolean) => void }) {
+export function DraftPanel({ shipmentId, version, tracking, onPendingChange }: { shipmentId: string; version: number; tracking: TrackingView; onPendingChange: (pending: boolean) => void }) {
   const cache = useQueryClient()
   const [language, setLanguage] = useState<"zh" | "en">("zh")
   const [confirmation, setConfirmation] = useState<NotificationConfirmationView | null>(null)
   const [jobId, setJobId] = useState<string | null>(null)
   const request = useRef<{ request_id: string; regenerate: boolean } | null>(null)
-  const key = ["drafts", shipmentId, tracking.tracking_version]
+  const key = ["drafts", shipmentId, version, tracking.tracking_version]
   const drafts = useQuery({ queryKey: key, queryFn: () => DraftsService.listDrafts({ path: { shipment_id: shipmentId } }) })
   const refresh = async () => {
     await Promise.all([

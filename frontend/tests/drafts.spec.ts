@@ -108,6 +108,47 @@ for (const mobile of [false, true]) {
     expect(before[0].version).toBe(1)
     expect(before[0].text).toBe(original)
     expect(before[1].text).toBe("Edited simulated notification, no external action.")
+    const turns: object[] = []
+    const conversationId = randomUUID()
+    const conversation = () => ({ id: conversationId, shipment_id: task.id, turns })
+    await page.route("**/api/v1/shipments/*/conversations", route => route.fulfill({ json: [conversation()] }))
+    await page.route("**/api/v1/conversations/**", async route => {
+      if (route.request().method() === "GET") { await route.fulfill({ json: conversation() }); return }
+      const body = route.request().postDataJSON()
+      const shipment = await (await request.get(`/api/v1/shipments/${task.id}`, { headers })).json()
+      const preview = body.message.includes("重量")
+      const result = preview
+        ? await (await request.post("/api/v1/pending-changes/preview", { headers, data: {
+          target_id: task.packages[0].id, expected_version: shipment.version, patch: { kind: "package", actual_weight_kg: "3.5" },
+        } })).json()
+        : { available: true, drafts: await (await request.get(`/api/v1/drafts/shipments/${task.id}`, { headers })).json() }
+      const turn = { id: randomUUID(), request_id: body.request_id, message: body.message, status: "completed", error_category: null,
+        answer: null, citations: [], tool_rounds: 1, source_versions: { shipment: shipment.version }, is_current: true, is_success: true,
+        tools: [{ id: randomUUID(), round: 1, name: preview ? "preview-change" : "read-drafts", status: "completed", arguments: {}, result, source_versions: { shipment: shipment.version }, is_current: true }] }
+      turns.push(turn)
+      await route.fulfill({ status: 202, json: turn })
+    })
+    const assistant = page.getByRole("dialog", { name: "任务助手" })
+    await page.getByRole("button", { name: "打开任务助手", exact: true }).click()
+    await assistant.getByLabel("助手消息").fill("读取草稿")
+    await assistant.getByRole("button", { name: "发送请求", exact: true }).click()
+    await expect(assistant.getByText("读取草稿 · 已完成", { exact: true })).toBeVisible()
+    await expect.soft(assistant.getByText(original, { exact: true })).toBeVisible()
+    await expect.soft(assistant.getByText("草稿服务尚未提供", { exact: true })).toHaveCount(0)
+    const readResult = (result: object | null, status = "completed", current = true) => ({
+      id: randomUUID(), request_id: randomUUID(), message: "草稿协议状态", status: "completed", error_category: null,
+      answer: null, citations: [], tool_rounds: 1, source_versions: {}, is_current: current, is_success: true,
+      tools: [{ id: randomUUID(), round: 1, name: "read-drafts", status, arguments: {}, result, source_versions: {}, is_current: current }],
+    })
+    turns.push(readResult({ available: true, drafts: [] }), readResult({ available: false, drafts: [] }),
+      readResult(null, "failed"), readResult({ available: true, drafts: [{ ...before[0], text: "Historical persisted evidence" }] }, "completed", false))
+    await expect(assistant.getByText("未返回持久草稿", { exact: true })).toBeVisible()
+    await expect(assistant.getByText("草稿服务不可用", { exact: true })).toBeVisible()
+    await expect(assistant.getByText("草稿读取失败或未完成，无可用结果", { exact: true })).toBeVisible()
+    await expect(assistant.getByText("Historical persisted evidence", { exact: true })).toBeVisible()
+    await expect(assistant.getByText(/^历史草稿证据/)).toHaveCount(1)
+    await expect(assistant.getByText(`草稿 ${before[0].id} · 作业 ${before[0].job_id} · 预警 ${before[0].alert_id} · 版本 ${before[0].alert_version} / ${before[0].tracking_version}`, { exact: true })).toHaveCount(2)
+    await assistant.getByRole("button", { name: "关闭助手", exact: true }).click()
     // A lost regen response must remain replayable after another page delivers
     // the shipment and refreshing invalidates the current confirmation.
     await page.unroute("**/drafts/confirmations/*/generate")
@@ -125,6 +166,20 @@ for (const mobile of [false, true]) {
     await expect(panel.getByLabel("通知语言")).toBeDisabled()
     await expect(panel.getByRole("button", { name: "确认此预警需要通知", exact: true }).first()).toBeDisabled()
     await expect(panel.getByRole("button", { name: "显式重新生成 · 新用量", exact: true })).toBeDisabled()
+    const trackingBefore = await (await request.get(`/api/v1/shipments/${task.id}/tracking`, { headers })).json()
+    await page.getByRole("button", { name: "打开任务助手", exact: true }).click()
+    await assistant.getByLabel("助手消息").fill("预览重量")
+    await assistant.getByRole("button", { name: "发送请求", exact: true }).click()
+    await expect(assistant.getByRole("button", { name: "确认修改", exact: true })).toBeVisible()
+    await assistant.getByRole("button", { name: "确认修改", exact: true }).click()
+    await expect(assistant.getByText("修改已保存，相关报价需重算", { exact: true })).toBeVisible()
+    await assistant.getByRole("button", { name: "关闭助手", exact: true }).click()
+    await expect(panel.getByText(/^历史草稿 · 来源已过期/)).toHaveCount(2)
+    const trackingAfter = await (await request.get(`/api/v1/shipments/${task.id}/tracking`, { headers })).json()
+    expect(trackingAfter.tracking_version).toBe(trackingBefore.tracking_version)
+    expect((await (await request.get(`/api/v1/shipments/${task.id}`, { headers })).json()).version).toBe(task.version + 1)
+    await expect(panel.getByLabel("通知语言")).toBeDisabled()
+    await expect(panel.getByRole("button", { name: "生成英文草稿", exact: true })).toBeEnabled()
     expect((await request.post(`/api/v1/shipments/${task.id}/tracking/advance`, { headers, data: { hours: 240, request_id: randomUUID() } })).ok()).toBeTruthy()
     await panel.getByRole("button", { name: "刷新草稿", exact: true }).click()
     await expect(page.getByText("全部送达", { exact: true })).toBeVisible()

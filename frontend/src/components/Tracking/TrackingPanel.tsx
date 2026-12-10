@@ -49,6 +49,7 @@ export function TrackingPanel({
   const key = ["tracking", shipmentId, version]
   const query = useQuery({
     queryKey: key,
+    placeholderData: previous => previous?.data.shipment_id === shipmentId ? previous : undefined,
     queryFn: () =>
       TrackingService.getTracking({ path: { shipment_id: shipmentId } }),
   })
@@ -215,7 +216,7 @@ export function TrackingPanel({
           ))}
         </div>
       )}
-      {data && <DraftPanel shipmentId={shipmentId} tracking={data} onPendingChange={setDraftPending} />}
+      {data && <DraftPanel shipmentId={shipmentId} version={version} tracking={data} onPendingChange={setDraftPending} />}
     </section>
   )
 }

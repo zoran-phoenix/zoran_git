@@ -3,7 +3,7 @@ import { AxiosError } from "axios"
 import { MessageSquare, X } from "lucide-react"
 import { useRef, useState } from "react"
 
-import { ConversationsService, PendingChangesService, UsageService, type ChangeResult, type PendingChangeView, type QuoteSnapshotView, type ToolView } from "@/client"
+import { ConversationsService, PendingChangesService, UsageService, type ChangeResult, type DraftView, type PendingChangeView, type QuoteSnapshotView, type ToolView } from "@/client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
@@ -30,6 +30,7 @@ function ToolCard({ tool, refresh }: { tool: ToolView; refresh: (result: ChangeR
   })
   const preview = tool.name === "preview-change" && tool.result ? tool.result as PendingChangeView : null
   const quote = tool.name === "quote" && tool.result ? tool.result as QuoteSnapshotView : null
+  const drafts = tool.name === "read-drafts" && tool.result ? tool.result as { available: boolean; drafts: DraftView[] } : null
   return <article className="assistant-card space-y-2 rounded-lg border p-4" id={`tool-${tool.id}`}>
     <h3 className="font-medium">{names[tool.name]} · {tool.status === "completed" ? "已完成" : "执行中或中断，未自动重放"}</h3>
     <p className="text-sm">{tool.is_current ? "来源当前" : "历史结果，来源已变化"} · 轮次 {tool.round}</p>
@@ -44,7 +45,15 @@ function ToolCard({ tool, refresh }: { tool: ToolView; refresh: (result: ChangeR
       {saved && <p role="status">修改已保存，相关报价需重算</p>}
       {confirm.isError && <p role="alert" className="text-red-700">{errorText(confirm.error)}。过期或版本冲突须重新预览</p>}
     </>}
-    {tool.name === "read-drafts" && <p>草稿服务尚未提供</p>}
+    {tool.name === "read-drafts" && (tool.status !== "completed" ? <p>草稿读取失败或未完成，无可用结果</p>
+      : !drafts ? <p>草稿读取未返回结果</p>
+      : !drafts.available ? <p>草稿服务不可用</p>
+      : drafts.drafts.length === 0 ? <p>未返回持久草稿</p>
+      : drafts.drafts.map(draft => <div key={draft.id} className="space-y-1 border-t pt-2">
+        <p>{tool.is_current && draft.is_current ? "当前草稿证据" : "历史草稿证据"} · {draft.language} · {draft.origin === "user" ? "用户编辑" : "模型原文"} · 版本 {draft.version}</p>
+        <p className="break-all text-sm">草稿 {draft.id} · 作业 {draft.job_id} · 预警 {draft.alert_id} · 版本 {draft.alert_version} / {draft.tracking_version}</p>
+        <p className="whitespace-pre-wrap break-words">{draft.text}</p>
+      </div>))}
     {!quote && !preview && tool.name !== "read-drafts" && tool.result && <pre className="whitespace-pre-wrap break-all text-sm">{JSON.stringify(tool.result, null, 2)}</pre>}
   </article>
 }
