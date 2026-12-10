@@ -1,5 +1,9 @@
 # Task17 确认预警中英文通知草稿
 
+## 最终衔接 fixwave（2026-12-11，BASE 9c95c56）
+
+无子代理。DraftPanel缓存键绑定任务与轨迹双版本；TrackingPanel同任务过渡保留挂载，解决重量确认后旧稿current及unknown请求被父查询空窗卸载丢失。未改已review draft/confirm/worker服务。browser先RED，再桌面/手机GREEN：4 passed/33.0s；真实确认重量后不reload旧稿历史化、tracking_version不变、shipment.version增加，未知regen原URL/body/request_id/regenerate/Job ID及锁全部保留。真实持久正文/来源与空/failed/unavailable/历史卡可核对。后端相关196 passed，4项新PG测试通过；全量777 passed/2项缺worker挂载失败，补环境恢复7 passed。正式build/typecheck/lint通过，代码c4db97c；完整证据见 reports/final-acceptance.md 首节。模型全MockTransport/会话协议替身，真实语义门槛pending；作者自审无确认残余，交控制器一次scoped rereview待执行。
+
 ## Task17fixround2（2026-12-11）
 
 BASE `c0d7d4f`，独立执行，无子代理。完整读取本目录 `.superpowers/sdd/2026-12-08-build-logistics-agent-demo/task-17-rereview1-result.md` 唯一 Important 及根报告；初次根目录读取 review 路径不存在，随后按现有 SDD 路径找到，未读巨型历史。GitHub 成熟参考重新读取 `https://raw.githubusercontent.com/riverqueue/river/master/example_unique_job_test.go` 的 ByArgs 唯一作业模式，不加依赖。

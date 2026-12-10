@@ -1,5 +1,9 @@
 # Task18 本地全链路与备份恢复实施报告
 
+## 最终 Task13–18 衔接 fixwave（2026-12-11）
+
+BASE 9c95c56，单实施者、无子代理，仅最终review的2 Important+1 Minor。持久草稿变更使助手旧turn/tool/history过期；双版本草稿查询及同任务保留挂载解决重量确认历史化并保留unknown原请求；真实read-drafts卡展示来源/正文与状态。提交0f1a502、876db88、c4db97c。PG有意义RED→GREEN，相关196 passed、browser4 passed/33.0s、正式build/typecheck/Ruff/diffcheck及source-gate2项通过。唯一backend全量777 passed/2 failed（Task18恢复测试缺worker挂载app.jobs）；按既有挂载加jsonschema补验恢复7 passed/0.85s，未冒称一次全绿。DB严格串行，清用户后initadmin，只有现有.env.task10隔离栈/18010，无真实模型、无其他卷/秘密操作。完整命令、RED、lint提交失误修正及作者唯一scoped自审见 reports/final-acceptance.md 首节。控制器一次scoped rereview尚待执行；真实门槛pending未勾，不代替独立审查/整体验收。
+
 基线 `59c9d0d03686347d90e9fae4fc23bdab364b0721`，交付版本为本报告所在 Git commit。独立执行，无子代理；待控制器独立 review。完整命令、退出码、版本、63个spec场景映射与局限见 [reports/final-acceptance.md](reports/final-acceptance.md)。
 
 本轮不访问日常项目卷，只新建 `wm-test-task18-*` 项目与 ignored env；无真实模型请求。新增 PowerShell backup/restore（pg_dump/pg_restore+uploads tar+manifest SHA-256），停自身API/worker形成一致性维护窗口，finally恢复原运行状态；拒越界/链接/非隔离项目、损坏备份、已存在恢复目标，不删除任何卷。恢复前后校验所有业务UUID/内容与25份原件hash，历史审核/修订/报价/轨迹/草稿及unknownusage保留；fresh未知paidjob恢复中断，恢复栈真实启动/restart后作业保持中断（原claim检查不构成独立worker网络观测）。恢复中出错保留隔离目标，换新项目，不覆盖。

@@ -1,5 +1,9 @@
 # Task16 真实 LangGraph 受限助手
 
+## 最终衔接 fixwave（2026-12-11，BASE 9c95c56）
+
+独立实施、无子代理。仅修final-local-review-result.md三项：sources加入当前owner/task持久不可变草稿ID/version，生成/编辑不改变其他来源也使旧turn/tool及后续history失效；前后重验覆盖。read-drafts卡展示真实正文、来源/版本及空/失败/不可用/历史。代码提交0f1a502、lint补正876db88、前端c4db97c。真实PG两项RED→GREEN，另两项派发/工具后重验；相关196 passed，browser桌面手机4 passed，正式build/typecheck/lint通过。唯一backend全量777 passed/2失败为缺worker挂载，补原环境恢复文件7 passed，未冒称全量一次全绿。完整命令、失败、自审与边界见 reports/final-acceptance.md 首节。真实模型调用0，质量门槛pending。作者scoped自审无确认残余，控制器一次scoped rereview待执行。
+
 BASE `a04c416`。独立实施，无子代理、无真实模型请求。源码10.1/10.4保持未勾选：本地实现/协议验证完成不等于真实选型及模型验收。控制器独立review待执行。
 
 ## 来源和裁定

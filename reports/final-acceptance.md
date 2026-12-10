@@ -1,5 +1,33 @@
 # Task18 本地集成与恢复验收
 
+## 最终 Task13–18 衔接 fixwave（2026-12-11，BASE 9c95c56）
+
+单实施者、无子代理。代码提交 `0f1a502`、lint补正 `876db88`、前端/浏览器 `c4db97c`；交付版本为本报告所在提交。完整读取指定绝对路径 final-local-review-result.md 的2 Important+1 Minor、Task16/17/18最新报告及相关源码，未读巨型旧日志。GitHub参考：TanStack/query 官方 `docs/framework/react/guides/query-keys.md`，按变量绑定缓存，不新增依赖。
+
+修复限定三处衔接：assistant.sources 加入真实不可变 NotificationDraft 的 ID/version 集合，按 confirmation.shipment_id 与 owner_id 双重过滤并稳定排序，不复制正文、证据、其他任务或全库记录。复用每次派发/工具前后/保存及读取历史的来源重验；旧 snapshot 自然不匹配，后续 history_untrusted.is_current=false。DraftPanel queryKey 同时绑定 shipment.version 和 tracking_version，所有现有任务改动入口通过任务版本刷新；TrackingPanel 同任务查询过渡保留数据，避免加载空窗卸载 DraftPanel 丢失 unknown request ref/confirmation/job 锁。不同任务不保留旧 tracking 数据。未改 confirm/change/draft/worker 已review服务。read-drafts 卡展示真实持久正文、语言、编辑来源、draft/job/alert ID和版本，区分空、不可用、失败/未完成、历史来源；不再固定占位。
+
+所有 DB 命令串行，`C = docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml`，仅已有隔离环境/18010；未触其他容器卷/秘密。模型请求全部 httpx.MockTransport，浏览器助手会话为协议 route（成功草稿来自真实 API，preview/confirm、draft job/edit/advance 均真实服务）；空/failed/unavailable/历史卡为明确协议状态替身。真实供应商调用0，不声称真实质量。
+
+| 实际命令（根目录，除注明） | 退出码/结果 | ignored .task18 日志 |
+| --- | --- | --- |
+| C run --rm api uv run --frozen pytest tests/integration/test_drafts.py -k draft_change_invalidates -q --tb=short | RED 1：2 failed/1.81s；先真实成功read-drafts，generate/edit后旧turn仍current | final-wave-pg-red.log |
+| 同上 | GREEN 0：2 passed/1.60s | final-wave-pg-green.log |
+| C run --rm api uv run --frozen pytest tests/integration/test_drafts.py -k draft_change -q --tb=short | 0：4 passed/2.59s；另覆盖网络返回及真实工具执行后变更拒绝、后续history失效、其他任务snapshot不变及只存ID/version | final-wave-pg-boundaries.log |
+| frontend：node ../node_modules/@playwright/test/cli.js test tests/drafts.spec.ts --project=chromium --no-deps --workers=1 --reporter=line -g 桌面 | RED 1：成功卡正文不可见/仍占位；首次缺GET处理导致预览未显示，修正协议替身后暴露重量确认卸载丢unknown锁；保留组件后再次RED：旧草稿仍current（期望历史2，实际0） | final-wave-browser-red.log / red2.log / red3.log（均以final-wave-browser-为前缀） |
+| C run --rm api uv run --frozen pytest tests/integration/test_assistant.py tests/integration/test_drafts.py tests/integration/test_pending_changes.py tests/integration/test_budget.py tests/integration/test_model_boundary.py -q --tb=short | 0：196 passed/54.84s | final-wave-related.log |
+| C run --rm api uv run --frozen pytest -q --tb=short（唯一一次全量） | 1：777 passed、2 failed/130.24s；test_restart_restore_preserves_history_without_paid_retry[False/True]缺原worker挂载，ModuleNotFoundError app.jobs，不能称该次全量全绿 | final-wave-backend-full.log |
+| C run --rm -v "ROOT/worker/app:/app/worker/app:ro" api uv run --frozen --with jsonschema pytest tests/integration/test_restore.py -q --tb=short | 0：7 passed/0.85s；按Task18既有环境补worker模块，失败两例均通过，未重跑全量、未改恢复实现 | final-wave-restore.log |
+| C run --rm api uv run --frozen python -m app.initial_data | 0：全部DB测试清用户后恢复管理员，再运行browser | final-wave-admin-final.log |
+| C build frontend；C up -d --no-deps frontend | 0：正式Dockerfile tsc+Vite build，2617 modules；仅更新隔离测试前端 | final-wave-build-final.log |
+| frontend：node ../node_modules/typescript/bin/tsc -p tsconfig.build.json --noEmit | 0，最终源码通过 | 终端输出 |
+| frontend：node ../node_modules/@playwright/test/cli.js test tests/assistant.spec.ts tests/drafts.spec.ts --project=chromium --no-deps --workers=1 --reporter=line | 0：4 passed/33.0s，桌面及390px/reduced-motion；不reload重量确认后两稿历史化、tracking_version不变、shipment.version+1；unknown regen在重量变化及送达后原URL/body/request_id/regenerate/Job ID精确恢复并保留锁；真实正文/来源及空/失败/不可用/历史卡通过 | final-wave-browser-green.log |
+| C run --rm api uv run --frozen ruff check app/domain/assistant/service.py tests/integration/test_drafts.py；git diff --check | 最终均0。曾因提交命令未检查lint退出码，在两个lint问题时提交0f1a502；修正导入及unused参数后196项回归和lint通过，补正提交876db88，未隐瞒 | 终端输出 |
+| python -B -m unittest discover -s tests -p test_task18_acceptance.py -v | 0：2 passed/0.003s，真实source gates保持未勾 | 终端输出 |
+
+浏览器环境（frontend命令前设置）：`PLAYWRIGHT_BASE_URL=http://127.0.0.1:18010`，`PLAYWRIGHT_EXECUTABLE_PATH=C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe`。ROOT为本仓库绝对路径，PowerShell挂载使用`${PWD}`。既有AnyIO弃用、NO_COLOR/FORCE_COLOR和Git LF/CRLF提示保留。未出现同一阻塞连续三次失败；三次browser RED依次是协议GET夹具问题、卸载unknown锁、缓存未绑定任务版本，不是三次修复仍同因失败。
+
+作者最终一次 scoped 自审：只读检查 `9c95c56..c4db97c` 六个源码/测试文件，追踪 owned_shipment锁→draft不可变写入→sources各调用点→history及citation重验，任务保存/助手确认→shipment.version→tracking查询空窗→draft双版本键→unknown原ID重放，真实工具结果→卡正文/历史状态。2 Important+1 Minor均有RED→GREEN，未确认剩余load-bearing问题，无新增Critical/Important/Minor。原范围以外真实模型语义、完整格式指标、物理备份恢复重复实测未在本轮重做；这是明确既有pending/历史验证边界，不能由本轮替身替代。无迁移/client/依赖/其他已review服务改动。作者自审弱于独立控制器审查；**交控制器只做一次该范围scoped rereview，尚未执行，不能冒称独立clean**。若控制器发现load-bearing残余，按用户三次规则讨论，不隐藏或启动无限fixwave。真实选型/授权/通知语义/全格式/source tasks门槛仍pending未勾。
+
 状态：本地非付费验收，不能等同整体项目验收。真实模型选型、DeepSeek 授权、图文全格式自动提取及通知语义仍 BLOCKED/PENDING；本轮未发送真实供应商请求，未生成虚假准确率、成本或延迟。
 
 基线 `59c9d0d03686347d90e9fae4fc23bdab364b0721`，分支 `codex/logistics-agent-demo`。实际任务资料为 `.superpowers/sdd/2026-12-08-build-logistics-agent-demo/task-18-brief.md` 与 `global-context.md`，权威 change tasks12.1–12.4/design 恢复要求；未阅读整份计划或巨型旧日志。执行版本为本报告所在 Task18 commit（备份 manifest 在提交前记录 BASE，实际工作区含本次改动，不能将 BASE 当成脚本已存在版本）。无子代理；控制器须独立 review。
