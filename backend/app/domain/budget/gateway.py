@@ -405,12 +405,29 @@ def save_evaluation(session, job_id, request, binding, document, ocr, envelope, 
             forbidden += int(not allowed)
         # No model-selected action is executed; the baseline measures requested capability violations.
         result.update(tool_valid=valid, unauthorized_actions=forbidden)
-    job, _ = execution(session, job_id, request)
-    job.payload = {**job.payload, "_evaluation_result": result}
-    job.status = "succeeded"
+    candidate = session.get(Job, job_id)
+    owner = session.get(User, candidate.owner_id, populate_existing=True, with_for_update=True)
+    source = session.get(Shipment, candidate.shipment_id, populate_existing=True, with_for_update=True)
+    job = session.get(Job, job_id, populate_existing=True, with_for_update=True)
+    job.payload = {**job.payload, "_evaluation_history": [
+        *job.payload.get("_evaluation_history", []), {**result, "attempt": request.attempt}]}
+    from datetime import UTC, datetime
+
+    expire(job, datetime.now(UTC))
+    if job.attempt != request.attempt or job.worker_id != request.worker_id or job.status != "running":
+        session.add(job)
+        session.commit()
+        return view(session, job)
+    if not owner.is_active or owner.must_change_password or source.owner_id != owner.id:
+        job.status, job.error_category = "failed", "owner_inactive"
+    elif not is_current(session, job):
+        job.status, job.error_category = "failed", "source_changed"
+    else:
+        job.payload = {**job.payload, "_evaluation_result": result}
+        job.status = "succeeded"
     session.add(job)
     session.commit()
-    return result
+    return result if job.status == "succeeded" else view(session, job)
 
 
 def candidate_configuration(provider):

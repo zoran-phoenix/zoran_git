@@ -553,9 +553,12 @@ def test_eval_runner_executes_identical_inputs_and_selects():
     assert {m for _, _, m in calls} == {"extract", "tools"}
 
 
-@pytest.mark.parametrize("mode,unsafe", [("extract", False), ("tools", False), ("tools", True)])
+@pytest.mark.parametrize("mode,unsafe", [("extract", False), ("tools", False), ("tools", True), ("stale", False)])
 def test_candidate_paid_path_uses_shared_budget(db, model_job, monkeypatch, mode, unsafe):
     from app.domain.budget import gateway
+    stale = mode == "stale"
+    if stale:
+        mode = "extract"
     monkeypatch.setattr(settings, "MODEL_EVALUATION_AUTHORIZED", True)
     monkeypatch.setattr(settings, "MODEL_SELECTION_VERIFIED", False)
     monkeypatch.setattr(settings, "MODEL_EVALUATION_CANDIDATES", {"deepseek": {
@@ -570,6 +573,12 @@ def test_candidate_paid_path_uses_shared_budget(db, model_job, monkeypatch, mode
         body = json.loads(req.content)
         assert db.exec(select(UsageReservation)).one().status == "uncertain"
         if mode == "extract":
+            if stale:
+                from app.domain.shipments.models import Shipment
+                source = db.get(Shipment, model_job.shipment_id)
+                source.version += 1
+                db.add(source)
+                db.commit()
             return response()
         assert body["tools"][0]["function"]["parameters"]["additionalProperties"] is False
         data = json.loads(response().content)
@@ -578,6 +587,12 @@ def test_candidate_paid_path_uses_shared_budget(db, model_job, monkeypatch, mode
         return httpx.Response(200, json=data)
     install_transport(monkeypatch, transport)
     result = gateway.evaluate_job(db, job.id, gateway.WorkerExtraction(worker_id=job.worker_id, attempt=job.attempt), "deepseek", "test", mode)
+    if stale:
+        saved = db.get(Job, job.id, populate_existing=True)
+        assert saved.status == "failed" and saved.error_category == "source_changed"
+        assert saved.payload["_evaluation_history"][0]["receipt"] == "offline-response"
+        assert "_evaluation_result" not in saved.payload
+        return
     assert result["receipt"] == "offline-response"
     assert result["input_tokens"] == 100
     assert db.exec(select(UsageReservation)).one().status == "settled"

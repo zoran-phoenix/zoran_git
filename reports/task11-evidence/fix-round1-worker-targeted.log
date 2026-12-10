@@ -2,7 +2,7 @@
 =============================== warnings summary ===============================
 .venv/lib/python3.11/site-packages/_pytest/config/__init__.py:1636
   /app/worker/.venv/lib/python3.11/site-packages/_pytest/config/__init__.py:1636: PytestConfigWarning: Unknown config option: cache_dir
-  
+
     self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
 
 tests/test_jobs.py::test_real_run_preserves_ocr_and_blocks_structure
