@@ -21,7 +21,10 @@ from app.domain.documents.schemas import (
     UnknownEvidence,
 )
 from app.domain.jobs.schemas import StageResult
-from app.domain.jobs.service import complete_stage, is_current, locked_execution
+from app.domain.jobs.service import complete_stage, is_current, locked_execution, view
+from app.domain.jobs.models import Job
+from app.domain.shipments.models import Shipment
+from app.models import User
 
 provider_client = httpx.Client
 
@@ -176,6 +179,7 @@ def extract_job(session, job_id: UUID, request: WorkerExtraction):
         or job.input_versions.get(f"document:{document.id}") != document.version
     ):
         raise HTTPException(409, "作业单证版本缺失或不匹配")
+    document = document.model_copy()
     ocr = job.stage_results["ocr"]
     reservation_id = None
     dispatched = False
@@ -186,16 +190,22 @@ def extract_job(session, job_id: UUID, request: WorkerExtraction):
         request_id = uuid5(
             job.id, "structure:" + json.dumps(job.input_versions, sort_keys=True)
         )
-        prior = session.exec(
-            select(UsageReservation).where(
+        for attempt in range(1, request.attempt + 1):
+            attempt_id = request_id if attempt == 1 else uuid5(request_id, str(attempt))
+            prior = session.exec(select(UsageReservation).where(
                 UsageReservation.owner_id == owner.id,
-                UsageReservation.request_id == request_id,
-            )
-        ).first()
-        if prior is not None:
-            if job.payload.get("_model_attempt") == request.attempt:
-                raise HTTPException(409, "本次作业调用已派发")
-            raise ModelFailure("usage_unknown")
+                UsageReservation.request_id == attempt_id,
+            )).first()
+            if prior is None:
+                continue
+            if prior.status == "reserved":
+                budget.reconcile_usage(session, prior.id, 0, 0, evidence="not_dispatched")
+                job, owner = execution(session, job_id, request)
+            elif prior.reconciliation_evidence != "not_dispatched":
+                if job.payload.get("_model_attempt") == request.attempt:
+                    raise HTTPException(409, "Dispatch already authorized")
+                raise ModelFailure("usage_unknown")
+        request_id = request_id if request.attempt == 1 else uuid5(request_id, str(request.attempt))
         serialized = json.dumps(body, ensure_ascii=False, separators=(",", ":"))
         job.payload = {**job.payload, "_model_attempt": request.attempt}
         session.add(job)
@@ -209,7 +219,8 @@ def extract_job(session, job_id: UUID, request: WorkerExtraction):
         if not approved.is_approved:
             raise ModelFailure("budget_paused")
         reservation_id = approved.id
-        # Recheck after reserve commits and before dispatch; persist uncertainty before I/O.
+        # Authorization linearizes at this transaction commit under owner/source/job locks.
+        # Later revocation cannot revoke an already authorized request.
         execution(session, job_id, request)
         row = session.get(UsageReservation, reservation_id, with_for_update=True)
         row.status = "uncertain"
@@ -256,10 +267,8 @@ def extract_job(session, job_id: UUID, request: WorkerExtraction):
         if choice["finish_reason"] != "stop" or choice["message"].get("tool_calls"):
             raise ModelFailure("invalid_output")
         result = validated_structure(choice["message"]["content"], document, ocr)
-        execution(session, job_id, request)
-        return complete_stage(
-            session,
-            job_id,
+        return save_structure(
+            session, job_id, reservation_id,
             StageResult(
                 worker_id=request.worker_id,
                 attempt=request.attempt,
@@ -276,16 +285,45 @@ def extract_job(session, job_id: UUID, request: WorkerExtraction):
     except ValidationError, ValueError, KeyError, IndexError, TypeError:
         failure = "invalid_output"
     except HTTPException as error:
+        if reservation_id is not None and not dispatched:
+            session.rollback()
+            budget.reconcile_usage(session, reservation_id, 0, 0, evidence="not_dispatched")
         if error.status_code != 503:
             raise
         failure = "model_unavailable"
     # Boundary only: retain OCR, no provider payload/secret/exception text in responses or logs.
     if reservation_id is not None and not dispatched:
-        budget.settle_usage(session, reservation_id, 0, 0)
+        budget.reconcile_usage(session, reservation_id, 0, 0, evidence="not_dispatched")
     job, _ = execution(session, job_id, request)
     job.status, job.error_category = "failed", failure
     session.add(job)
     session.commit()
     from app.domain.jobs.service import view
 
+    return view(session, job)
+
+
+def save_structure(session, job_id, reservation_id, result):
+    candidate = session.get(Job, job_id)
+    owner = session.get(User, candidate.owner_id, populate_existing=True, with_for_update=True)
+    source = session.get(Shipment, candidate.shipment_id, populate_existing=True, with_for_update=True)
+    job = session.get(Job, job_id, populate_existing=True, with_for_update=True)
+    history = job.payload.get("_structure_history", [])
+    job.payload = {**job.payload, "_structure_history": [*history, {
+        "attempt": result.attempt, "reservation_id": str(reservation_id),
+        "input_versions": job.input_versions, "result": result.payload,
+    }]}
+    session.add(job)
+    if (job.attempt != result.attempt or job.worker_id != result.worker_id
+            or job.status != "running" or job.stage != "structure"):
+        session.commit()
+        return view(session, job)
+    if not owner.is_active or owner.must_change_password or source.owner_id != owner.id:
+        job.status, job.error_category = "failed", "owner_inactive"
+    elif not is_current(session, job):
+        job.status, job.error_category = "failed", "source_changed"
+    else:
+        return complete_stage(session, job_id, result)
+    session.add(job)
+    session.commit()
     return view(session, job)

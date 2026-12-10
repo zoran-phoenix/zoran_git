@@ -422,3 +422,91 @@ def test_model_output_boundary(client, model_job, monkeypatch, mode):
             "usage_unknown" if mode == "no_usage" else "invalid_output"
         )
     assert result["stage_results"]["ocr"] == OCR
+
+@pytest.mark.parametrize('mutation', ['inactive', 'version', 'lease'])
+def test_reserved_then_revoked_is_zero_and_safe_retry(db, client, model_job, monkeypatch, mutation):
+    from app.domain.budget import service as budget
+    from app.domain.jobs.service import retry_job
+    from app.domain.shipments.models import Shipment
+    from app.models import User
+    calls = []
+    install_transport(monkeypatch, lambda req: calls.append(req) or response())
+    reserve = budget.reserve_usage
+    def revoke(*args, **kwargs):
+        approved = reserve(*args, **kwargs)
+        if mutation == 'inactive':
+            owner = db.get(User, model_job.owner_id)
+            owner.is_active = False
+            db.add(owner)
+        elif mutation == 'version':
+            source = db.get(Shipment, model_job.shipment_id)
+            source.version += 1
+            db.add(source)
+        else:
+            job = db.get(Job, model_job.id)
+            job.heartbeat = datetime.now(UTC) - timedelta(minutes=3)
+            db.add(job)
+        db.commit()
+        return approved
+    monkeypatch.setattr(budget, 'reserve_usage', revoke)
+    assert invoke(client, model_job).status_code == 409
+    assert calls == []
+    row = db.exec(select(UsageReservation)).one()
+    assert (row.status, row.input_tokens, row.output_tokens, row.reserved) == ('settled', 0, 0, 0)
+    assert row.reconciliation_evidence == 'not_dispatched'
+    assert db.get(BudgetMonth, row.month, populate_existing=True).reserved == 0
+    if mutation == 'version':
+        return  # New source requires a new job, not retrying old input.
+    owner = db.get(User, model_job.owner_id)
+    owner.is_active = True
+    db.add(owner)
+    job = db.get(Job, model_job.id, populate_existing=True)
+    job.status = 'failed'
+    db.add(job)
+    db.commit()
+    monkeypatch.setattr(budget, 'reserve_usage', reserve)
+    retry_job(db, owner, job.id)
+    retried = claim_job(db, 'boundary-worker')
+    assert invoke(client, retried).json()['stage'] == 'audit'
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize('mutation', ['version', 'new_attempt', 'inactive'])
+def test_authorized_dispatch_retains_paid_history(db, client, model_job, monkeypatch, mutation):
+    from app.domain.shipments.models import Shipment
+    from app.models import User
+    def transport(req):
+        # This is after durable dispatch authorization, before sending through the double.
+        row = db.exec(select(UsageReservation)).one()
+        assert row.status == 'uncertain'
+        if mutation == 'version':
+            source = db.get(Shipment, model_job.shipment_id)
+            source.version += 1
+            db.add(source)
+        elif mutation == 'inactive':
+            owner = db.get(User, model_job.owner_id)
+            owner.is_active = False
+            db.add(owner)
+        else:
+            job = db.get(Job, model_job.id, populate_existing=True)
+            job.attempt += 1
+            job.worker_id = 'replacement'
+            db.add(job)
+        db.commit()
+        return response()
+    install_transport(monkeypatch, transport)
+    result = invoke(client, model_job)
+    assert result.status_code == 200
+    saved = db.get(Job, model_job.id, populate_existing=True)
+    history = saved.payload['_structure_history']
+    assert len(history) == 1
+    assert history[0]['attempt'] == model_job.attempt
+    assert history[0]['result']['fields']['document_number']['raw_value'] == 'INV-001'
+    assert 'structure' not in saved.stage_results
+    assert saved.stage == 'structure'
+    assert db.exec(select(UsageReservation)).one().status == 'settled'
+    if mutation == 'new_attempt':
+        assert saved.worker_id == 'replacement' and saved.status == 'running'
+    else:
+        assert saved.status == 'failed'
+        assert saved.error_category == ('source_changed' if mutation == 'version' else 'owner_inactive')
