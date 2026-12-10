@@ -339,3 +339,12 @@ Task11 fix round3：预算暂停只阻止新增发送。已有 run 的恢复仍�
 隔离验证使用 `.env.task10`、`wm-test-task10` 和端口 18010。先串行 backend 全套，再 worker 全套，最后初始化测试管理员并跑 UI，不能同时使用同一测试库。Windows 本机未装 Bun 时，`docker compose ... build frontend` 内部实际执行冻结依赖和 `bun run build`。浏览器可通过 `PLAYWRIGHT_EXECUTABLE_PATH` 指定已装 Edge，`PLAYWRIGHT_BASE_URL=http://127.0.0.1:18010`，运行 `node node_modules/@playwright/test/cli.js test -c frontend/playwright.config.ts frontend/tests/audits.spec.ts --project chromium --no-deps --workers 1`。
 
 真实图文自动 ≥95%、冻结差异全检出和正常零误报仍待获授权后的真实模型实测；本地人工修订、HTTP doubles 或规则结构测试都不算自动识别验收。Excel 完整冻结集验收留待 Task14。不得因此勾选 source 8.5/完整阶段验收。
+
+
+### Task12 fixround1 未完成交接（2026-12-10）
+
+本轮详情见根 `task-12-report.md`。模型建议接口 `/api/v1/audits/documents/{id}/suggestions` 需当前 revision_id、shipment_version、一次性 request_id；无配置/授权明确 503，仍可人工关联。建议只保存待确认的目标与依据，不写任务值。预算超时保留 uncertain，不自动重试。**真实页面并发已发现 user 锁升级死锁，尚未修复，不能作为已完成建议入口交付。**
+
+工作树 PDF 使用 pdfjs-dist 5.4.449 页 canvas 与 OCR viewBox 区域叠加，原件仍走鉴权 blob；nginx 必须给 `.mjs` 返回 JavaScript MIME。问题证据按钮按 document_id/field_path 定位；原值编辑由服务 normalize，字段非法返回 422。以上 UI 尚待整套 browser 全绿后提交。三次同类阻塞已停止，接手者先验证 owner→shipment→document 锁顺序，不能以重试或吞错掩盖死锁。
+
+所有验证继续使用 `.env.task10`、`wm-test-task10`、18010，backend/worker/browser 共享库测试串行；pytest 会清理用户，browser 前运行 initial_data。真实模型授权、有效配置、独立冻结集 ≥95%/差异全检出/正常零误报仍未满足，不修改 8.5 真门槛。

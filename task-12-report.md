@@ -1,3 +1,29 @@
+# Fixround1 当前结论：BLOCKED，尚未完成交付
+
+BASE `190d4e6c763fcbd60a652669499c551fa730ae3f`。本轮独立实施，无子代理，无付费模型请求。第 9 项真实授权/配置/冻结集验收仍为独立门槛，不勾选 source 真验收。
+
+已提交 `5308f8b`（证据依赖、版本一致性、完整历史、独立 extra、归一换算及服务 normalize）和 `82c2630`（模型待确认建议预算/owner/version 边界）。后续 UI/PDF/原值请求 DTO 修改保留在工作区，尚未达到全部验证通过的提交条件。控制器须继续处理下述阻塞及独立 review。
+
+## 本轮最终验证与停止原因
+
+- backend 完整命令：`docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml run --rm api uv run pytest -q --tb=short` → **536 passed, 1 warning, 101.06s**。此结果早于后续 RevisionField/RevisionDetail 请求 DTO 调整，不能声称覆盖最终工作区；DTO 调整后定向审核 **27 passed, 1 warning, 1.78s**，完整 backend 需再跑。
+- worker：`docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml run --rm worker-tests uv run --frozen pytest -q -p no:cacheprovider` → **41 passed, 8 warnings, 116.47s**。DB 套件全部串行。
+- build：`docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml build frontend` → frozen install、tsc、Vite 成功；保留原锁记录，仅追加 pdfjs-dist 所需条目。最新 SDK 后 `docker run --rm -v "${PWD}:/app" -w /app/frontend oven/bun:1 bun run build` → **成功，2614 modules，5.88s**。最后 nginx MIME 改动已在 18010 实例 reload，尚未重新封装镜像。
+- GitHub 成熟方案已实际查询 `https://api.github.com/repos/mozilla/pdf.js` 和 `https://api.github.com/repos/wojtekmaj/react-pdf`；选择直接使用 **pdfjs-dist 5.4.449**，复用现有 SVG，避免增加 React 包装层。真实 PDF 页 canvas + OCR 坐标 viewBox + bbox 叠加；问题按钮携带 document_id/field_path。nginx 必须以 application/javascript 提供 .mjs，否则模块 worker 被拒绝。
+- 浏览器命令：先 `... run --rm api uv run python -m app.initial_data`，设置 `PLAYWRIGHT_EXECUTABLE_PATH=C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe`、`PLAYWRIGHT_BASE_URL=http://127.0.0.1:18010`，运行 `node node_modules/@playwright/test/cli.js test -c frontend/playwright.config.ts frontend/tests/audits.spec.ts --project chromium --no-deps --workers 1 --reporter line --timeout 30000`。
+- 浏览器 RED：目标摘要不存在；实现后继续发现新增字段 normalized_value 空串被 DTO 拒绝，补充 backend RED 并修复；PDF canvas 宽度仍为默认 300，查明 .mjs MIME 错误并修复。折叠 details 的隐藏按钮定位也已修正。
+- **最终浏览器连续三次为 1 passed / 1 failed**，失败均为建议入口显示通用保存失败。桌面/手机各有一次完整通过，包含真实两页 PDF 第 2 页宽 700、bbox x=10/width=50、viewBox、canvas/overlay 实际尺寸相等和画布非空像素。它们是 UI 链路 fixture 验证，非真实 OCR/模型准确率。整份套件未全绿。
+- 最后一次 `docker compose ... logs --tail 55 api` 定位 **psycopg.errors.DeadlockDetected**，双方等待 user 行事务锁，SQL `SELECT user ... FOR UPDATE`。建议入口先 owned_document 读取，再 owned_shipment(lock=True)，与页面并发读/审核取锁有升级竞争；需按统一 owner→shipment→document 顺序核实并补并发 RED。**相同阻塞三次，遵从用户指令停止；本轮没有进行第四次修复或绕过。**
+- 定向 ruff（audits、audits route、相关两个测试文件）通过；最终完整验证和提交尚未完成，不能报告总体通过。没有修改相邻 PNG CRC 旧问题。
+
+## Finding 状态与自审
+
+1–6 的主要修复已实现并有触发 RED/GREEN，服务层规范值由原值生成；最终原值 DTO 补丁尚在工作树。7 的文档/字段身份已提交，PDF 页渲染、问题点击、image/cell 共用定位入口及 nginx MIME 未提交。8 建议协议和预算边界已提交，替身测试覆盖无配置人工路径、预算、超时 uncertain、非法建议、源变化和停用；真实并发 HTTP 暴露死锁，仍未解决。Minor10 目标摘要读取已保存 item_id，切换下拉不改变目标，UI 测试覆盖，尚未提交。9 完整真实验收持续 blocked。
+
+已保存旧报告/原始实施证据如下。其“PDF 未实现、模型建议未实现”等描述属于 BASE 历史状态，当前状态以上文为准；不能把历史 521/2 passed 当最终工作区证据。
+
+---
+
 # Task12 实施报告
 
 状态：DONE_WITH_CONCERNS（本地实现可评审；不是完整 Task12 验收通过）。BASE `b75f94541b7ca405cdcdf801271f8686859d49ce`。独立实施，未派发子代理，独立 review 由控制器另行安排。
