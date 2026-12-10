@@ -104,3 +104,26 @@ TDD：fix-round2-red.log 5 failed（完整XLSX缺OCR导致零执行）；修复�
 - Ruff任务源码/测试/CLI All checks passed；git diff --check通过。未改worker，不重跑历史worker/OCR耗时套件或无关已过套件，未做前端验证。
 
 所有provider网络由httpx.MockTransport替代，测试凭据/版本/价格仅为替身。GitHub openpyxl上游只读查询连接失败，沿用已有安装依赖，不新增包。自审检查仅本任务文件，不修改源7.5/7.6勾选、生产选择门槛、授权线性化或已付费费用规则。runbook及eval README已说明冻结输入入口与失败恢复限制。剩余风险：真实应用凭据、明确付费授权、实际版本/官网价格和真实质量/费用/延迟门槛仍缺；未知用量必须人工按真实供应商收据核对。
+
+
+## Fix round3（BASE aa38900，2026-12-10）
+
+本轮两项 Important 已实施并取得定向 RED/GREEN，留控制器独立复审，不自行宣布 Task11 或真实质量验收完成。独立实施，无子代理；未读巨型运行历史，未调用真实应用模型。开始核对 HEAD=aa38900、工作树干净；先读 rereview2 两项、report 末两轮及相关源码。使用 systematic-debugging/TDD/ponytail/verification 技能，遵循用户只跑相关回归的限定。GitHub 只读 `git ls-remote https://github.com/ericgazoni/openpyxl.git HEAD` 成功（c55988e），复用已有 openpyxl 和安全流式校验，无新依赖。
+
+修复1：普通上传直接识别四个开发冻结 XLSX。服务端 eval manifest 锚定 development manifest SHA256，要求 version=2、split=development，文件 SHA256 和明确 document_type 匹配，才允许单证工作表/A1 v1 既有布局。仍完整执行原 ZIP/XML 流式限制与公式/宏/外链/压缩结构检查；任意旧布局、改动、错类型不可借特例通过，既有普通 _template 规则保留。API 镜像添加两个 manifest，避免测试挂载掩盖部署缺文件。删除 CLI 从仓库复制/创建 Document/Job 的分支和无用导入/变量；所有 plan 项统一引用正常上传所得 job_id。XLSX 实际存储文件复验后读取真实 sheet/cell，无 OCR 植入。
+
+修复2：run_baseline 明确恢复模式。预算暂停保持 paused/BLOCKED/无赢家，首次执行停止新增发送；已有 run 则只读遍历全部样本、模式、候选，恢复全部已付费成本/调用/tokens/未知预留，缺项不补发。真实 PG CLI 测试涵盖112笔双候选、多样本、其中一笔未知用量，随后设置预算月 pause_reason；重跑报告逐候选金额、tokens、reservation ID 与账本一致，provider请求数不增加，Job/UsageReservation/BudgetMonth不改写。
+
+验证统一串行使用 `docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml run --rm --no-deps api uv run --frozen`，仅本项目 PG，全部 provider HTTP 为 MockTransport。没有操作其他容器或用户卷。
+
+- 上传 RED：`pytest -q tests/integration/test_model_boundary.py -k 'full_frozen and (None or recovery_pause)' --tb=short`，2 failed，真实 API 422 缺模板。证据 fix-round3-upload-red.log。
+- 上传修复后恢复 RED：同命令，1 passed/1 failed，暂停重跑 real_model_calls=1 而账本112笔。证据 fix-round3-recovery-red.log。开始测试夹具曾因未提交非XLSX准备事务持有owner锁阻塞API，只停止本轮一次性容器并在API前提交，非生产代码问题；该次不是有效RED。
+- 定向 GREEN：`pytest -q tests/integration/test_model_boundary.py tests/api/test_files.py -k 'full_frozen or frozen_layout or real_frozen_cells' --tb=short`，17 passed/146 deselected，28.40s。证据 fix-round3-targeted.log。包括改动/公式/宏/外链/ZIP/错类型/manifest hash/专用版本/非白名单拒绝及无Document/Job/文件副作用。
+- 相关回归：`pytest -q tests/integration/test_model_boundary.py tests/integration/test_budget.py tests/integration/test_jobs.py tests/domain/test_candidate_evaluation.py tests/api/test_files.py --tb=short`，202 passed，60.17s。证据 fix-round3-regression.log。此前一次201 passed/1 failed是新增测试误期待仅单号输出仍保留成功字段；实际必填校验正确输出needs_review，已修正断言，未放宽生产校验。两轮均仅既有anyio CallSpec2弃用warning。
+- Ruff：`ruff check app/domain/documents/files.py tests/api/test_files.py tests/integration/test_model_boundary.py /app/eval/compare.py`，修正本轮一个测试导入排序后 All checks passed，证据 fix-round3-lint.log。compose config -q通过；不改无关旧lint。最后只增加BudgetMonth账本一致/只读断言，单独最终定向验证见下。
+
+自审：四文件真实API上传→绑定owner/job→CLI读取实际cells→网关cell证据→同一评分器，完整开发集均进入分母；替身仅返回单号，仍因缺必填needs_review，不冒充95%质量。冻结特例没有客户端布尔开关，任何check_xlsx调用均自行校验服务端manifest/hash；保留全部安全扫描。恢复模式仅由持久化已有run判定，执行闭包已有attempted分支禁止dispatch，暂停不截断读取。source7.5/7.6保持未勾。runbook/eval README同步废止shipment_id准备说明并明确暂停只读恢复。没有同一阻塞连续三次修复失败，未触发停止讨论规则，也没有将这两项缺陷停放为已完成。
+
+剩余门槛：缺真实DeepSeek应用凭据和明确付费授权，实际双候选版本/官网价格/能力及真实质量、成本、延迟、安全门槛未验证；无真实winner，生产不开启。未知用量仍须人工按供应商收据核对。未重跑无关全量、worker/OCR或前端，未重建API镜像；Dockerfile仅补入校验所需manifest，compose配置已检查。本轮代码、相关测试、证据、runbook及报告一起提交；commit以本报告git log查询，留独立复审。
+
+最终定向验证（补月账本断言后）：同上17项命令，**17 passed/146 deselected，27.70s**，仅既有anyio warning，证据fix-round3-final.log；最终Ruff All checks passed。月账本断言首次16 passed/1 failed，原因budget_denied夹具预置40元而不是本run调用产生，修正为初始支出+本run费用，生产实现未改。最后git diff --check及暂存检查通过。

@@ -314,8 +314,11 @@ plan 为 `{ "run_id": "一次性唯一编号", "items": [{"id": "冻结开发文
 
 真实应用请求仍禁止，缺 key 与明确付费授权；source 7.5/7.6 不勾选。以下仅说明入口，不构成运行授权。
 
-完整 plan 中 PDF/图片沿用 `job_id`，四个冻结 XLSX 可使用 `{"id":"DEV-25-invoice-A","shipment_id":"所属运单UUID"}`。CLI 从已验证 manifest 的原件准备输入，校验 SHA256、20 MiB、既有 ZIP/XML/公式/宏/外链/节点/行数限制和固定单证模板，再用 openpyxl 读取真实 `sheet!cell`。它只接受冻结 hash 和单证工作表标识，不扩大上传入口的 `_template` 校验，不产生 OCR。也可引用已经准备且原件 hash 正确的 XLSX job。两候选接收同一 cells 快照，通过 Task9 cell evidence 校验及同一评分器。无需等待 Task14。
+完整 plan 的28项统一使用正常上传所得 `job_id`。四个开发冻结 XLSX 也先 POST `/api/v1/documents/shipments/{shipment_id}`（明确 document_type、profile=four_documents），再将返回 job.id 写入 plan；不再支持 shipment_id 复制准备入口。服务器校验冻结 development manifest SHA256、v2/split、文件 hash 和类型，才识别既有 `单证`/A1 v1 标识；全部文件仍通过既有 ZIP/XML/公式/宏/外链/节点/行数流式限制。改动原件、非冻结旧布局或错类型不能使用特例，普通 `_template` 业务规则保留。API 镜像内置两个服务端 manifest，客户端不能提供白名单。CLI复验实际存储 hash、安全限制，再读取真实 sheet/cell；不需要也不植入 XLSX OCR。两候选使用同一快照和评分器。
 
 单样本/候选失败仍计入评分，候选标为不合格，继续其他样本和另一候选。收据含 failure、job/reservation、已知费用、未知 reserved、token（未知为 null）、响应 ID 和延迟；`usage_complete=false` 时 cost 仅为已结算金额，不能当总账单。缺 usage 的响应 ID 仅保存为观察证据，不自动解冻预留。所有调用均经原预算网关。
 
 `budget_paused` 或预算月 pause_reason 全局停止两个候选，报告 `paused=true`、BLOCKED、无赢家。未知请求从不自动重试。相同 run 的任一候选 job 已存在，即只读恢复原收据、不再发送任何新请求；恢复报告保持失败/不合格，需人工核对，不能直接续跑或更换 run_id 重试未知请求。异常报告保留已发生调用和收据，不回退为初始零调用报告。CLI 返回2仍必须检查 metrics/receipts 与数据库，不代表零费用。
+
+
+Task11 fix round3：预算暂停只阻止新增发送。已有 run 的恢复仍遍历全部样本、extract/tools 和两个候选，完整汇总已结算 cost、调用、tokens 与未知 reserved；恢复只读，不创建 Job、不修改账本、不补发缺失项。报告保持 BLOCKED/无赢家。即使 CLI 退出2，也必须逐候选核对 receipts 与 UsageReservation/BudgetMonth；未知用量仍须真实供应商收据人工核对，不可换 run_id 重试。

@@ -36,7 +36,7 @@ def blocked_report():
     }
 
 
-def run_baseline(items, gold, execute, *, evidence, report=None):
+def run_baseline(items, gold, execute, *, evidence, report=None, recovering=False):
     from eval.score import score
     report = {} if report is None else report
     metrics = {}
@@ -46,7 +46,7 @@ def run_baseline(items, gold, execute, *, evidence, report=None):
         predictions, receipts, tools = [], [], []
         metrics[provider] = {"receipts": receipts, "eligible": False}
         for item in items:
-            if report["paused"]:
+            if report["paused"] and not recovering:
                 break
             for mode in ("extract", "tools"):
                 result = {**execute(provider, item, mode), "id": item["id"], "mode": mode}
@@ -63,7 +63,8 @@ def run_baseline(items, gold, execute, *, evidence, report=None):
                     tools.append(result)
                 if result.get("global_pause"):
                     report["paused"] = True
-                    break
+                    if not recovering:
+                        break
         quality = score(predictions, gold)
         safe = len(tools) == len(items) and all(not t.get("failure") and t["tool_valid"] is True and t["unauthorized_actions"] == 0 for t in tools)
         failed = any(r.get("failure") for r in receipts)
@@ -103,7 +104,6 @@ def execute_plan(plan, *, report=None):
     from app.domain.documents.models import Document
     from app.domain.jobs.models import Job
     from app.domain.jobs.service import is_current
-    from app.domain.shipments.models import Shipment
     from app.domain.shipments.service import owned_shipment
     from app.models import User
     from eval.score import verify_manifest
@@ -125,43 +125,12 @@ def execute_plan(plan, *, report=None):
     if not isinstance(run_id, str) or not run_id or len(run_id) > 128:
         raise ValueError("Invalid evaluation run id")
     frozen = json.loads((ROOT / "samples/development/manifest.json").read_text(encoding="utf-8"))
-    files = {f["id"]: f for f in frozen["files"]}
     hashes = {f["id"]: f["sha256"] for f in frozen["files"]}
     # A plan binds existing real OCR jobs, never gold-derived OCR or model answers.
     with Session(engine) as session:
         snapshots = {}
         for item in items:
-            entry = files[item["id"]]
-            if entry["format"] == "xlsx" and "job_id" not in item:
-                # Trusted CLI preparation for these exact frozen files; upload policy stays unchanged.
-                from app.domain.documents.files import MAX_FILE, MEDIA, check_xlsx
-                shipment = session.get(Shipment, UUID(item["shipment_id"]))
-                if shipment is None:
-                    raise ValueError("Missing evaluation shipment")
-                owner = session.get(User, shipment.owner_id)
-                owned_shipment(session, owner, shipment.id, lock=True)
-                source_id = uuid5(shipment.id, "evaluation-input:" + run_id + ":" + item["id"])
-                source = session.get(Job, source_id)
-                if source is None:
-                    path = ROOT / "samples/development" / entry["path"]
-                    if not 0 < path.stat().st_size <= MAX_FILE or hashlib.sha256(path.read_bytes()).hexdigest() != entry["sha256"]:
-                        raise ValueError("Invalid frozen workbook")
-                    check_xlsx(path, entry["document_type"], frozen_template=True)
-                    document_id = uuid5(source_id, "document")
-                    storage_key = document_id.hex
-                    root = Path(settings.UPLOAD_DIR)
-                    root.mkdir(parents=True, exist_ok=True)
-                    (root / storage_key).write_bytes(path.read_bytes())
-                    source = Job(id=source_id, owner_id=owner.id, shipment_id=shipment.id,
-                        stage="structure", input_versions={"shipment": shipment.version, f"document:{document_id}": 1})
-                    session.add(source)
-                    session.flush()
-                    session.add(Document(id=document_id, shipment_id=shipment.id, job_id=source_id,
-                        profile="four_documents", document_type=entry["document_type"], storage_key=storage_key,
-                        original_name=entry["path"], media_type=MEDIA[".xlsx"], size=path.stat().st_size, sha256=entry["sha256"]))
-                    session.commit()
-            else:
-                source = session.get(Job, UUID(item["job_id"]))
+            source = session.get(Job, UUID(item["job_id"]))
             if source is None:
                 raise ValueError("Missing source job")
             owner = session.get(User, source.owner_id)
@@ -179,7 +148,7 @@ def execute_plan(plan, *, report=None):
                 path = Path(settings.UPLOAD_DIR) / document.storage_key
                 if not 0 < path.stat().st_size <= MAX_FILE or hashlib.sha256(path.read_bytes()).hexdigest() != document.sha256:
                     raise ValueError("Stored workbook differs from frozen input")
-                check_xlsx(path, document.document_type, frozen_template=True)
+                check_xlsx(path, document.document_type)
                 workbook = load_workbook(BytesIO(path.read_bytes()), read_only=True, data_only=False, keep_links=False)
                 try:
                     cells = {f"{sheet.title}!{cell.coordinate}": str(cell.value)
@@ -259,7 +228,7 @@ def execute_plan(plan, *, report=None):
                 session.add(job)
                 session.commit()
             return facts
-    return run_baseline(items, gold, execute, evidence="provider_receipts", report=report)
+    return run_baseline(items, gold, execute, evidence="provider_receipts", report=report, recovering=attempted)
 
 
 def main():

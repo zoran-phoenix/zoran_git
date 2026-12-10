@@ -8,6 +8,63 @@ from tests.domain.test_shipments import shipment_input
 business_accounts = _accounts
 
 
+@pytest.mark.parametrize("mutation", ["changed", "formula", "macro", "external", "zip", "type", "manifest", "version", "unlisted"])
+def test_frozen_layout_upload_does_not_bypass_safety(client, db, business_accounts, monkeypatch, tmp_path, mutation):
+    import json
+    from pathlib import Path
+
+    from sqlmodel import select
+
+    from app.core.config import settings
+    from app.domain.documents import files
+    from app.domain.documents.models import Document
+    from app.domain.jobs.models import Job
+
+    root = Path("/app")
+    content = (root / "samples/development/files/DEV-25-invoice-A.xlsx").read_bytes()
+    kind = "invoice"
+    if mutation == "changed":
+        content += b"changed"
+    elif mutation == "formula":
+        content = replace_zip(content, "extra.xml", b"<c><f>1+1</f></c>")
+    elif mutation == "macro":
+        content = replace_zip(content, "xl/vbaProject.bin", b"macro")
+    elif mutation == "external":
+        content = replace_zip(content, "extra.rels", b'<Relationships><Relationship TargetMode="External" Target="https://example.com"/></Relationships>')
+    elif mutation == "zip":
+        content = replace_zip(content, "../escape.xml", b"<a/>")
+    elif mutation == "type":
+        kind = "packing_list"
+    elif mutation == "unlisted":
+        content = (root / "samples/acceptance/files/ACC-25-invoice-A.xlsx").read_bytes()
+    else:
+        manifest_root = tmp_path / "server"
+        (manifest_root / "samples/development").mkdir(parents=True)
+        (manifest_root / "eval").mkdir()
+        manifest = json.loads((root / "samples/development/manifest.json").read_text())
+        manifest["version"] = 999 if mutation == "version" else 2
+        manifest["files"][0]["layout"] = "changed"
+        data = json.dumps(manifest).encode()
+        (manifest_root / "samples/development/manifest.json").write_bytes(data)
+        anchor = json.loads((root / "eval/manifest.json").read_text())
+        if mutation == "version":
+            import hashlib
+            anchor["sets"]["development"]["manifest_sha256"] = hashlib.sha256(data).hexdigest()
+        (manifest_root / "eval/manifest.json").write_text(json.dumps(anchor))
+        monkeypatch.setattr(files, "FROZEN_ROOT", manifest_root)
+    upload_dir = tmp_path / "uploads"
+    monkeypatch.setattr(settings, "UPLOAD_DIR", str(upload_dir))
+    before_documents = set(db.exec(select(Document.id)).all())
+    before_jobs = set(db.exec(select(Job.id)).all())
+    shipment = client.post("/api/v1/shipments/", headers=business_accounts[0][1], json=shipment_input()).json()
+    result = client.post(f"/api/v1/documents/shipments/{shipment['id']}", headers=business_accounts[0][1],
+        data={"document_type": kind, "profile": "four_documents"}, files={"upload": ("frozen.xlsx", content)})
+    assert result.status_code == 422, result.text
+    assert set(db.exec(select(Document.id)).all()) == before_documents
+    assert set(db.exec(select(Job.id)).all()) == before_jobs
+    assert list(upload_dir.iterdir()) == []
+
+
 def pdf(pages=1, encrypted=False):
     from pypdf import PdfWriter
 

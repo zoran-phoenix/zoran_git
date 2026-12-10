@@ -9,6 +9,8 @@ COPY backend/app backend/app
 COPY backend/alembic.ini backend/alembic.ini
 COPY backend/tests backend/tests
 COPY samples/cases /app/samples/cases
+COPY eval/manifest.json /app/eval/manifest.json
+COPY samples/development/manifest.json /app/samples/development/manifest.json
 COPY contracts /app/contracts
 RUN uv sync --frozen --package app --group dev
 WORKDIR /app/backend

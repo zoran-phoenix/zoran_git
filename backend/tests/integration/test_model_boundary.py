@@ -4,7 +4,7 @@ import json
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx
 import pytest
@@ -628,8 +628,8 @@ def test_history_consumption_is_owner_bound(db, client, model_job, monkeypatch):
         app.dependency_overrides.clear()
 
 
-@pytest.mark.parametrize("failure", [None, "invalid", "unknown", "budget", "budget_denied", "exception"])
-def test_eval_cli_executes_full_frozen_plan_with_pg_doubles(db, model_job, monkeypatch, tmp_path, failure):
+@pytest.mark.parametrize("failure", [None, "invalid", "unknown", "budget", "budget_denied", "exception", "recovery_pause"])
+def test_eval_cli_executes_full_frozen_plan_with_pg_doubles(db, client, model_job, monkeypatch, tmp_path, failure):
     import sys
     from pathlib import Path
 
@@ -650,7 +650,22 @@ def test_eval_cli_executes_full_frozen_plan_with_pg_doubles(db, model_job, monke
     items = []
     for file in manifest["files"]:
         if file["format"] == "xlsx":
-            items.append({"id": file["id"], "shipment_id": str(model_job.shipment_id)})
+            db.commit()
+            from app.api.deps import get_current_user
+            from app.main import app
+            from app.models import User
+            app.dependency_overrides[get_current_user] = lambda: db.get(User, model_job.owner_id)
+            try:
+                uploaded = client.post(f"/api/v1/documents/shipments/{model_job.shipment_id}",
+                    data={"document_type": file["document_type"], "profile": "four_documents"},
+                    files={"upload": (file["path"], (Path("/app/samples/development") / file["path"]).read_bytes())})
+                assert uploaded.status_code == 202, uploaded.text
+                uploaded_job = db.get(Job, UUID(uploaded.json()["job"]["id"]))
+                assert uploaded_job.owner_id == model_job.owner_id
+                assert uploaded_job.stage_results == {}  # No planted OCR/cell input.
+                items.append({"id": file["id"], "job_id": str(uploaded_job.id)})
+            finally:
+                app.dependency_overrides.pop(get_current_user)
             continue
         job = Job(owner_id=model_job.owner_id, shipment_id=model_job.shipment_id,
             stage="structure", input_versions={"shipment": 1}, stage_results={"ocr": OCR})
@@ -677,7 +692,7 @@ def test_eval_cli_executes_full_frozen_plan_with_pg_doubles(db, model_job, monke
         if provider == "qwen" and len(bodies[provider]) == 1:
             if failure == "invalid":
                 return response({"fields": []})
-            if failure == "unknown":
+            if failure in {"unknown", "recovery_pause"}:
                 return response(usage={})
             if failure == "budget":
                 month = db.exec(select(BudgetMonth)).one()
@@ -716,6 +731,16 @@ def test_eval_cli_executes_full_frozen_plan_with_pg_doubles(db, model_job, monke
         assert report["metrics"]["deepseek"]["quality"]["by_format"]["xlsx"]["denominator"] > 0
         if failure is None:
             assert bodies["qwen"] == bodies["deepseek"]
+            for provider in ("qwen", "deepseek"):
+                cell_requests = [json.loads(b["messages"][1]["content"]) for b in bodies[provider] if "tools" not in b]
+                assert sum("cells" in request for request in cell_requests) == 4
+            xlsx_ids = {f["id"] for f in manifest["files"] if f["format"] == "xlsx"}
+            for provider in ("qwen", "deepseek"):
+                extracted = [r for r in report["metrics"][provider]["receipts"]
+                    if r["id"] in xlsx_ids and r["mode"] == "extract"]
+                assert len(extracted) == 4 and all(not r.get("failure") for r in extracted)
+                # Only document_number was returned; real required-field validation must reject completeness.
+                assert all(r["prediction"]["status"] == "needs_review" for r in extracted)
         else:
             assert report["metrics"]["qwen"]["eligible"] is False
     rows = db.exec(select(UsageReservation)).all()
@@ -732,8 +757,37 @@ def test_eval_cli_executes_full_frozen_plan_with_pg_doubles(db, model_job, monke
         assert report["metrics"]["qwen"]["receipts"][0]["failure"] == "invalid_output"
     # Same run is never replayed; both providers retain their receipts.
     counts = {p: len(b) for p, b in bodies.items()}
+    if failure == "recovery_pause":
+        month = db.exec(select(BudgetMonth)).one()
+        month.pause_reason = "actual_exceeded_reserve"
+        db.add(month)
+        db.commit()
+    ledger = {r.id: r.model_dump() for r in rows}
+    months_before = {m.month: m.model_dump() for m in db.exec(select(BudgetMonth)).all()}
+    for month in months_before.values():
+        initial_spent = Decimal("40") if failure == "budget_denied" else Decimal("0")
+        assert month["spent_estimate"] == initial_spent + sum(r.spent_estimate for r in rows if r.month == month["month"])
+        assert month["reserved"] == sum(r.reserved for r in rows if r.month == month["month"])
+    jobs_before = {j.id: j.model_dump() for j in db.exec(select(Job)).all()}
     assert compare.main() == 2
     assert {p: len(b) for p, b in bodies.items()} == counts
+    recovered = json.loads(output.read_text())
+    assert recovered["real_model_calls"] == len(rows)
+    for provider in ("qwen", "deepseek"):
+        financial = recovered["metrics"][provider]
+        provider_rows = [r for r in rows if r.provider == provider]
+        assert Decimal(financial["cost"]) == sum(r.spent_estimate for r in provider_rows)
+        assert Decimal(financial["reserved"]) == sum(r.reserved for r in provider_rows)
+        assert financial["input_tokens"] == sum(r.input_tokens for r in provider_rows if r.input_tokens is not None)
+        assert financial["output_tokens"] == sum(r.output_tokens for r in provider_rows if r.output_tokens is not None)
+        assert {r["reservation_id"] for r in financial["receipts"] if r["reservation_id"]} == {str(r.id) for r in provider_rows}
+    if failure == "recovery_pause":
+        assert recovered["paused"] is True and recovered["winner"] is None
+        assert recovered["metrics"]["qwen"]["usage_complete"] is False
+        assert Decimal(recovered["metrics"]["qwen"]["reserved"]) > 0
+    assert {r.id: r.model_dump() for r in db.exec(select(UsageReservation)).all()} == ledger
+    assert {j.id: j.model_dump() for j in db.exec(select(Job)).all()} == jobs_before
+    assert {m.month: m.model_dump() for m in db.exec(select(BudgetMonth)).all()} == months_before
 
 
 @pytest.mark.parametrize("mutation", ["owner", "attempt", "lease", "version", "binding", "authorization"])
@@ -847,9 +901,7 @@ def test_real_frozen_cells_validate_without_ocr_and_upload_stays_strict(tmp_path
     from app.domain.documents.files import check_xlsx
     for path in Path("/app/samples/development/files").glob("*.xlsx"):
         kind = "invoice" if "invoice" in path.name else "packing_list"
-        with pytest.raises(HTTPException):
-            check_xlsx(path, kind)  # Evaluation's frozen format does not expand upload templates.
-        check_xlsx(path, kind, frozen_template=True)
+        check_xlsx(path, kind)
         workbook = load_workbook(path, read_only=True)
         cells = {f"{s.title}!{c.coordinate}": str(c.value) for s in workbook for row in s for c in row if c.value is not None}
         workbook.close()
@@ -867,4 +919,4 @@ def test_real_frozen_cells_validate_without_ocr_and_upload_stays_strict(tmp_path
         malformed.write_bytes(replace_zip(path.read_bytes(), "xl/worksheets/sheet1.xml",
             b'<worksheet><sheetData><row><c r="A1"><f>1+1</f></c></row></sheetData></worksheet>'))
         with pytest.raises(HTTPException):
-            check_xlsx(malformed, kind, frozen_template=True)
+            check_xlsx(malformed, kind)

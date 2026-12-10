@@ -1,4 +1,5 @@
 import hashlib
+import json
 import struct
 import warnings
 from pathlib import Path, PurePosixPath
@@ -38,6 +39,7 @@ CONTENT_TYPES_NS = "http://schemas.openxmlformats.org/package/2006/content-types
 WORKBOOK_CONTENT_TYPE = (
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"
 )
+FROZEN_ROOT = Path(__file__).resolve().parents[4]
 
 
 MEDIA = {
@@ -221,7 +223,19 @@ def reject(message="文件结构或真实格式无效", status=422):
     raise HTTPException(status, message)
 
 
-def check_xlsx(path: Path, document_type: str, *, frozen_template=False):
+def check_xlsx(path: Path, document_type: str):
+    # Only the server's hash-pinned development v2 files may use this legacy layout.
+    anchor = json.loads((FROZEN_ROOT / "eval/manifest.json").read_text(encoding="utf-8"))
+    data = (FROZEN_ROOT / "samples/development/manifest.json").read_bytes()
+    if hashlib.sha256(data).hexdigest() != anchor["sets"]["development"]["manifest_sha256"]:
+        reject("冻结 manifest hash 无效")
+    manifest = json.loads(data)
+    if manifest["version"] != 2 or manifest["split"] != "development":
+        reject("冻结 manifest 版本无效")
+    with path.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    frozen_template = any(entry["format"] == "xlsx" and entry["document_type"] == document_type
+        and entry["sha256"] == digest for entry in manifest["files"])
     with ZipFile(path) as archive:
         entries = archive.infolist()
         names = [i.filename for i in entries]
