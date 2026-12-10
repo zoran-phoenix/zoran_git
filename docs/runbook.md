@@ -368,3 +368,10 @@ fixround3 验证（数据库套件串行）：`docker compose --env-file .env.ta
 预检原件位于 UPLOAD_DIR/imports 的随机服务器文件名；不要修改原件或预检记录。保存文件 hash、解析快照 hash、错误及成功 shipment_ids；确认重验原件及快照，按 owner→preflight 取得写锁，复用 create_shipment(commit_now=False) 并在同一 PG 事务提交所有任务和重放结果。不同预检竞争同 owner 订单时后者 409；同预检重放返回相同 IDs。无自动覆盖、自动重试或部分成功。备份时同时包含数据库和 uploads；本任务未加入清理策略，预检原件随持久化卷保留。
 
 验证仍先串行后端数据库测试，结束后 `exec -T api uv run python app/initial_data.py` 初始化管理员，再运行 `frontend/tests/imports.spec.ts`。本机无 Bun，正式 frontend Dockerfile 内运行 bun run build。worker 未变不重跑；全程禁止真实模型调用。Task13 仅完成 source 9.1/9.2 和 9.4 的订单 UI 子集，9.4 完整 Excel 单证及真实独立集验收不勾选。
+# Task14 固定 Excel 单证
+
+任务详情可下载 invoice-v1 / packing-list-v1，并勾选“固定 Excel 单证 v1”使用专用上传入口。字段布局、单位、版本与合成示例见 `samples/templates/document-v1.md`。`GET /api/v1/documents/excel/templates/{document_type}` 下载模板；`POST /api/v1/documents/excel/shipments/{shipment_id}` 上传并直接解析，成功201。直接生成 automatic 修订，无 OCR/模型/预算请求；复用既有审核与人工修订历史，修改后旧报告过期。证据返回原文件真实只读 sheet/cell。
+
+所有 Excel 读取先走现有 Content Types → workbook → rels → worksheets 的 ZIP/XML/资源/公式/宏/外链安全检查，无第二条宽松路径。模板字段缺失保留缺失。固定模板之外布局拒绝；旧扫描件入口用于 PDF/JPG/PNG，Excel 应选专用入口。
+
+离线冻结开发4个XLSX评测：`docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml exec -T api uv run python -m eval.excel --manifest /app/samples/development/manifest.json --output /tmp/task14-excel-offline.json`，随后用 compose cp 保存报告。只读冻结输入与真实cell，先校验 manifest/原稿/基准/gold hash，提取不读gold，评分才比较gold；报告包含字段/明细/分组/覆盖/差异和原始证据。该报告仅 development XLSX 部分，不能证明完整独立集≥95%。PDF/JPG/PNG、模型选型与付费全格式验收仍 pending，禁止未授权真实调用。

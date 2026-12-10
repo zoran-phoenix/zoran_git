@@ -99,7 +99,7 @@ export function AuditPanel({ shipmentId }: { shipmentId: string }) {
       const evidence = e as { document_id: string, field_path: string, raw_value: string, normalized_value: string, unit: string | null, kind: "tokens" | "cell" | "unknown", page?: number, token_ids?: string[], sheet?: string, cell?: string, reason?: string }
       if (!evidence.document_id || !evidence.field_path) return <p key={index}>历史证据无单证身份，请重审</p>
       const source = evidence.kind === "tokens" ? { kind: evidence.kind, page: evidence.page!, token_ids: evidence.token_ids! } : evidence.kind === "cell" ? { kind: evidence.kind, sheet: evidence.sheet!, cell: evidence.cell! } : { kind: evidence.kind, reason: evidence.reason! }
-      return <Button variant="outline" key={index} onClick={() => setFindingEvidence({ documentId: evidence.document_id, path: evidence.field_path, field: { raw_value: evidence.raw_value, normalized_value: evidence.normalized_value, unit: evidence.unit, confidence: null, evidence: source } })}>定位 {evidence.document_id} {evidence.field_path}</Button>
+      return <Button className="h-auto max-w-full whitespace-normal break-all text-left" variant="outline" key={index} onClick={() => setFindingEvidence({ documentId: evidence.document_id, path: evidence.field_path, field: { raw_value: evidence.raw_value, normalized_value: evidence.normalized_value, unit: evidence.unit, confidence: null, evidence: source } })}>定位 {evidence.document_id} {evidence.field_path}</Button>
     })}</details>)}</article>)}
   </section>
 }

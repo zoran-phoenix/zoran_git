@@ -6,6 +6,7 @@ import { DocumentsService, JobsService, type DocumentView } from "@/client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { exitShipment } from "@/components/Shipments/ShipmentForm"
+import { EvidenceViewer } from "./EvidenceViewer"
 
 type DocumentType = DocumentView["document_type"]
 type Profile = DocumentView["profile"]
@@ -40,8 +41,7 @@ function Original({ document }: { document: DocumentView }) {
   if (!url) return <p role="status">原件加载中</p>
   return <div className="document-original space-y-3">
     <a className="inline-flex items-center text-blue-700" href={url} download={document.original_name}>下载原件</a>
-    {document.media_type === "application/pdf" ? <iframe title="PDF 原文对照" className="h-[60vh] w-full border" src={url} /> : document.media_type.startsWith("image/") ? <img className="max-h-[60vh] max-w-full object-contain" alt="单证原文对照" src={url} /> : <p>Excel 原件可下载，单元格对照将在解析阶段提供</p>}
-    <p className="text-sm text-slate-600">尚无提取字段或定位证据</p>
+    {document.media_type === "application/pdf" ? <iframe title="PDF 原文对照" className="h-[60vh] w-full border" src={url} /> : document.media_type.startsWith("image/") ? <img className="max-h-[60vh] max-w-full object-contain" alt="单证原文对照" src={url} /> : <EvidenceViewer documentId={document.id} />}
   </div>
 }
 
@@ -51,25 +51,42 @@ export function UploadPanel({ shipmentId }: { shipmentId: string }) {
   const [profile, setProfile] = useState<Profile>("small_parcel")
   const [type, setType] = useState<DocumentType>("invoice")
   const [file, setFile] = useState<File>()
+  const [excel, setExcel] = useState(false)
   const [original, setOriginal] = useState<string>()
   const query = useQuery({ queryKey: key, queryFn: () => DocumentsService.getDocuments({ path: { shipment_id: shipmentId } }), refetchInterval: (query) => query.state.data?.data?.some((d) => ["pending", "running"].includes(d.job.status)) ? 1500 : false })
   const upload = useMutation({ mutationFn: () => {
     if (!file) throw new Error("请选择文件")
-    return DocumentsService.uploadDocument({ path: { shipment_id: shipmentId }, body: { upload: file, document_type: type, profile } })
-  }, onSuccess: () => { void cache.invalidateQueries({ queryKey: key }) } })
+    const method = excel ? DocumentsService.uploadExcelDocument : DocumentsService.uploadDocument
+    return method({ path: { shipment_id: shipmentId }, body: { upload: file, document_type: type, profile } })
+  }, onSuccess: () => { for (const queryKey of [key, ["audits", shipmentId]]) void cache.invalidateQueries({ queryKey }) } })
+  const download = useMutation({ mutationFn: async (documentType: DocumentType) => {
+    const response = await DocumentsService.downloadDocumentTemplate({ path: { document_type: documentType }, responseType: "blob" })
+    const url = URL.createObjectURL(response.data as Blob)
+    const link = document.createElement("a")
+    link.href = url
+    link.download = documentType === "invoice" ? "invoice-v1.xlsx" : "packing-list-v1.xlsx"
+    link.click()
+    URL.revokeObjectURL(url)
+  } })
   const retry = useMutation({ mutationFn: (jobId: string) => JobsService.retryProcessing({ path: { job_id: jobId } }), onSuccess: () => { void cache.invalidateQueries({ queryKey: key }) } })
   const types: DocumentType[] = profile === "small_parcel" ? ["invoice", "packing_list"] : ["bill_of_lading", "packing_list", "customs_declaration", "invoice"]
   return <section aria-label="单证上传与处理" className="document-surface space-y-4 rounded-lg border bg-white p-4 text-black">
     <h2 className="text-xl font-semibold">单证与原件</h2>
     <p>保留原件与阶段结果；模型不可用时可对照原文人工修订并运行本地审核</p>
+    <div className="flex flex-wrap gap-3">
+      <Button variant="outline" disabled={download.isPending} onClick={() => download.mutate("invoice")}>下载 invoice-v1</Button>
+      <Button variant="outline" disabled={download.isPending} onClick={() => download.mutate("packing_list")}>下载 packing-list-v1</Button>
+    </div>
+    <label className="flex min-h-11 items-center gap-2"><input aria-label="固定 Excel 单证 v1" type="checkbox" disabled={upload.isPending} checked={excel} onChange={event => { setExcel(event.target.checked); setFile(undefined); setType("invoice"); upload.reset() }} />固定 Excel 单证 v1 · 直接解析，无 OCR 或模型</label>
+    {excel && <p>单证 A1 为 invoice-v1 或 packing-list-v1；第 10 行起，D 数量，发票 E 单价 / F 行金额。金额填写最终数值，重量 kg，尺寸 cm。订单导入请使用订单模板入口。</p>}
     <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => { event.preventDefault(); upload.mutate() }}>
       <label className="grid gap-1">单证场景<select aria-label="单证场景" className="rounded border px-2" value={profile} onChange={(event) => { setProfile(event.target.value as Profile); setType("invoice") }}><option value="small_parcel">跨境小包</option><option value="four_documents">四类单证专项</option></select></label>
-      <label className="grid gap-1">单证类型<select aria-label="单证类型" className="rounded border px-2" value={type} onChange={(event) => setType(event.target.value as DocumentType)}>{types.map((t) => <option key={t} value={t}>{labels[t]}</option>)}</select></label>
-      <label className="grid min-w-0 gap-1">单证文件<Input aria-label="单证文件" className="max-w-full" type="file" accept={type === "invoice" || type === "packing_list" ? ".pdf,.jpg,.jpeg,.png,.xlsx" : ".pdf,.jpg,.jpeg,.png"} required onChange={(event) => setFile(event.target.files?.[0])} /></label>
-      <Button type="submit" disabled={!file || upload.isPending}>{upload.isPending ? "上传中" : "上传原件"}</Button>
+      <label className="grid gap-1">单证类型<select disabled={upload.isPending} aria-label="单证类型" className="rounded border px-2" value={type} onChange={(event) => { setType(event.target.value as DocumentType); upload.reset() }}>{(excel ? ["invoice", "packing_list"] : types).map((t) => <option key={t} value={t}>{labels[t]}</option>)}</select></label>
+      <label className="grid min-w-0 gap-1">单证文件<Input key={String(excel)} disabled={upload.isPending} aria-label="单证文件" className="max-w-full" type="file" accept={excel ? ".xlsx" : ".pdf,.jpg,.jpeg,.png"} required onChange={(event) => { setFile(event.target.files?.[0]); upload.reset() }} /></label>
+      <Button type="submit" disabled={!file || upload.isPending}>{upload.isPending ? "上传中" : excel ? "上传并解析 Excel" : "上传原件"}</Button>
     </form>
     <p className="text-sm">单文件 20 MiB · PDF 20 页 · 图片 25MP · Excel 解压 50 MiB、总数据 5000 行。仅固定发票与装箱单模板，不支持公式、宏、外链或加密。</p>
-    {(upload.error || retry.error) && <p role="alert" className="text-red-700">{errorMessage(upload.error || retry.error)}</p>}
+    {(upload.error || retry.error || download.error) && <p role="alert" className="text-red-700">{errorMessage(upload.error || retry.error || download.error)}</p>}
     {query.isError && <p role="alert">单证加载失败</p>}
     {query.isPending && <p>进度加载中</p>}
     {query.data?.data?.map((document) => <article className="document-status space-y-2 rounded border p-3" key={document.id}>

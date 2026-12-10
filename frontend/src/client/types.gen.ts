@@ -221,6 +221,24 @@ export type Body_documents_upload_document = {
 };
 
 /**
+ * Body_documents-upload_excel_document
+ */
+export type Body_documents_upload_excel_document = {
+    /**
+     * Upload
+     */
+    upload: Blob | File;
+    /**
+     * Document Type
+     */
+    document_type: 'invoice' | 'packing_list' | 'bill_of_lading' | 'customs_declaration';
+    /**
+     * Profile
+     */
+    profile: 'small_parcel' | 'four_documents';
+};
+
+/**
  * Body_imports-preflight
  */
 export type Body_imports_preflight = {
@@ -2622,6 +2640,64 @@ export type trackingAdvanceDemoResponses = {
 };
 
 export type trackingAdvanceDemoResponse = trackingAdvanceDemoResponses[keyof trackingAdvanceDemoResponses];
+
+export type documentsDownloadDocumentTemplateData = {
+    body?: never;
+    path: {
+        /**
+         * Document Type
+         */
+        document_type: 'invoice' | 'packing_list' | 'bill_of_lading' | 'customs_declaration';
+    };
+    query?: never;
+    url: '/api/v1/documents/excel/templates/{document_type}';
+};
+
+export type documentsDownloadDocumentTemplateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type documentsDownloadDocumentTemplateError = documentsDownloadDocumentTemplateErrors[keyof documentsDownloadDocumentTemplateErrors];
+
+export type documentsDownloadDocumentTemplateResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type documentsUploadExcelDocumentData = {
+    body: Body_documents_upload_excel_document;
+    path: {
+        /**
+         * Shipment Id
+         */
+        shipment_id: string;
+    };
+    query?: never;
+    url: '/api/v1/documents/excel/shipments/{shipment_id}';
+};
+
+export type documentsUploadExcelDocumentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type documentsUploadExcelDocumentError = documentsUploadExcelDocumentErrors[keyof documentsUploadExcelDocumentErrors];
+
+export type documentsUploadExcelDocumentResponses = {
+    /**
+     * Successful Response
+     */
+    201: DocumentView;
+};
+
+export type documentsUploadExcelDocumentResponse = documentsUploadExcelDocumentResponses[keyof documentsUploadExcelDocumentResponses];
 
 export type documentsGetDocumentsData = {
     body?: never;

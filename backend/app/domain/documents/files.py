@@ -523,6 +523,8 @@ def store_document(
     upload: UploadFile,
     document_type: str,
     profile: str = "small_parcel",
+    *,
+    fixed_excel: bool = False,
 ) -> DocumentView:
     credential_version = actor.credential_version
     owned_shipment(session, actor, shipment_id)
@@ -541,6 +543,8 @@ def store_document(
     suffix = Path(upload.filename).suffix.lower()
     if suffix not in MEDIA:
         reject("仅支持 PDF、JPEG、PNG、XLSX")
+    if fixed_excel and suffix != ".xlsx":
+        reject("固定 Excel 单证入口仅支持 .xlsx")
     root = Path(settings.UPLOAD_DIR)
     root.mkdir(parents=True, exist_ok=True)
     key = uuid4().hex
@@ -561,6 +565,11 @@ def store_document(
         if not size:
             reject("文件为空")
         media = validate_file(path, suffix, document_type)
+        parsed = None
+        if fixed_excel:
+            from app.domain.documents.excel import parse_document_workbook
+
+            parsed = parse_document_workbook(path, document_type)
         source = owned_shipment(session, actor, shipment_id, lock=True)
         if actor.credential_version != credential_version:
             raise HTTPException(401, "登录已失效，请重新登录")
@@ -575,6 +584,15 @@ def store_document(
                 "document_type": document_type,
             },
         )
+        if parsed is not None:
+            result = {"document_version": 1, "fields": parsed.model_dump(mode="json")["fields"],
+                      "details": parsed.model_dump(mode="json")["details"]}
+            job.stage = "structure"
+            job.status = "succeeded"
+            job.attempt = 1
+            job.stage_results = {"structure": result}
+            job.payload = {**job.payload, "_structure_history": [{"attempt": 1,
+                "reservation_id": None, "input_versions": job.input_versions, "result": result}]}
         session.add(job)
         session.flush()
         document = Document(

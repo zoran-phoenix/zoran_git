@@ -14,6 +14,23 @@ from app.domain.documents.schemas import DocumentType, DocumentView, Profile
 router = APIRouter(prefix="/documents", tags=["documents"])
 
 
+@router.get("/excel/templates/{document_type}", response_class=StreamingResponse)
+def download_document_template(_actor: BusinessUser, document_type: DocumentType):
+    from app.domain.documents.excel import VERSIONS, template_bytes
+
+    content = template_bytes(document_type)
+    return StreamingResponse(iter([content]), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{VERSIONS[document_type]}.xlsx"'})
+
+
+@router.post("/excel/shipments/{shipment_id}", response_model=DocumentView, status_code=201)
+def upload_excel_document(
+    session: SessionDep, actor: BusinessUser, shipment_id: UUID, upload: UploadFile,
+    document_type: Annotated[DocumentType, Form()], profile: Annotated[Profile, Form()],
+):
+    return store_document(session, actor, shipment_id, upload, document_type, profile, fixed_excel=True)
+
+
 @router.post("/shipments/{shipment_id}", response_model=DocumentView, status_code=202)
 def upload_document(
     session: SessionDep,

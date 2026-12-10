@@ -60,6 +60,6 @@ export function EvidenceViewer({ documentId, field }: { documentId: string, fiel
     })}</div>}
     {source?.kind === "cell" && <p>只读 {source.sheet}!{source.cell}：{data?.cells[`${source.sheet}!${source.cell}`] ?? "位置未知"}</p>}
     {data?.ocr && <details><summary className="min-h-11 cursor-pointer">只读 OCR 原文及区域</summary>{data.ocr.pages.map(page => <div key={page.page}><p>页 {page.page}</p>{page.tokens.map(token => <p key={token.id}>{token.id} · {token.text} · bbox [{token.bbox.join(", ")}]</p>)}</div>)}</details>}
-    {data && Object.keys(data.cells).length > 0 && <div className="overflow-x-auto"><table><caption>只读工作表单元格</caption><tbody>{Object.entries(data.cells).map(([cell, value]) => <tr key={cell}><th>{cell}</th><td>{value}</td></tr>)}</tbody></table></div>}
+    {data && Object.keys(data.cells).length > 0 && <div className="max-h-[60vh] overflow-auto"><table><caption>只读工作表单元格</caption><tbody>{Object.entries(data.cells).map(([cell, value]) => <tr key={cell} aria-current={source?.kind === "cell" && cell === `${source.sheet}!${source.cell}` ? "location" : undefined} className={source?.kind === "cell" && cell === `${source.sheet}!${source.cell}` ? "bg-blue-100" : undefined}><th>{cell}</th><td>{value}</td></tr>)}</tbody></table></div>}
   </div>
 }
