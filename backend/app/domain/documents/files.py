@@ -4,7 +4,6 @@ import re
 import struct
 import warnings
 from pathlib import Path, PurePosixPath
-from posixpath import normpath
 from uuid import UUID, uuid4
 from zipfile import BadZipFile, ZipFile
 
@@ -44,6 +43,9 @@ CONTENT_TYPES_NS = "http://schemas.openxmlformats.org/package/2006/content-types
 WORKBOOK_CONTENT_TYPE = (
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"
 )
+WORKSHEET_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"
+WORKSHEET_RELATIONSHIP = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet"
+RELATIONSHIPS_NS = "http://schemas.openxmlformats.org/package/2006/relationships"
 FROZEN_ROOT = Path(__file__).resolve().parents[4]
 
 
@@ -97,6 +99,10 @@ class WorkbookXML:
         self.nodes = self.text_size = self.strings = self.data_rows = 0
         self.sheets = {}
         self.relationships = {}
+        self.relationship_types = {}
+        self.content_types = {}
+        self.default_types = {}
+        self.worksheet_parts = set()
         self.first_cells = {}
         self.marker_strings = set()
         self.workbook_declared = False
@@ -105,6 +111,7 @@ class WorkbookXML:
 
     def part(self, name):
         self.name = name
+        self.worksheet = name in self.worksheet_parts
         self.stack = []
         self.header = 0
         self.row_data = False
@@ -148,6 +155,9 @@ class WorkbookXML:
             reject("Excel XML 深度超限", 413)
         self.account(len(tag) + sum(len(k) + len(v) for k, v in attrs.items()))
         self.stack.append(local)
+        if self.name == "xl/_rels/workbook.xml.rels" and len(self.stack) == 1:
+            if tag != f"{{{RELATIONSHIPS_NS}}}Relationships":
+                reject("Excel 工作簿关系结构无效")
         if self.name == "[Content_Types].xml":
             if len(self.stack) == 1:
                 self.content_types_root = tag == f"{{{CONTENT_TYPES_NS}}}Types"
@@ -160,6 +170,17 @@ class WorkbookXML:
                 if attrs.get("ContentType") != WORKBOOK_CONTENT_TYPE:
                     reject("XLSX 工作簿内容类型无效")
                 self.workbook_declared = True
+            if self.content_types_root and len(self.stack) == 2:
+                if tag == f"{{{CONTENT_TYPES_NS}}}Override":
+                    key = attrs["PartName"]
+                    if not key.startswith("/") or key in self.content_types:
+                        reject("Excel 内容类型声明重复或无效")
+                    self.content_types[key] = attrs["ContentType"]
+                elif tag == f"{{{CONTENT_TYPES_NS}}}Default":
+                    key = attrs["Extension"]
+                    if key in self.default_types:
+                        reject("Excel 默认内容类型重复")
+                    self.default_types[key] = attrs["ContentType"]
         if local in {"externalReference", "definedName"} or (local == "f" and not self.order_import):
             reject("不支持公式、外部引用或定义名称")
         if local == "Relationship":
@@ -171,14 +192,27 @@ class WorkbookXML:
             ):
                 reject("不支持外部链接")
             if self.name == "xl/_rels/workbook.xml.rels":
-                self.relationships[attrs["Id"]] = normpath(
-                    target.lstrip("/") if target.startswith("/") else "xl/" + target
-                )
+                if tag != f"{{{RELATIONSHIPS_NS}}}Relationship" or self.stack != ["Relationships", "Relationship"]:
+                    reject("Excel 工作簿关系结构无效")
+                relation = attrs["Id"]
+                if not relation or relation in self.relationships:
+                    reject("Excel 工作簿关系重复")
+                if attrs.get("TargetMode", "Internal") != "Internal":
+                    reject("不支持外部链接")
+                # Reject ambiguous URI spellings rather than disagreeing with openpyxl.
+                part = target[1:] if target.startswith("/") else "xl/" + target
+                if (not target or any(c in target for c in "\\%?#:")
+                    or any(p in {"", ".", ".."} for p in part.split("/"))):
+                    reject("Excel 工作簿关系路径无效")
+                self.relationships[relation] = part
+                self.relationship_types[relation] = attrs["Type"]
         if local in {"Override", "Default"}:
             content_type = attrs.get("ContentType", "").lower()
             if "macroenabled" in content_type or "vba" in content_type:
                 reject("不支持宏")
         if local == "sheet" and self.name == "xl/workbook.xml":
+            if attrs["name"] in self.sheets:
+                reject("Excel 工作表名称重复")
             self.sheets[attrs["name"]] = attrs[
                 "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
             ]
@@ -189,7 +223,7 @@ class WorkbookXML:
             self.capture = "si"
             self.value = []
             self.value_size = 0
-        if self.name.startswith("xl/worksheets/"):
+        if self.worksheet:
             if local == "dimension":
                 for value in attrs.get("ref", "A1").split(":"):
                     self.coordinate(value)
@@ -259,7 +293,7 @@ class WorkbookXML:
                 self.first_cells[self.name] = (self.cell[1], value)
             self.cell = self.capture = None
             self.value = []
-        if local == "row" and self.name.startswith("xl/worksheets/") and self.row_data:
+        if local == "row" and self.worksheet and self.row_data:
             if self.header >= (2 if self.order_import else 1):
                 self.data_rows += 1
                 if self.data_rows > MAX_ROWS:
@@ -269,6 +303,21 @@ class WorkbookXML:
 
     def close(self):
         return None
+
+    def resolve_worksheets(self, names):
+        if not self.workbook_declared:
+            reject("缺少有效的 XLSX 工作簿内容类型声明")
+        for relation in self.sheets.values():
+            part = self.relationships.get(relation)
+            if (part not in names or self.relationship_types.get(relation) != WORKSHEET_RELATIONSHIP
+                or part in self.worksheet_parts
+                or part in {"[Content_Types].xml", "xl/workbook.xml", "xl/_rels/workbook.xml.rels"}):
+                reject("Excel 工作表关系缺失、重复或类型无效")
+            content_type = self.content_types.get("/" + part,
+                self.default_types.get(part.rsplit(".", 1)[-1]))
+            if content_type != WORKSHEET_CONTENT_TYPE:
+                reject("Excel 工作表内容类型无效")
+            self.worksheet_parts.add(part)
 
     def validate_template(self):
         if self.order_import:
@@ -324,6 +373,7 @@ def check_xlsx_archive(path: Path, document_type: str, *, frozen_template=False)
                 or name.is_absolute()
                 or ".." in name.parts
                 or "\\" in item.filename
+                or item.filename.rstrip("/") != name.as_posix()
                 or item.compress_type not in (0, 8)
             ):
                 reject("拒绝加密或不安全 Excel 压缩结构")
@@ -349,11 +399,16 @@ def check_xlsx_archive(path: Path, document_type: str, *, frozen_template=False)
             reject("XLSX 仅支持发票或装箱单")
         target = WorkbookXML(document_type, frozen_template=frozen_template)
         actual_total = 0
-        for item in entries:
+        metadata = ["[Content_Types].xml", "xl/workbook.xml", "xl/_rels/workbook.xml.rels"]
+        if not set(metadata) <= set(names):
+            reject("缺少 XLSX 工作簿关系")
+        ordered = [archive.getinfo(name) for name in metadata]
+        ordered.extend(item for item in entries if item.filename not in metadata)
+        for index, item in enumerate(ordered):
             if item.is_dir():
                 continue
             parser = None
-            if item.filename.lower().endswith((".xml", ".rels")):
+            if item.filename in target.worksheet_parts or item.filename.lower().endswith((".xml", ".rels")):
                 target.part(item.filename)
                 parser = BoundedXMLParser(target)
             with archive.open(item) as member:
@@ -369,6 +424,8 @@ def check_xlsx_archive(path: Path, document_type: str, *, frozen_template=False)
                     reject("Excel 压缩长度无效")
                 if parser is not None:
                     parser.close()
+            if index == len(metadata) - 1:
+                target.resolve_worksheets(set(names))
         if not target.workbook_declared:
             reject("缺少有效的 XLSX 工作簿内容类型声明")
         target.validate_template()

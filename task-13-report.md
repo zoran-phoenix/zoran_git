@@ -1,5 +1,22 @@
 # Task13 report
 
+## Task13 fixround2（BASE 5557cad）
+
+本轮已修复，待控制器独立复审。独立实施，无子代理，无模型调用。根目录没有 `task-13-rereview1-result.md`，全文读取实际 `.superpowers/sdd/2026-12-08-build-logistics-agent-demo/task-13-rereview1-result.md` 及本报告；前两项共同遗漏为按文件夹前缀识别 worksheet，与 openpyxl 实际 relationship 目标不一致。第三项来源定位已独立通过，本轮未改 parser/service 或其映射。先查 GitHub 成熟 reader： https://github.com/ericgazoni/openpyxl/blob/master/openpyxl/reader/workbook.py ，沿用现有依赖与有界流式检查。
+
+共享 files 修复：ZIP 声明结构检查后，先流式读取 Content Types、workbook、workbook rels，验证内部 worksheet relationship、唯一 ID/目标、真实 entry 和 worksheet 内容类型，再扫描其余部件。坐标、实际行数、numeric XML 检查按已验证目标执行，支持 `xl/custom-sheet.xml` 及规范相对/绝对目标，不以文件夹名为安全依据。拒绝点段、重复斜线、反斜线、百分号编码、scheme/query/fragment、ZIP 路径别名及缺失/重复/错类型元数据。全部 entry 仅读取一次，共享实际解压/XML/展开预算不重置；先记录数值编码错误并继续安全扫描，未增加大 try/catch。元数据不允许自引用为工作表。runbook 已记录兼容范围与拒绝策略。
+
+所有数据库测试严格串行，统一命令前缀 `docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml`，仅操作本隔离项目，未读取秘密或操作其他项目/卷。
+
+- 真实 XLSX RED：移动 sheet2 到 `xl/custom-sheet.xml`，同步 rels/contenttypes。`run --rm api uv run pytest tests/integration/test_imports.py -q -k 'moved_sheet_far or moved_sheet_numeric'` → **2 failed**。十亿行触发 load_workbook 入口失败哨兵，未执行危险迭代；numeric `oops` 实际抛未捕获 ValueError。
+- 初步 GREEN：`run --rm api uv run pytest tests/integration/test_imports.py -q -k moved_sheet` → **6 passed**，含绝对/相对目标、正反 ZIP 顺序及有效文件真实确认。
+- 扩展回归首轮 **184 passed、3 failed**；三项为新测试夹具写死 XML `/>`，实际序列化有空格 ` />`，修正匹配后重跑。没有以该失败为由放宽产品校验。
+- 定向最终：`run --rm api uv run pytest tests/integration/test_imports.py tests/api/test_files.py -q` → **187 passed，32.85s**。覆盖关系/内容类型/路径边界、移动部件后续 DTD、跨表共享展开预算及既有5000/5001边界、PG并发/原子性。其后将关系解析触发点移到第三份元数据读取结束处，确保仅含元数据的无效包也完成关系验证；最终全套覆盖该状态。
+- backend 全套仅一次：`run --rm api uv run pytest -q` → **626 passed，101.56s，0 skipped**。仅既有 anyio CallSpec2 弃用警告。
+- 最终静态：`exec -T api uv run ruff check app/domain/documents/files.py app/domain/imports tests/integration/test_imports.py tests/api/test_files.py` → All checks passed；`git diff --check` → 通过。
+
+UI 未改，未重复 build/browser；worker 未改。source 未改，真实模型/完整独立集门槛及9.3/9.4不假勾。未运行真实模型、未遍历十亿行危险文件。只提交本轮共享 files、相关两份测试、runbook 和根报告；独立复审留给控制器，本轮自审不冒充独立 review。兼容边界：歧义 URI 明确422，不承诺通用 Excel 文件兼容性；标准模板和冻结既有调用方由本轮全套回归验证。
+
 结果：DONE_WITH_CONCERNS。基线 `0844b71`，独立实施，无子代理，无真实模型请求。Task12 真实付费验收门槛不阻断本任务本地工作。source 仅勾选 9.1/9.2，9.3/9.4 未勾。
 
 ## 实现

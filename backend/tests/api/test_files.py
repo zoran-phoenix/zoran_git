@@ -545,6 +545,7 @@ def test_sparse_coordinates_rejected_during_feed(payload):
     from app.domain.documents.files import BoundedXMLParser, WorkbookXML
 
     target = WorkbookXML("invoice")
+    target.worksheet_parts.add("xl/worksheets/sheet1.xml")
     target.part("xl/worksheets/sheet1.xml")
     parser = BoundedXMLParser(target)
     parser.feed(b'<worksheet><sheetData>')
@@ -560,11 +561,12 @@ def test_expansion_budget_accumulates_across_sheets(monkeypatch):
 
     monkeypatch.setattr(files, "MAX_EXPANDED_CELLS", 100)
     target = files.WorkbookXML("invoice")
+    target.worksheet_parts.update({"xl/worksheets/sheet1.xml", "xl/custom-sheet.xml"})
     target.part("xl/worksheets/sheet1.xml")
     parser = files.BoundedXMLParser(target)
     parser.feed(b'<worksheet><row r="10"><c r="E10"/></row></worksheet>')
     parser.close()
-    target.part("xl/worksheets/sheet2.xml")
+    target.part("xl/custom-sheet.xml")
     parser = files.BoundedXMLParser(target)
     parser.feed(b'<worksheet><row r="10"><c r="E10"/>')
     with pytest.raises(HTTPException) as exc:

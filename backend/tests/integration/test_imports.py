@@ -333,6 +333,143 @@ def test_unpacked_package_error_points_to_source_row(db, actor):
     assert [(e.sheet, e.row, e.field) for e in result.errors] == [("包裹", 7, "包裹号")]
 
 
+def moved_package_sheet(payload=None, *, relative=False, reverse=False):
+    from zipfile import ZIP_DEFLATED, ZipFile
+
+    output = BytesIO()
+    with ZipFile(BytesIO(workbook_bytes())) as source, ZipFile(output, "w", ZIP_DEFLATED) as target:
+        for name in sorted(source.namelist(), reverse=reverse):
+            data = source.read(name)
+            if name == "xl/worksheets/sheet2.xml":
+                name = "xl/custom-sheet.xml"
+                if payload == "far":
+                    data = data.replace(b"</sheetData>", b'<row r="1000000000"/></sheetData>')
+                elif payload == "numeric":
+                    data = data.replace(b'<c r="C3" t="inlineStr"><is><t>20</t></is></c>',
+                        b'<c r="C3" t="n"><v>oops</v></c>')
+            elif name == "[Content_Types].xml":
+                data = data.replace(b"/xl/worksheets/sheet2.xml", b"/xl/custom-sheet.xml")
+            elif name == "xl/_rels/workbook.xml.rels":
+                data = data.replace(b"/xl/worksheets/sheet2.xml",
+                    b"custom-sheet.xml" if relative else b"/xl/custom-sheet.xml")
+            target.writestr(name, data)
+    return output.getvalue()
+
+
+def test_moved_sheet_far_row_rejected_before_openpyxl(db, actor, monkeypatch):
+    from app.domain.imports import parser
+    from app.domain.imports.service import preflight_import
+
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("unsafe moved worksheet reached openpyxl")
+    monkeypatch.setattr(parser, "load_workbook", forbidden)
+    with pytest.raises(HTTPException) as exc:
+        preflight_import(db, actor, UploadFile(filename="orders.xlsx", file=BytesIO(moved_package_sheet("far"))))
+    assert exc.value.status_code == 413
+    assert owned(db, actor) == []
+
+
+def test_moved_sheet_numeric_error_is_located(db, actor):
+    from app.domain.imports.service import preflight_import
+
+    result = preflight_import(db, actor, UploadFile(filename="orders.xlsx", file=BytesIO(moved_package_sheet("numeric"))))
+    assert [(e.sheet, e.row, e.field) for e in result.errors] == [("包裹", 3, "长cm")]
+    with pytest.raises(HTTPException):
+        confirm(db, actor, result.id)
+    assert owned(db, actor) == []
+
+
+@pytest.mark.parametrize("relative", [False, True])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_moved_sheet_valid_import(db, actor, relative, reverse):
+    from app.domain.imports.service import preflight_import
+
+    result = preflight_import(db, actor, UploadFile(filename="orders.xlsx", file=BytesIO(
+        moved_package_sheet(relative=relative, reverse=reverse))))
+    assert result.errors == []
+    assert len(confirm(db, actor, result.id).shipment_ids) == 2
+
+
+@pytest.mark.parametrize("mutation", [
+    "dot", "parent", "double_slash", "backslash", "encoded", "query", "fragment", "scheme",
+    "external", "duplicate_id", "duplicate_target", "wrong_relation", "missing_relation",
+    "wrong_content_type", "missing_content_type", "duplicate_content_type", "missing_part", "zip_alias",
+])
+def test_moved_sheet_ambiguous_relationship_rejected(tmp_path, monkeypatch, mutation):
+    import re
+    from zipfile import ZipFile
+
+    from app.domain.documents.files import validate_file
+    from app.domain.imports import parser
+    from tests.api.test_files import replace_zip
+
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("invalid relationship reached openpyxl")
+    monkeypatch.setattr(parser, "load_workbook", forbidden)
+    content = moved_package_sheet()
+    with ZipFile(BytesIO(content)) as archive:
+        rels = archive.read("xl/_rels/workbook.xml.rels")
+        types = archive.read("[Content_Types].xml")
+    paths = {"dot": b"./custom-sheet.xml", "parent": b"../xl/custom-sheet.xml",
+        "double_slash": b"/xl//custom-sheet.xml", "backslash": b"xl\\custom-sheet.xml",
+        "encoded": b"/xl/%63ustom-sheet.xml", "query": b"/xl/custom-sheet.xml?a=1",
+        "fragment": b"/xl/custom-sheet.xml#x", "scheme": b"file:/xl/custom-sheet.xml",
+        "missing_part": b"/xl/missing.xml"}
+    if mutation in paths:
+        rels = rels.replace(b"/xl/custom-sheet.xml", paths[mutation])
+    elif mutation == "external":
+        rels = rels.replace(b'Target="/xl/custom-sheet.xml"', b'TargetMode="External" Target="/xl/custom-sheet.xml"')
+    elif mutation == "duplicate_id":
+        rels = rels.replace(b"</Relationships>",
+            b'<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="/xl/worksheets/sheet1.xml"/></Relationships>')
+    elif mutation == "duplicate_target":
+        rels = rels.replace(b"/xl/worksheets/sheet1.xml", b"/xl/custom-sheet.xml")
+    elif mutation in {"wrong_relation", "missing_relation"}:
+        rels = rels.replace(b'Id="rId2"', b'Id="unused"') if mutation == "missing_relation" else rels.replace(
+            b'relationships/worksheet" Target="/xl/custom-sheet.xml"',
+            b'relationships/styles" Target="/xl/custom-sheet.xml"')
+    elif mutation == "zip_alias":
+        content = replace_zip(content, "xl/./custom-sheet.xml", b"<worksheet/>")
+    else:
+        declaration = re.search(rb'<Override PartName="/xl/custom-sheet.xml"[^>]*/>', types)[0]
+        replacement = {"wrong_content_type": declaration.replace(b"worksheet+xml", b"styles+xml"),
+            "missing_content_type": b"", "duplicate_content_type": declaration * 2}[mutation]
+        types = types.replace(declaration, replacement)
+    content = replace_zip(content, "xl/_rels/workbook.xml.rels", rels)
+    content = replace_zip(content, "[Content_Types].xml", types)
+    path = tmp_path / "invalid.xlsx"
+    path.write_bytes(content)
+    with pytest.raises(HTTPException) as exc:
+        validate_file(path, ".xlsx", "shipment")
+    assert exc.value.status_code == 422
+
+
+def test_moved_sheet_numeric_error_does_not_skip_later_dtd(tmp_path):
+    from app.domain.documents.files import validate_file
+    from tests.api.test_files import replace_zip
+
+    path = tmp_path / "unsafe.xlsx"
+    path.write_bytes(replace_zip(moved_package_sheet("numeric"), "zzz.xml",
+        b'<!DOCTYPE a [<!ENTITY x "unsafe">]><a>&x;</a>'))
+    with pytest.raises(HTTPException) as exc:
+        validate_file(path, ".xlsx", "shipment")
+    assert type(exc.value) is HTTPException
+    assert exc.value.status_code == 422
+
+
+def test_moved_sheet_uses_shared_expansion_budget(tmp_path, monkeypatch):
+    from app.domain.documents import files
+
+    # Each individual sheet fits; their combined declared cell area does not.
+    monkeypatch.setattr(files, "MAX_EXPANDED_CELLS", 80)
+    path = tmp_path / "budget.xlsx"
+    path.write_bytes(moved_package_sheet())
+    with pytest.raises(HTTPException) as exc:
+        files.validate_file(path, ".xlsx", "shipment")
+    assert exc.value.status_code == 413
+    assert "展开" in exc.value.detail
+
+
 def test_reasonable_blank_rows_and_template_formatting_are_allowed(db, actor):
     def mutate(w):
         w["包裹"].insert_rows(3, 6000)
