@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs"
 import { expect, test } from "@playwright/test"
 import { parse } from "dotenv"
 
-const env = parse(readFileSync(new URL("../../.env.task7", import.meta.url)))
+const env = parse(readFileSync(new URL(`../../${process.env.PLAYWRIGHT_ENV_FILE ?? ".env.task7"}`, import.meta.url)))
 test.use({ storageState: { cookies: [], origins: [] }, launchOptions: { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH }, trace: "off", screenshot: "off", video: "off" })
 
 for (const mobile of [false, true]) {
@@ -45,7 +45,7 @@ for (const mobile of [false, true]) {
     await panel.getByLabel('单证文件').setInputFiles({ name: 'bad.pdf', mimeType: 'application/pdf', buffer: Buffer.from('bad file') })
     await panel.getByRole('button', { name: '上传原件', exact: true }).click()
     await expect(panel.getByRole('alert')).toHaveText('文件结构或真实格式无效')
-    const png = execFileSync('docker', ['compose', '--env-file', '.env.task7', '-p', 'wm-test-task7', '-f', 'compose.test.yml', 'exec', '-T', 'api', 'uv', 'run', 'python', '-c', 'import base64; from tests.api.test_files import png; print(base64.b64encode(png()).decode())'], { cwd: new URL('../../', import.meta.url), encoding: 'utf8' }).trim()
+    const png = execFileSync('docker', ['compose', '--env-file', process.env.PLAYWRIGHT_ENV_FILE ?? '.env.task7', '-p', process.env.PLAYWRIGHT_COMPOSE_PROJECT ?? 'wm-test-task7', '-f', 'compose.test.yml', 'exec', '-T', 'api', 'uv', 'run', 'python', '-c', 'import base64; from tests.api.test_files import png; print(base64.b64encode(png()).decode())'], { cwd: new URL('../../', import.meta.url), encoding: 'utf8' }).trim()
     const image = Buffer.from(png, 'base64')
     await panel.getByLabel('单证文件').setInputFiles({ name: '原件.png', mimeType: 'image/png', buffer: Buffer.concat([image, Buffer.alloc(2 * 1024 * 1024)]) })
     const response = page.waitForResponse((r) => r.url().includes('/documents/shipments/') && r.request().method() === 'POST')
@@ -62,7 +62,7 @@ for (const mobile of [false, true]) {
     expect(await panel.getByAltText('单证原文对照').getAttribute('src')).toMatch(/^blob:/)
     expect((await request.get(`/api/v1/documents/${doc.id}/original`, { headers: admin })).status()).toBe(404)
     expect((await request.get(`/api/v1/jobs/${doc.job.id}`, { headers: admin })).status()).toBe(404)
-    const transition = (action: string) => execFileSync('docker', ['compose', '--env-file', '.env.task7', '-p', 'wm-test-task7', '-f', 'compose.test.yml', 'exec', '-T', 'api', 'uv', 'run', 'python', '-m', 'tests.utils.task7_job', doc.job.id, action], { cwd: new URL('../../', import.meta.url), stdio: 'pipe' })
+    const transition = (action: string) => execFileSync('docker', ['compose', '--env-file', process.env.PLAYWRIGHT_ENV_FILE ?? '.env.task7', '-p', process.env.PLAYWRIGHT_COMPOSE_PROJECT ?? 'wm-test-task7', '-f', 'compose.test.yml', 'exec', '-T', 'api', 'uv', 'run', 'python', '-m', 'tests.utils.task7_job', doc.job.id, action], { cwd: new URL('../../', import.meta.url), stdio: 'pipe' })
     transition('failed')
     await expect(panel.getByRole('status')).toContainText('处理失败')
     let polls = 0

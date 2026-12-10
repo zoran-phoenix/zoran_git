@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { parse } from "dotenv"
 
-const env = parse(readFileSync(new URL("../../.env", import.meta.url)))
+const env = parse(readFileSync(new URL(`../../${process.env.PLAYWRIGHT_ENV_FILE ?? ".env"}`, import.meta.url)))
 test.use({
   storageState: { cookies: [], origins: [] },
   launchOptions: { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH },

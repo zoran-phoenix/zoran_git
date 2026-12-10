@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test"
 import { parse } from "dotenv"
 import { execFileSync } from "node:child_process"
 
-const env = parse(readFileSync(new URL("../../.env.task10", import.meta.url)))
+const env = parse(readFileSync(new URL(`../../${process.env.PLAYWRIGHT_ENV_FILE ?? ".env.task10"}`, import.meta.url)))
 test.use({ storageState: { cookies: [], origins: [] }, launchOptions: { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH }, trace: "off", screenshot: "off", video: "off" })
 
 for (const mobile of [false, true]) {
@@ -85,7 +85,7 @@ for (const mobile of [false, true]) {
     const script = `from sqlmodel import Session; from app.core.db import engine; from app.domain.jobs.models import Job; from uuid import UUID
 with Session(engine) as session:
  job = session.get(Job, UUID("${pdfDoc.job.id}")); job.stage_results = {"ocr": {"schema_version": 1, "pages": [{"page": 2, "width": 100, "height": 200, "tokens": [{"id": "amount", "text": "10.04", "bbox": [10, 20, 60, 40]}]}]}}; session.add(job); session.commit()`
-    execFileSync("docker", ["compose", "--env-file", ".env.task10", "-p", "wm-test-task10", "-f", "compose.test.yml", "exec", "-T", "api", "uv", "run", "python", "-c", script], { cwd: new URL("../..", import.meta.url), stdio: "pipe" })
+    execFileSync("docker", ["compose", "--env-file", process.env.PLAYWRIGHT_ENV_FILE ?? ".env.task10", "-p", process.env.PLAYWRIGHT_COMPOSE_PROJECT ?? "wm-test-task10", "-f", "compose.test.yml", "exec", "-T", "api", "uv", "run", "python", "-c", script], { cwd: new URL("../..", import.meta.url), stdio: "pipe" })
     expect((await request.post(`/api/v1/audits/documents/${pdfDoc.id}/revisions`, { headers, data: { expected_version: 1, patch: { fields: { total_amount: { raw_value: "10.04", normalized_value: "10.04", unit: null, confidence: null, evidence: { kind: "tokens", page: 2, token_ids: ["amount"] } } }, details: [] } } })).status()).toBe(200)
     await page.reload()
     await panel.getByRole("button", { name: "运行本地审核" }).click()
@@ -126,7 +126,7 @@ with Session(engine) as session:
       const originalB = await uploadB.json()
       const seedEvidence = (jobId: string, x: number) => {
         const seed = script.replace(pdfDoc.job.id, jobId).replace('"page": 2', `"page": ${pageNumber}`).replace("[10, 20, 60, 40]", `[${x}, 20, 60, 40]`)
-        execFileSync("docker", ["compose", "--env-file", ".env.task10", "-p", "wm-test-task10", "-f", "compose.test.yml", "exec", "-T", "api", "uv", "run", "python", "-c", seed], { cwd: new URL("../..", import.meta.url), stdio: "pipe" })
+        execFileSync("docker", ["compose", "--env-file", process.env.PLAYWRIGHT_ENV_FILE ?? ".env.task10", "-p", process.env.PLAYWRIGHT_COMPOSE_PROJECT ?? "wm-test-task10", "-f", "compose.test.yml", "exec", "-T", "api", "uv", "run", "python", "-c", seed], { cwd: new URL("../..", import.meta.url), stdio: "pipe" })
       }
       for (const [document, x] of [[originalA, 10], [originalB, 30]] as const) {
         seedEvidence(document.job.id, x)

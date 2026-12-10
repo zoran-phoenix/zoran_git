@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs"
 import { expect, test } from "@playwright/test"
 import { parse } from "dotenv"
 
-const env = parse(readFileSync(new URL("../../.env.task10", import.meta.url)))
+const env = parse(readFileSync(new URL(`../../${process.env.PLAYWRIGHT_ENV_FILE ?? ".env.task10"}`, import.meta.url)))
 test.use({ storageState: { cookies: [], origins: [] }, launchOptions: { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH }, trace: "off", screenshot: "off", video: "off" })
 
 for (const mobile of [false, true]) {
@@ -89,7 +89,7 @@ for (const mobile of [false, true]) {
     await expect(panel.getByLabel("通知语言")).toBeDisabled()
     await expect(page.getByRole("button", { name: "推进模拟时间", exact: true })).toBeDisabled()
     // Only this test process installs a MockTransport. No product provider/test toggle exists.
-    execFileSync("docker", ["compose", "--env-file", ".env.task10", "-p", "wm-test-task10", "-f", "compose.test.yml", "run", "--rm", "api", "uv", "run", "python", "-m", "tests.utils.task17_job", job.id], { cwd: new URL("../../", import.meta.url), timeout: 30000, stdio: "pipe" })
+    execFileSync("docker", ["compose", "--env-file", process.env.PLAYWRIGHT_ENV_FILE ?? ".env.task10", "-p", process.env.PLAYWRIGHT_COMPOSE_PROJECT ?? "wm-test-task10", "-f", "compose.test.yml", "run", "--rm", "api", "uv", "run", "python", "-m", "tests.utils.task17_job", job.id], { cwd: new URL("../../", import.meta.url), timeout: 30000, stdio: "pipe" })
     await expect(panel.getByLabel("草稿文本").first()).toHaveValue(/Simulated/)
     const original = "Simulated tracking: the package may require attention."
     await expect(panel.getByLabel("草稿文本").first()).toHaveValue(original)

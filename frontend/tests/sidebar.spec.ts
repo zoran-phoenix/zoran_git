@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test"
 import { readFileSync } from "node:fs"
 import { parse } from "dotenv"
 
-const env = parse(readFileSync(new URL("../../.env", import.meta.url)))
+const env = parse(readFileSync(new URL(`../../${process.env.PLAYWRIGHT_ENV_FILE ?? ".env"}`, import.meta.url)))
 
 test.use({
   storageState: { cookies: [], origins: [] },

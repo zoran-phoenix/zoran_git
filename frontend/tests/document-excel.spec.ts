@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test"
 import { parse } from "dotenv"
 
 
-const env = parse(readFileSync(new URL("../../.env.task10", import.meta.url)))
+const env = parse(readFileSync(new URL(`../../${process.env.PLAYWRIGHT_ENV_FILE ?? ".env.task10"}`, import.meta.url)))
 test.use({ storageState: { cookies: [], origins: [] }, launchOptions: { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH }, trace: "off", screenshot: "off", video: "off" })
 
 for (const mobile of [false, true]) {

@@ -1,6 +1,6 @@
 # 本机启动与验证
 
-当前阶段提供登录、账号管理、多包裹任务、模拟报价轨迹，以及受保护单证上传和持久化处理状态。文字识别、字段提取与审核执行器在后续任务加入。运行前需启动 Docker Desktop 的 Linux 引擎；Windows 本机不要求安装 Python 3.14 或 Bun。
+当前阶段提供登录、账号管理、多包裹任务、模拟报价轨迹，以及受保护单证上传和持久化处理状态。CPU OCR、固定 Excel 解析、本地审核与确认式助手/草稿接口已实现；真实模型选型、图文全格式指标与通知语义仍 pending。各 Task 旧章节描述其当时交付状态，以本文件末尾 Task18 验收边界和 reports/final-acceptance.md 为当前结论。运行前需启动 Docker Desktop 的 Linux 引擎；Windows 本机不要求安装 Python 3.14 或 Bun。
 
 ## 受保护原件与作业（Task7）
 
@@ -411,3 +411,25 @@ Task17 通知草稿：迁移至 `f17100000017`。在模拟轨迹下选择中文�
 验证仍只使用 `.env.task10` / `wm-test-task10` / 18010，PG 测试串行。`tests/integration/test_drafts.py` 和 `frontend/tests/drafts.spec.ts` 使用离线 HTTP 协议替身，浏览器通过测试专用 `tests.utils.task17_job` 驱动真实持久 Job/预算/生成服务，确认、编辑和 tracking API 为真实本地链路。该测试模块不被产品导入，不是产品 provider 开关，也不代表真实模型输出通过验收。Task16 read-drafts 已接入同 owner/任务只读草稿服务，不能确认或生成。
 
 确认成功按 ChangeResult.target_type 更新任务/任务修订/列表或当前单证/对应修订及匹配缓存，再按真实 invalidation 更新审核、报价和选择依赖的轨迹缓存；不刷新整页或所有任务。浏览器先挂载审核和单证编辑器，再依次确认重量、单证，期间不 reload，检查旧报告过期和单证版本/修订/字段同步。注入回归使用真实 XLSX 上传提取与持久化审核结果，断言攻击文本进入下一轮 prompt，跨任务预览404，confirm/send非法工具拒绝，业务行快照不变。所有模型网络均为 MockTransport，不代表真实模型安全质量验收。
+
+
+## Task18 本地隔离备份与恢复
+
+本轮只在 `wm-test-task18-*` 新项目执行，使用 ignored `.env.task18`，不访问日常项目卷。PowerShell 7 从仓库根目录运行；Docker Linux 引擎须启动。先复制 `.env.task10` 到 `.env.task18`（不要输出内容），设置独立 `TEST_FRONTEND_PORT=18018`。模型授权保持关闭，测试 Compose 不注入供应商 key。新项目首次 `build api frontend worker`，然后 `up -d --wait db`、`run --rm api uv run --frozen alembic upgrade head`、`run --rm api uv run --frozen python -m app.initial_data`。按上文 provision 初始化受限 worker 角色及新模型卷，再 `up -d --wait api frontend worker`。本轮 API/worker 复用已冻结 Task17 镜像并挂当前源码；frontend 使用正式 Dockerfile 重建，具体命令与证据见最终报告。
+
+新管理员先完成首次改密，再在界面开通普通账号、复制案例及导入固定订单模板。数据库套件和浏览器必须串行；全套 worker 使用独立空测试库，避免历史 pending 作业影响认领断言。测试专用 `python -m tests.utils.task18_recovery seed` 创建合成恢复样本，通知外部 HTTP 明确为协议替身，不算真实模型验收。该模块不注册产品 HTTP 或助手工具。
+
+```powershell
+pwsh -NoProfile -File scripts/backup.ps1 -Project wm-test-task18-local -EnvFile .env.task18 -BackupPath .task18/backups/session-01
+pwsh -NoProfile -File scripts/restore.ps1 -Project wm-test-task18-restore-new -EnvFile .env.task18 -BackupPath .task18/backups/session-01 -ConfirmIsolatedEmptyTarget
+```
+
+备份是显式维护窗口：关闭该项目其他一次性写入命令，期间不要启动 CLI/pytest/导入/新 worker；脚本拒绝现存 one-off/未知服务，只停止自身原来运行的 API/worker，在 finally 中 start 原服务。frontend 不写卷，保留运行。数据库保持可读，`pg_dump -Fc` 与 uploads tar 在停止写入者后采集；不复制运行中的 PostgreSQL 数据目录。备份只接受仓库 ignored `.task18/backups/<新目录>`，拒路径越界与链接，卷必须带当前 Compose 项目标签。不自动删除失败备份，失败目录缺 manifest 不可恢复，另用新目录重做。
+
+备份目录包含数据库秘密/密码散列、业务原件、所有业务行摘要（`state.json`）及 manifest，整目录视为敏感数据，不提交、不贴日志。manifest SHA-256 校验 database.dump、uploads.tar、state.json；hash 检测意外损坏，不是防恶意篡改的数字签名，只恢复自己信任的本地备份。备份不包含 env、供应商 key、模型缓存、数据库角色口令；安全保管独立 env，恢复后按 provision 重建 worker 角色及模型缓存。manifest 记录源码 commit，但工作区改动不会包含在 commit 中，应使用配套已提交版本/镜像，跨版本先单独验证。
+
+恢复必须给出显式隔离空目标开关，拒绝源项目、已存在容器或目标卷（即便空卷），不覆盖、不删除、不 down -v。先验证 manifest/hash/tar 路径与无链接，再新建 db，`pg_restore --single-transaction --exit-on-error --no-owner --no-acl`；恢复 uploads 后实际读取原件和 Excel 预检原件 hash，比对全表 UUID/内容摘要。只把原 running Job 转 interrupted，阶段结果与 uncertain 用量/预留不变，禁止自动重试。失败保留隔离目标诊断，下次换新目标。
+
+恢复脚本不会启动 API/worker/frontend。先 `run --rm api uv run --frozen python -m tests.utils.task18_recovery verify`（仅合成验收种子使用），确认历史及未知作业，再 provision、设置另一个 ignored env 前端端口（本轮 18019）、`up -d --wait api frontend worker`。用相同前缀 `restart api worker frontend`，再执行 verify 和 recovery snapshot 核对持久化。用户真实数据不要运行合成 seed。不得将脚本注册为助手任意 shell 工具。
+
+完整浏览器从 frontend 目录运行：设置 `PLAYWRIGHT_ENV_FILE=.env.task18`、`PLAYWRIGHT_COMPOSE_PROJECT=wm-test-task18-local`、`PLAYWRIGHT_BASE_URL=http://127.0.0.1:18018`、`PLAYWRIGHT_EXECUTABLE_PATH` 为本机 Edge，执行 `node ../node_modules/@playwright/test/cli.js test --project chromium --no-deps --workers 1 --reporter line`。测试仍使用各自真实业务 API，模型协议替身只在测试模块，不能据此勾选真实选型、全格式自动准确率或通知语义门槛。所有源码与场景映射见 reports/final-acceptance.md。

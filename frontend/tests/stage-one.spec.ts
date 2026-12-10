@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs"
 import { expect, test } from "@playwright/test"
 import { parse } from "dotenv"
 
-const env = parse(readFileSync(new URL("../../.env.task6", import.meta.url)))
+const env = parse(readFileSync(new URL(`../../${process.env.PLAYWRIGHT_ENV_FILE ?? ".env.task6"}`, import.meta.url)))
 test.use({
   storageState: { cookies: [], origins: [] },
   launchOptions: { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH },
@@ -161,10 +161,10 @@ for (const mobile of [false, true]) {
       if (caseId === "delayed") {
         const shipmentId = new URL(page.url()).pathname.split("/").pop()!
         const output = execFileSync("docker", [
-          "compose", "--env-file", ".env.task6", "-p", "wm-test-task6",
+          "compose", "--env-file", process.env.PLAYWRIGHT_ENV_FILE ?? ".env.task6", "-p", process.env.PLAYWRIGHT_COMPOSE_PROJECT ?? "wm-test-task6",
           "-f", "compose.test.yml", "run", "--rm", "api", "uv", "run",
           "python", "-m", "tests.utils.tracking_correction", shipmentId,
-        ], { encoding: "utf8" })
+        ], { encoding: "utf8", cwd: new URL("../../", import.meta.url) })
         expect(output).toContain("VERIFIED: real late scan")
         await page.reload()
         const corrected = panel.locator("article[data-rule]").filter({ hasText: "已更正" })
@@ -205,9 +205,10 @@ for (const mobile of [false, true]) {
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       ).toBe(true)
-      expect(
-        await panel.getByRole("button", { name: /通知|草稿/ }).count(),
-      ).toBe(0)
+      const drafts = page.getByRole("region", { name: "通知草稿", exact: true })
+      await expect(drafts).toBeVisible()
+      await expect(drafts.getByText("合成模拟 · 仅草稿，不会发送", { exact: true })).toBeVisible()
+      await expect(drafts.getByRole("button", { name: /发送|购买|下单/ })).toHaveCount(0)
     })
   }
 }

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import { expect, test } from "@playwright/test"
 import { parse } from "dotenv"
 
-const env = parse(readFileSync(new URL("../../.env.task5", import.meta.url)))
+const env = parse(readFileSync(new URL(`../../${process.env.PLAYWRIGHT_ENV_FILE ?? ".env.task5"}`, import.meta.url)))
 test.use({
   storageState: { cookies: [], origins: [] },
   launchOptions: { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH },
