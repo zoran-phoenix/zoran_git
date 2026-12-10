@@ -546,6 +546,12 @@ export type ItemMatchView = {
      */
     shipment_version: number;
     /**
+     * Shipment Signature
+     */
+    shipment_signature?: {
+        [key: string]: unknown;
+    } | null;
+    /**
      * Detail Ids
      */
     detail_ids: Array<string>;
@@ -560,7 +566,11 @@ export type ItemMatchView = {
     /**
      * Method
      */
-    method: 'sku' | 'manual';
+    method: 'sku' | 'manual' | 'model';
+    /**
+     * Rationale
+     */
+    rationale?: string | null;
 };
 
 /**
@@ -927,6 +937,54 @@ export type QuoteSnapshotView = {
 };
 
 /**
+ * RevisionDetail
+ */
+export type RevisionDetail = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Fields
+     */
+    fields: {
+        [key: string]: RevisionField;
+    };
+};
+
+/**
+ * RevisionField
+ */
+export type RevisionField = {
+    /**
+     * Raw Value
+     */
+    raw_value: string;
+    /**
+     * Normalized Value
+     */
+    normalized_value: string;
+    /**
+     * Unit
+     */
+    unit: string | null;
+    /**
+     * Evidence
+     */
+    evidence: ({
+        kind: 'tokens';
+    } & TokenEvidence) | ({
+        kind: 'cell';
+    } & CellEvidence) | ({
+        kind: 'unknown';
+    } & UnknownEvidence);
+    /**
+     * Confidence
+     */
+    confidence?: null;
+};
+
+/**
  * RevisionPatch
  */
 export type RevisionPatch = {
@@ -934,12 +992,12 @@ export type RevisionPatch = {
      * Fields
      */
     fields: {
-        [key: string]: ExtractedField;
+        [key: string]: RevisionField;
     };
     /**
      * Details
      */
-    details: Array<ExtractedDetail>;
+    details: Array<RevisionDetail>;
 };
 
 /**
@@ -1221,6 +1279,24 @@ export type ShipmentView = {
      * Total Amount
      */
     total_amount: string;
+};
+
+/**
+ * SuggestionInput
+ */
+export type SuggestionInput = {
+    /**
+     * Revision Id
+     */
+    revision_id: string;
+    /**
+     * Shipment Version
+     */
+    shipment_version: number;
+    /**
+     * Request Id
+     */
+    request_id: string;
 };
 
 /**
@@ -1787,6 +1863,38 @@ export type auditsConfirmDocumentMatchResponses = {
 };
 
 export type auditsConfirmDocumentMatchResponse = auditsConfirmDocumentMatchResponses[keyof auditsConfirmDocumentMatchResponses];
+
+export type auditsSuggestDocumentMatchesData = {
+    body: SuggestionInput;
+    path: {
+        /**
+         * Document Id
+         */
+        document_id: string;
+    };
+    query?: never;
+    url: '/api/v1/audits/documents/{document_id}/suggestions';
+};
+
+export type auditsSuggestDocumentMatchesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type auditsSuggestDocumentMatchesError = auditsSuggestDocumentMatchesErrors[keyof auditsSuggestDocumentMatchesErrors];
+
+export type auditsSuggestDocumentMatchesResponses = {
+    /**
+     * Response Audits-Suggest Document Matches
+     *
+     * Successful Response
+     */
+    200: Array<ItemMatchView>;
+};
+
+export type auditsSuggestDocumentMatchesResponse = auditsSuggestDocumentMatchesResponses[keyof auditsSuggestDocumentMatchesResponses];
 
 export type auditsReadEvidenceData = {
     body?: never;

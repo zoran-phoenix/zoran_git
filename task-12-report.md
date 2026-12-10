@@ -1,4 +1,39 @@
-# Fixround1 当前结论：BLOCKED，尚未完成交付
+# Task12 并发修复续接（2026-12-11）
+
+BASE `52071e1`。独立实施，无子代理，无真实模型请求。本节为最新状态，下文为保留的历史记录。真实模型授权/配置及独立冻结集验收仍 **BLOCKED**，source 真验收不勾选；独立复审由控制器另派。
+
+当前结论：**本地修复及最终回归已通过，可交独立复审；不是完整 Task12 真实验收通过。** 原 finding 1–8、Minor10 的本地修复已具备回归证据，finding9 保持 blocked。前次未提交 DTO/PDF/UI 内容与本次锁修复一并保留提交；未改 source 验收复选框。
+
+## 锁修复与 RED/GREEN
+
+复用当前 SQLModel/SQLAlchemy 行锁，不增加库、不做死锁重试、不吞异常。`locked_document` 先无锁解析父任务，随后 owner→shipment→document 写锁，覆盖修订、人工关联、确认和建议入口；预算提交后及响应返回后的重验也调用此入口。报告列表原先 shipment FOR SHARE→内部 audit_data 的 owner FOR UPDATE，同样存在升级锁环，现从列表入口就按 owner→shipment 获取写锁。锁限于对应 owner/任务，不引入全站串行器。
+
+测试使用真实 PostgreSQL 独立 Session、两个线程、Event 屏障、`pg_blocking_pids` 确认实际阻塞后放行，并设 statement/lock/future 超时。建议走明确未授权分支，验证 503 与竞争请求正确完成，不调用模型。覆盖建议与单证列表、修订、匹配确认、创建审核，以及报告列表先取锁时的反向竞争。
+
+所有下列 `C` 为 `docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml`；数据库套件串行，不碰其他项目容器/卷。
+
+- 前一进程 RED：`C run --rm api uv run pytest tests/domain/test_audit_concurrency.py -q --tb=short` → **4 failed, 1 warning, 5.39s**，四项均 PostgreSQL DeadlockDetected（交接已有证据，本次没有重写原四项测试）。本次原四项与审核/model_boundary 联合先通过 **99 passed, 1 warning, 32.21s**。
+- 本次新增报告列表反向 RED：`C run --rm api uv run pytest tests/domain/test_audit_concurrency.py -k reports -q --tb=short` → **1 failed, 4 deselected, 1 warning, 1.66s**；PG 报两个事务互等 ShareLock，竞争建议停在 shipment FOR UPDATE。此前一次 hatchling 获取 TLS 中断未运行测试，不计 RED；直接重跑后取得上述实际 RED，没有诊断旧网络。
+- 修复后 GREEN：`C run --rm api uv run pytest tests/domain/test_audit_concurrency.py tests/domain/test_audits.py tests/integration/test_model_boundary.py -q --tb=short` → **100 passed, 1 warning, 32.85s**。包含既有预算暂停/uncertain、版本变化、owner、active/凭证边界；不以未配置分支证明真实建议质量。
+- 最终 backend：`C run --rm api uv run pytest -q --tb=short` → **541 passed, 1 warning, 97.25s**，覆盖当前 DTO 和锁修复。警告为既有 anyio 对 pytest CallSpec2 的弃用提示。
+- 定向 Ruff：`C run --rm api uv run ruff check app/domain/audits app/api/routes/audits.py tests/domain/test_audits.py tests/domain/test_audit_concurrency.py` → **All checks passed**。首次新测试有 fixture 重名及未用回调参数，按现有 fixture 别名模式和下划线参数修正后通过。
+
+## 保留并完成的 DTO/PDF/UI 改动
+
+保留上一进程未提交内容：RevisionField/RevisionDetail 接收编辑中的空 normalized_value，由服务从 raw/unit 归一化；定向测试明确提交空规范值。PDF.js 5.4.449 渲染页 canvas、OCR viewBox/bbox 叠加、问题按 document_id/field_path 定位、已保存 item_id 目标摘要和建议入口均保留；不改写既有完成测试。
+
+`C build frontend` → **成功**，冻结安装、tsc、Vite，2614 modules。随后 `C up -d --no-deps --force-recreate frontend`，运行容器与正式新镜像 ID 都为 `sha256:489ba5d7c4ddb468d48afce210ffa8279a8075eeb2aed8e702498a257f0c8936`，含 nginx `.mjs` application/javascript 配置，非仅 reload 旧容器。
+
+- 最终 worker：`C run --rm worker-tests uv run --frozen pytest -q -p no:cacheprovider --tb=short` → **41 passed, 8 warnings, 117.18s**，包括真实 OCR、本地作业和受影响审核入口。警告为既有 cache_dir 配置及 OCR 依赖弃用提示。
+- browser 前 `C run --rm api uv run python -m app.initial_data` 成功，`C restart api` 后 `C up -d --wait api frontend` 健康，确保常驻 API 实际加载本次锁修复。
+- 最终 browser：设置 `PLAYWRIGHT_EXECUTABLE_PATH=C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe`、`PLAYWRIGHT_BASE_URL=http://127.0.0.1:18010`，执行 `node node_modules/@playwright/test/cli.js test -c frontend/playwright.config.ts frontend/tests/audits.spec.ts --project chromium --no-deps --workers 1 --reporter line --timeout 30000` → **2 passed, 12.8s**，桌面/手机同一整套均通过，无重试。覆盖未配置建议 503 在 UI 明确提示、原值修订、版本确认、保存目标不随下拉改变、审核历史及跨 owner 拒绝；真实两页 PDF 第2页 canvas width=700、OCR viewBox=100×200、bbox x=10/width=50、canvas 与 overlay 实际尺寸相等、画布有非空像素，手机按钮≥44px/输入16px。OCR 坐标为确定性 fixture，不代表真实识别准确率。
+- `git diff --check` 通过；提交前只暂存本任务相关文件，作者核对为仓库现有 `zoran <zoran_phoenix@163.com>`。提交 SHA 由最终返回及 `git log -1` 定位，报告不嵌入自身 commit hash。
+
+未解决门槛：没有真实模型调用，没有真实授权/有效配置/独立冻结集指标，不能把本地规则、HTTP 替身和 PDF 坐标 fixture 当作自动≥95%、差异全检出或正常零误报证据。独立复审尚未执行，由控制器另派。相邻 PNG CRC 旧问题未改动。
+
+---
+
+# 历史：Fixround1 当时结论 BLOCKED，尚未完成交付
 
 BASE `190d4e6c763fcbd60a652669499c551fa730ae3f`。本轮独立实施，无子代理，无付费模型请求。第 9 项真实授权/配置/冻结集验收仍为独立门槛，不勾选 source 真验收。
 

@@ -12,10 +12,21 @@ from app.domain.documents.schemas import (
 from app.domain.shipments.schemas import ShipmentView
 
 
+class RevisionField(ExtractedField):
+    model_config = ConfigDict(extra="forbid", strict=True, from_attributes=True)
+    # The service derives this from raw_value and unit; editor input is never trusted.
+    normalized_value: str
+
+
+class RevisionDetail(ExtractedDetail):
+    model_config = ConfigDict(extra="forbid", strict=True, from_attributes=True)
+    fields: dict[str, RevisionField]
+
+
 class RevisionPatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    fields: dict[str, ExtractedField]
-    details: list[ExtractedDetail]
+    fields: dict[str, RevisionField]
+    details: list[RevisionDetail]
 
 
 class ItemMatchView(BaseModel):

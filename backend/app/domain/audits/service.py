@@ -92,6 +92,18 @@ def current_revision(session, document):
     )
 
 
+def locked_document(session, actor, document_id):
+    # Resolve the parent without row locks, then acquire owner → shipment → document.
+    candidate = session.get(Document, document_id)
+    if candidate is None:
+        raise HTTPException(404, "单证不存在")
+    source = owned_shipment(session, actor, candidate.shipment_id, lock=True)
+    document = session.get(
+        Document, document_id, populate_existing=True, with_for_update=True
+    )
+    return document, source
+
+
 def save_revision(
     session: Session,
     actor: User,
@@ -99,13 +111,7 @@ def save_revision(
     expected_version: int,
     patch: RevisionPatch,
 ) -> ExtractionRevisionView:
-    candidate = session.get(Document, document_id)
-    if candidate is None:
-        raise HTTPException(404, "单证不存在")
-    owned_shipment(session, actor, candidate.shipment_id, lock=True)
-    document = session.get(
-        Document, document_id, populate_existing=True, with_for_update=True
-    )
+    document, _ = locked_document(session, actor, document_id)
     if document.version != expected_version:
         raise HTTPException(409, "单证版本已变化，请重新对照后确认")
     previous = revisions(session, actor, document.id)
@@ -247,11 +253,7 @@ def list_matches(session, actor, shipment_id):
 
 
 def propose_match(session, actor, document_id, data: MatchInput):
-    candidate = session.get(Document, document_id)
-    if candidate is None:
-        raise HTTPException(404, "单证不存在")
-    source = owned_shipment(session, actor, candidate.shipment_id, lock=True)
-    document = session.get(Document, document_id, populate_existing=True)
+    document, source = locked_document(session, actor, document_id)
     rev = current_revision(session, document)
     if (
         rev is None
@@ -289,9 +291,7 @@ def confirm_match(
     candidate = session.get(ItemMatch, match_id)
     if candidate is None:
         raise HTTPException(404, "匹配不存在")
-    document = session.get(Document, candidate.document_id)
-    source = owned_shipment(session, actor, document.shipment_id, lock=True)
-    session.refresh(document)
+    document, source = locked_document(session, actor, candidate.document_id)
     row = session.get(ItemMatch, match_id, populate_existing=True, with_for_update=True)
     rev = current_revision(session, document)
     if (
@@ -415,7 +415,7 @@ def create_audit(
 
 
 def list_audits(session, actor, shipment_id):
-    owned_shipment(session, actor, shipment_id)
+    owned_shipment(session, actor, shipment_id, lock=True)
     rows = session.exec(
         select(AuditRun)
         .where(AuditRun.shipment_id == shipment_id)
@@ -486,8 +486,7 @@ def suggest_matches(session, actor, document_id, request):
     from app.domain.budget import gateway
     from app.domain.budget.models import UsageReservation
 
-    document = owned_document(session, actor, document_id)
-    source = owned_shipment(session, actor, document.shipment_id, lock=True)
+    document, source = locked_document(session, actor, document_id)
     revision = current_revision(session, document)
     shipment = shipment_view(session, source)
     if (
@@ -547,8 +546,7 @@ def suggest_matches(session, actor, document_id, request):
     dispatched = False
     try:
         # The reservation commits: recheck owner, credentials and input under locks before dispatch.
-        source = owned_shipment(session, actor, document.shipment_id, lock=True)
-        session.refresh(document)
+        document, source = locked_document(session, actor, document_id)
         current = current_revision(session, document)
         if (
             actor.credential_version != credential_version
@@ -617,8 +615,7 @@ def suggest_matches(session, actor, document_id, request):
             ):
                 raise HTTPException(422, "模型建议引用了无效或重复商品明细")
             used.update(suggestion.detail_ids)
-        source = owned_shipment(session, actor, document.shipment_id, lock=True)
-        session.refresh(document)
+        document, source = locked_document(session, actor, document_id)
         current = current_revision(session, document)
         if (
             actor.credential_version != credential_version

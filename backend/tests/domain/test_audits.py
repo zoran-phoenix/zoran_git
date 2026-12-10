@@ -785,6 +785,7 @@ def test_raw_revision_normalizes_and_returns_field_422(client, db, actor):
         },
     }
     payload["patch"]["fields"]["gross_weight"]["raw_value"] = "2000"
+    payload["patch"]["fields"]["gross_weight"]["normalized_value"] = ""
     response = client.post(
         f"/api/v1/audits/documents/{doc.id}/revisions", headers=headers, json=payload
     )

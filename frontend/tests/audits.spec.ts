@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { expect, test } from "@playwright/test"
 import { parse } from "dotenv"
+import { execFileSync } from "node:child_process"
 
 const env = parse(readFileSync(new URL("../../.env.task10", import.meta.url)))
 test.use({ storageState: { cookies: [], origins: [] }, launchOptions: { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH }, trace: "off", screenshot: "off", video: "off" })
@@ -65,13 +66,50 @@ for (const mobile of [false, true]) {
     await panel.getByRole("checkbox", { name: "匹配明细 manual-line" }).check()
     await panel.getByLabel("任务商品", { exact: true }).selectOption(shipment.items[0].id)
     await panel.getByRole("button", { name: "保存人工关联待确认" }).click()
+    await expect(panel.getByText(`目标 ${shipment.items[0].sku} · ${shipment.items[0].name_cn}`, { exact: false })).toBeVisible()
+    await panel.getByLabel("任务商品", { exact: true }).selectOption("")
+    await expect(panel.getByText(`目标 ${shipment.items[0].sku} · ${shipment.items[0].name_cn}`, { exact: false })).toBeVisible()
+    await panel.getByRole("button", { name: "获取模型匹配建议" }).click()
+    await expect(panel.getByRole("alert")).toContainText(/未配置|未授权/)
     await panel.getByRole("button", { name: "确认匹配版本 1" }).click()
     await expect(panel.getByText(/匹配版本 2.*已确认/)).toBeVisible()
     await panel.getByRole("button", { name: "运行本地审核" }).click()
     await expect(panel.getByText("当前报告", { exact: true })).toBeVisible()
     expect((await request.get(`/api/v1/audits/documents/${doc.id}/revisions`, { headers: admin })).status()).toBe(404)
     expect((await request.get(`/api/v1/shipments/${shipmentId}`, { headers })).status()).toBe(200)
+    const pdf = readFileSync(new URL("../../samples/development/ocr-smoke/two-pages.pdf", import.meta.url))
+    const pdfUpload = await request.post(`/api/v1/documents/shipments/${shipmentId}`, { headers, multipart: { document_type: "invoice", profile: "small_parcel", upload: { name: "two-pages.pdf", mimeType: "application/pdf", buffer: pdf } } })
+    expect(pdfUpload.status()).toBe(202)
+    const pdfDoc = await pdfUpload.json()
+    // Seed deterministic OCR evidence, not model results; use a real PDF and real authenticated API.
+    const script = `from sqlmodel import Session; from app.core.db import engine; from app.domain.jobs.models import Job; from uuid import UUID
+with Session(engine) as session:
+ job = session.get(Job, UUID("${pdfDoc.job.id}")); job.stage_results = {"ocr": {"schema_version": 1, "pages": [{"page": 2, "width": 100, "height": 200, "tokens": [{"id": "amount", "text": "10.04", "bbox": [10, 20, 60, 40]}]}]}}; session.add(job); session.commit()`
+    execFileSync("docker", ["compose", "--env-file", ".env.task10", "-p", "wm-test-task10", "-f", "compose.test.yml", "exec", "-T", "api", "uv", "run", "python", "-c", script], { cwd: new URL("../..", import.meta.url), stdio: "pipe" })
+    expect((await request.post(`/api/v1/audits/documents/${pdfDoc.id}/revisions`, { headers, data: { expected_version: 1, patch: { fields: { total_amount: { raw_value: "10.04", normalized_value: "10.04", unit: null, confidence: null, evidence: { kind: "tokens", page: 2, token_ids: ["amount"] } } }, details: [] } } })).status()).toBe(200)
+    await page.reload()
+    await panel.getByRole("button", { name: "运行本地审核" }).click()
+    const finding = panel.locator("article").filter({ has: page.getByText("当前报告", { exact: true }) }).locator("details").filter({ has: page.locator("summary", { hasText: "invoice.required" }) }).filter({ has: page.getByRole("button", { name: `定位 ${pdfDoc.id} total_amount`, includeHidden: true }) })
+    await finding.locator("summary").click()
+    await finding.getByRole("button", { name: `定位 ${pdfDoc.id} total_amount` }).click()
+    const viewer = panel.getByRole("group", { name: "问题证据定位" })
+    await expect(viewer.getByText(`单证 ${pdfDoc.id} · 字段 total_amount`)).toBeVisible()
+    await expect(viewer.getByLabel("PDF 第 2 页")).toBeVisible()
+    const rect = viewer.getByLabel("原文证据区域").locator("rect")
+    await expect(rect).toHaveAttribute("x", "10")
+    await expect(rect).toHaveAttribute("width", "50")
+    await expect(viewer.getByLabel("原文证据区域")).toHaveAttribute("viewBox", "0 0 100 200")
+    await expect(viewer.getByLabel("PDF 第 2 页")).toHaveJSProperty("width", 700)
+    const renderedPage = await viewer.getByLabel("PDF 第 2 页").boundingBox()
+    const overlay = await viewer.getByLabel("原文证据区域").boundingBox()
+    expect(Math.abs(renderedPage!.height - overlay!.height)).toBeLessThan(1)
+    expect(Math.abs(renderedPage!.width - overlay!.width)).toBeLessThan(1)
+    expect(await viewer.getByLabel("PDF 第 2 页").evaluate(node => {
+      const canvas = node as HTMLCanvasElement
+      return canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data.some((value, i) => i % 4 < 3 && value > 0)
+    })).toBe(true)
     if (mobile) {
+      await panel.getByRole("button", { name: "人工复核 invoice.png" }).click()
       const button = panel.getByRole("button", { name: "运行本地审核" })
       expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44)
       expect(await panel.getByLabel("字段值 total_amount").evaluate(e => getComputedStyle(e).fontSize)).toBe("16px")

@@ -1,6 +1,34 @@
 import { useQuery } from "@tanstack/react-query"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { AuditsService, DocumentsService, type ExtractedField } from "@/client"
+
+import { getDocument, GlobalWorkerOptions } from "pdfjs-dist"
+import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url"
+
+GlobalWorkerOptions.workerSrc = pdfWorker
+
+function PdfPage({ url, number }: { url: string, number: number }) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const [error, setError] = useState(false)
+  useEffect(() => {
+    setError(false)
+    const loading = getDocument(url)
+    let disposed = false
+    let rendering: { cancel: () => void } | undefined
+    loading.promise.then(async pdf => {
+      const page = await pdf.getPage(number)
+      if (disposed || !canvas.current) return
+      const viewport = page.getViewport({ scale: 1 })
+      const node = canvas.current
+      node.width = viewport.width
+      node.height = viewport.height
+      rendering = page.render({ canvas: node, viewport })
+      await (rendering as ReturnType<typeof page.render>).promise
+    }).catch(() => { if (!disposed) setError(true) })
+    return () => { disposed = true; rendering?.cancel(); void loading.destroy() }
+  }, [url, number])
+  return <>{error && <p role="alert">PDF 页面渲染失败</p>}<canvas ref={canvas} className="max-h-[60vh] max-w-full" aria-label={`PDF 第 ${number} 页`} /></>
+}
 
 type Evidence = { ocr: null | { pages: { page: number, width: number, height: number, tokens: { id: string, text: string, bbox: number[] }[] }[] }, cells: Record<string, string>, media_type: string }
 
@@ -22,7 +50,7 @@ export function EvidenceViewer({ documentId, field }: { documentId: string, fiel
   const page = source?.kind === "tokens" ? data?.ocr?.pages.find(p => p.page === source.page) : undefined
   return <div className="document-status space-y-2 border p-3" aria-label="字段证据">
     {url && data?.media_type.startsWith("image/") && <div className="relative inline-block max-w-full"><img className="max-h-[60vh] max-w-full" src={url} alt="字段原文区域对照" />{page && source?.kind === "tokens" && <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox={`0 0 ${page.width} ${page.height}`} preserveAspectRatio="none" aria-label="原文证据区域">{page.tokens.filter(token => source.token_ids.includes(token.id)).map(token => <rect key={token.id} x={token.bbox[0]} y={token.bbox[1]} width={token.bbox[2] - token.bbox[0]} height={token.bbox[3] - token.bbox[1]} fill="none" stroke="#1d4ed8" strokeWidth="3" />)}</svg>}</div>}
-    {url && data?.media_type === "application/pdf" && <iframe className="h-[60vh] w-full border" title="字段 PDF 页对照" src={`${url}#page=${source?.kind === "tokens" ? source.page : 1}`} />}
+    {url && data?.media_type === "application/pdf" && <div className="relative inline-block max-w-full"><PdfPage url={url} number={source?.kind === "tokens" ? source.page : 1} />{page && source?.kind === "tokens" && <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox={`0 0 ${page.width} ${page.height}`} preserveAspectRatio="none" aria-label="原文证据区域">{page.tokens.filter(token => source.token_ids.includes(token.id)).map(token => <rect key={token.id} x={token.bbox[0]} y={token.bbox[1]} width={token.bbox[2] - token.bbox[0]} height={token.bbox[3] - token.bbox[1]} fill="none" stroke="#1d4ed8" strokeWidth="3" />)}</svg>}</div>}
     <p>置信度未知</p>
     {query.isError && <p role="alert">证据读取失败</p>}
     {(!source || source.kind === "unknown") && <p>证据位置未知{source?.kind === "unknown" ? `：${source.reason}` : "，请对照原件后人工录入"}</p>}
