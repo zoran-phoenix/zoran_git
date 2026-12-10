@@ -110,10 +110,31 @@ def save_revision(
     document_id: UUID,
     expected_version: int,
     patch: RevisionPatch,
+    *,
+    commit_now: bool = True,
 ) -> ExtractionRevisionView:
     document, _ = locked_document(session, actor, document_id)
     if document.version != expected_version:
         raise HTTPException(409, "单证版本已变化，请重新对照后确认")
+    result = prepare_revision(session, actor, document, patch)
+    document.version += 1
+    session.add(document)
+    session.add(
+        ExtractionRevision(
+            id=result.id,
+            document_id=document.id,
+            version=result.version,
+            snapshot=result.model_dump(mode="json"),
+        )
+    )
+    session.flush()
+    if commit_now:
+        session.commit()
+    return result
+
+
+def prepare_revision(session, actor, document, patch) -> ExtractionRevisionView:
+    """Validate and normalize a manual revision without saving any business rows."""
     previous = revisions(session, actor, document.id)
     patch = patch.model_copy(deep=True)
     groups = [(("fields",), patch.fields)] + [
@@ -160,17 +181,6 @@ def save_revision(
             if field.evidence.kind == "cell"
         ):
             raise HTTPException(422, "原文单元格不存在")
-    document.version += 1
-    session.add(document)
-    session.add(
-        ExtractionRevision(
-            id=result.id,
-            document_id=document.id,
-            version=result.version,
-            snapshot=result.model_dump(mode="json"),
-        )
-    )
-    session.commit()
     return result
 
 

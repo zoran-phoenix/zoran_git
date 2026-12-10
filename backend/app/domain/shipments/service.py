@@ -169,6 +169,8 @@ def update_shipment(
     shipment_id: UUID,
     expected_version: int,
     data: ShipmentInput,
+    *,
+    commit_now: bool = True,
 ) -> ShipmentView:
     data = ShipmentInput.model_validate(data.model_dump())
     shipment = owned_shipment(session, actor, shipment_id, lock=True)
@@ -235,5 +237,6 @@ def update_shipment(
     except IntegrityError:
         session.rollback()
         raise HTTPException(409, "订单引用或明细编号已存在，请检查后重试")
-    commit(session)
+    if commit_now:
+        commit(session)
     return result

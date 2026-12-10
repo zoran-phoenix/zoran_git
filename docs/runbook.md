@@ -377,3 +377,15 @@ fixround3 验证（数据库套件串行）：`docker compose --env-file .env.ta
 固定单证解析和共享原件证据读取均在遍历前 `reset_dimensions()`，按真实单元格读取，不信任可能缩小为 `A1:A1` 的 dimension；人工修订仍校验原件位置存在。reset 不跳过安全预检：实际行≤100000、列≤1024、跨工作表累计展开≤2000000单元格及既有数据行/XML/ZIP预算保持生效。
 
 离线冻结开发4个XLSX评测：`docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml exec -T api uv run python -m eval.excel --manifest /app/samples/development/manifest.json --output /tmp/task14-excel-offline.json`，随后用 compose cp 保存报告。只读冻结输入与真实cell，先校验 manifest/原稿/基准/gold hash，提取不读gold，评分才比较gold；报告包含字段/明细/分组/覆盖/差异和原始证据。该报告仅 development XLSX 部分，不能证明完整独立集≥95%。PDF/JPG/PNG、模型选型与付费全格式验收仍 pending，禁止未授权真实调用。
+
+# Task15 确认式字段修改
+
+先执行本任务迁移 `docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml run --rm api uv run alembic upgrade head`。`POST /api/v1/pending-changes/preview` 接收 `target_id`、`expected_version`、`patch`；patch.kind 为 shipment/package/document。shipment/package 的 expected_version 均为父任务版本，document 为单证版本且 patch 必须带当前提取 revision_id。预览只保存 PendingChange，不保存业务修改，不自动确认，不调用模型。当前只交付 API 和生成 client，Task16 再接助手及确认按钮。
+
+白名单：任务地址、国家、邮编、收发件、期望天数、货类、贸易条款；现有商品的中英文描述、单位、数量、单价；现有包裹的尺寸重量；现有装箱行的数量。items/packages/allocations 使用原有 UUID 作选择键，不能修改 ID、SKU、包裹引用或装箱关联；多商品装箱数量须作为同一 patch 平衡提交。订单引用、币种、owner、权限、预算、demo_now、轨迹历史、任意 URL 等不在白名单。单证仅允许当前规范字段/明细的 raw_value、unit；原文证据保留，normalized_value 由 Task12 服务计算，不接受客户端规范值。缺失数值报错，Decimal 用字符串提交。
+
+预览返回原新值、失效范围、真实 UTC created_at/expires_at，精确有效 15 分钟，`now >= expires_at` 返回409，与 demo_now 无关。`POST /api/v1/pending-changes/confirm` 的 JSON **只能**包含 `pending_change_id`，任何额外 patch/owner 等参数422。每次确认复查有效 owner、首改与 credential；管理员没有旁路。成功重放先返回持久化 result_id/结果快照，即使原来源后来变化或预览期限已到也不再执行修改；仍必须有效登录。
+
+全调用链沿用 owner→shipment→confirmation/document 锁序；先锁 owner，再解析父任务并锁 shipment，然后锁 PendingChange，确认成功状态检查优先于过期检查。只未成功的确认才重验版本、提取 revision、严格 patch 及前后快照。任务保存调用 update_shipment，单证保存调用 Task12 audits.service.save_revision，两者 commit_now=False，由确认入口一次提交业务修订和结果快照。不同确认竞争同一目标版本只有一个成功，其余409；失败由请求边界回滚，不部分保存。报价/选择/审核依现有依赖版本保留历史并过期，单证修改不改任务。后续所有助手修改工具必须调用此 preview_change/confirm_change 入口，模型不可消费 PendingChange。
+
+测试数据库仅使用 `.env.task10` / `wm-test-task10`，数据库套件串行运行：`docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml run --rm api uv run pytest tests/integration/test_pending_changes.py -q --tb=short`。无 UI 修改，不运行 browser/build；生成客户端需运行生成器及 TypeScript --noEmit。生产/演示环境升级前照常备份数据库和文件，不删除卷。

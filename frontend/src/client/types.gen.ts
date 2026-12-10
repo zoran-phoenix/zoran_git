@@ -297,6 +297,42 @@ export type CellEvidence = {
 };
 
 /**
+ * ChangeResult
+ */
+export type ChangeResult = {
+    /**
+     * Result Id
+     */
+    result_id: string;
+    /**
+     * Pending Change Id
+     */
+    pending_change_id: string;
+    /**
+     * Target Id
+     */
+    target_id: string;
+    /**
+     * Target Type
+     */
+    target_type: 'shipment' | 'package' | 'document';
+    /**
+     * Version
+     */
+    version: number;
+    /**
+     * Snapshot
+     */
+    snapshot: {
+        [key: string]: unknown;
+    };
+    /**
+     * Invalidation
+     */
+    invalidation: Array<string>;
+};
+
+/**
  * ConfirmInput
  */
 export type ConfirmInput = {
@@ -307,6 +343,16 @@ export type ConfirmInput = {
 };
 
 /**
+ * ConfirmRequest
+ */
+export type ConfirmRequest = {
+    /**
+     * Pending Change Id
+     */
+    pending_change_id: string;
+};
+
+/**
  * ConfirmationRequest
  */
 export type ConfirmationRequest = {
@@ -314,6 +360,70 @@ export type ConfirmationRequest = {
      * Expected Version
      */
     expected_version: number;
+};
+
+/**
+ * DimensionsChange
+ */
+export type DimensionsChange = {
+    /**
+     * Length Cm
+     */
+    length_cm?: number | string | null;
+    /**
+     * Width Cm
+     */
+    width_cm?: number | string | null;
+    /**
+     * Height Cm
+     */
+    height_cm?: number | string | null;
+    /**
+     * Actual Weight Kg
+     */
+    actual_weight_kg?: number | string | null;
+};
+
+/**
+ * DocumentChange
+ */
+export type DocumentChange = {
+    /**
+     * Kind
+     */
+    kind?: 'document';
+    /**
+     * Revision Id
+     */
+    revision_id: string;
+    /**
+     * Fields
+     */
+    fields?: {
+        [key: string]: DocumentFieldChange;
+    };
+    /**
+     * Details
+     */
+    details?: {
+        [key: string]: {
+            [key: string]: DocumentFieldChange;
+        };
+    };
+};
+
+/**
+ * DocumentFieldChange
+ */
+export type DocumentFieldChange = {
+    /**
+     * Raw Value
+     */
+    raw_value: string;
+    /**
+     * Unit
+     */
+    unit?: string | null;
 };
 
 /**
@@ -546,6 +656,32 @@ export type ImportResult = {
 };
 
 /**
+ * ItemChange
+ */
+export type ItemChange = {
+    /**
+     * Name Cn
+     */
+    name_cn?: string | null;
+    /**
+     * Name En
+     */
+    name_en?: string | null;
+    /**
+     * Unit
+     */
+    unit?: string | null;
+    /**
+     * Quantity
+     */
+    quantity?: number | string | null;
+    /**
+     * Unit Price
+     */
+    unit_price?: number | string | null;
+};
+
+/**
  * ItemInput
  */
 export type ItemInput_Input = {
@@ -770,6 +906,32 @@ export type Message = {
 };
 
 /**
+ * PackageChange
+ */
+export type PackageChange = {
+    /**
+     * Length Cm
+     */
+    length_cm?: number | string | null;
+    /**
+     * Width Cm
+     */
+    width_cm?: number | string | null;
+    /**
+     * Height Cm
+     */
+    height_cm?: number | string | null;
+    /**
+     * Actual Weight Kg
+     */
+    actual_weight_kg?: number | string | null;
+    /**
+     * Kind
+     */
+    kind?: 'package';
+};
+
+/**
  * PackageInput
  */
 export type PackageInput_Input = {
@@ -899,6 +1061,80 @@ export type PackageTracking = {
      * Status
      */
     status: string;
+};
+
+/**
+ * PendingChangeView
+ */
+export type PendingChangeView = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Target Id
+     */
+    target_id: string;
+    /**
+     * Target Type
+     */
+    target_type: 'shipment' | 'package' | 'document';
+    /**
+     * Expected Version
+     */
+    expected_version: number;
+    /**
+     * Source Revision Id
+     */
+    source_revision_id: string | null;
+    /**
+     * Old Value
+     */
+    old_value: {
+        [key: string]: unknown;
+    };
+    /**
+     * New Value
+     */
+    new_value: {
+        [key: string]: unknown;
+    };
+    /**
+     * Invalidation
+     */
+    invalidation: Array<string>;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Expires At
+     */
+    expires_at: string;
+};
+
+/**
+ * PreviewRequest
+ */
+export type PreviewRequest = {
+    /**
+     * Target Id
+     */
+    target_id: string;
+    /**
+     * Expected Version
+     */
+    expected_version: number;
+    /**
+     * Patch
+     */
+    patch: ({
+        kind: 'shipment';
+    } & ShipmentChange) | ({
+        kind: 'package';
+    } & PackageChange) | ({
+        kind: 'document';
+    } & DocumentChange);
 };
 
 /**
@@ -1149,6 +1385,74 @@ export type SelectQuoteInput = {
      * Channel Id
      */
     channel_id: string;
+};
+
+/**
+ * ShipmentChange
+ */
+export type ShipmentChange = {
+    /**
+     * Kind
+     */
+    kind?: 'shipment';
+    /**
+     * Origin Address
+     */
+    origin_address?: string | null;
+    /**
+     * Origin Country
+     */
+    origin_country?: string | null;
+    /**
+     * Destination Address
+     */
+    destination_address?: string | null;
+    /**
+     * Destination Country
+     */
+    destination_country?: string | null;
+    /**
+     * Destination Postcode
+     */
+    destination_postcode?: string | null;
+    /**
+     * Sender
+     */
+    sender?: string | null;
+    /**
+     * Recipient
+     */
+    recipient?: string | null;
+    /**
+     * Expected Days
+     */
+    expected_days?: number | null;
+    /**
+     * Cargo Category
+     */
+    cargo_category?: string | null;
+    /**
+     * Trade Terms
+     */
+    trade_terms?: string | null;
+    /**
+     * Items
+     */
+    items?: {
+        [key: string]: ItemChange;
+    } | null;
+    /**
+     * Packages
+     */
+    packages?: {
+        [key: string]: DimensionsChange;
+    } | null;
+    /**
+     * Allocations
+     */
+    allocations?: {
+        [key: string]: number | string;
+    } | null;
 };
 
 /**
@@ -1734,6 +2038,56 @@ export type ValidationError = {
         [key: string]: unknown;
     };
 };
+
+export type pendingChangesPreviewPendingChangeData = {
+    body: PreviewRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/pending-changes/preview';
+};
+
+export type pendingChangesPreviewPendingChangeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type pendingChangesPreviewPendingChangeError = pendingChangesPreviewPendingChangeErrors[keyof pendingChangesPreviewPendingChangeErrors];
+
+export type pendingChangesPreviewPendingChangeResponses = {
+    /**
+     * Successful Response
+     */
+    200: PendingChangeView;
+};
+
+export type pendingChangesPreviewPendingChangeResponse = pendingChangesPreviewPendingChangeResponses[keyof pendingChangesPreviewPendingChangeResponses];
+
+export type pendingChangesConfirmPendingChangeData = {
+    body: ConfirmRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/pending-changes/confirm';
+};
+
+export type pendingChangesConfirmPendingChangeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type pendingChangesConfirmPendingChangeError = pendingChangesConfirmPendingChangeErrors[keyof pendingChangesConfirmPendingChangeErrors];
+
+export type pendingChangesConfirmPendingChangeResponses = {
+    /**
+     * Successful Response
+     */
+    200: ChangeResult;
+};
+
+export type pendingChangesConfirmPendingChangeResponse = pendingChangesConfirmPendingChangeResponses[keyof pendingChangesConfirmPendingChangeResponses];
 
 export type auditsReadAuditsData = {
     body?: never;
