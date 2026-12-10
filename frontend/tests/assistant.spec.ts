@@ -30,6 +30,16 @@ for (const mobile of [false, true]) {
     await request.patch("/api/v1/users/me/password", { headers, data: { current_password: initial, new_password: password } })
     headers = await login(email, password)
     const task = await (await request.post("/api/v1/shipments/cases/small-parcel/copy", { headers })).json()
+    const png = readFileSync(new URL("../../samples/development/ocr-smoke/invoice.png", import.meta.url))
+    const upload = await request.post(`/api/v1/documents/shipments/${task.id}`, { headers, multipart: {
+      document_type: "invoice", profile: "small_parcel", upload: { name: "invoice.png", mimeType: "image/png", buffer: png },
+    } })
+    expect(upload.status()).toBe(202)
+    const document = await upload.json()
+    expect((await request.post(`/api/v1/audits/documents/${document.id}/revisions`, { headers, data: {
+      expected_version: 1, patch: { fields: { total_amount: { raw_value: "10.04", normalized_value: "10.04", unit: null, confidence: null, evidence: { kind: "unknown", reason: "人工录入" } } }, details: [] },
+    } })).ok()).toBeTruthy()
+    expect((await request.post(`/api/v1/audits/shipments/${task.id}`, { headers })).ok()).toBeTruthy()
     await page.goto("/login")
     await page.getByTestId("email-input").fill(email)
     await page.getByTestId("password-input").fill(password)
@@ -51,9 +61,13 @@ for (const mobile of [false, true]) {
       if (route.request().method() === "GET") { await route.fulfill({ json: conversation() }); return }
       const body = route.request().postDataJSON()
       const current = await (await request.get(`/api/v1/shipments/${task.id}`, { headers })).json()
-      const preview = body.message.includes("重量")
+      const documentPreview = body.message.includes("单证")
+      const preview = body.message.includes("重量") || documentPreview
+      const revisions = documentPreview ? await (await request.get(`/api/v1/audits/documents/${document.id}/revisions`, { headers })).json() : []
       const response = preview
-        ? await request.post("/api/v1/pending-changes/preview", { headers, data: { target_id: task.packages[0].id, expected_version: current.version, patch: { kind: "package", actual_weight_kg: "3.5" } } })
+        ? await request.post("/api/v1/pending-changes/preview", { headers, data: documentPreview
+          ? { target_id: document.id, expected_version: 2, patch: { kind: "document", revision_id: revisions.at(-1).id, fields: { total_amount: { raw_value: "10.05" } } } }
+          : { target_id: task.packages[0].id, expected_version: current.version, patch: { kind: "package", actual_weight_kg: "3.5" } } })
         : await request.post(`/api/v1/shipments/${task.id}/quotes`, { headers })
       expect(response.ok()).toBeTruthy()
       const result = await response.json()
@@ -64,6 +78,10 @@ for (const mobile of [false, true]) {
       await route.fulfill({ status: 202, json: turn })
     })
     await page.reload()
+    const audit = page.getByRole("region", { name: "完整性与一致性审核" })
+    await audit.getByRole("button", { name: "人工复核 invoice.png" }).click()
+    await expect(audit.getByText("当前报告", { exact: true })).toBeVisible()
+    await expect(audit.getByText("单证版本 2 · 修订版本 1", { exact: true })).toBeVisible()
     await page.getByRole("button", { name: "打开任务助手", exact: true }).click()
     await panel.getByLabel("助手消息").fill("查报价")
     await panel.getByRole("button", { name: "发送请求", exact: true }).click()
@@ -75,7 +93,22 @@ for (const mobile of [false, true]) {
     await panel.getByRole("button", { name: "确认修改", exact: true }).click()
     await expect(panel.getByText("修改已保存，相关报价需重算", { exact: true })).toBeVisible()
     await panel.getByRole("button", { name: "关闭助手", exact: true }).click()
+    await expect(audit.getByText("历史报告 已过期", { exact: true })).toBeVisible()
+    await expect(audit.getByText("当前报告", { exact: true })).toHaveCount(0)
     await expect(page.getByText("报价已过期，请重新报价", { exact: true })).toBeVisible()
+    await audit.getByRole("button", { name: "运行本地审核", exact: true }).click()
+    await expect(audit.getByText("当前报告", { exact: true })).toBeVisible()
+    await page.getByRole("button", { name: "打开任务助手", exact: true }).click()
+    await panel.getByLabel("助手消息").fill("预览单证")
+    await panel.getByRole("button", { name: "发送请求", exact: true }).click()
+    await expect(panel.getByText(`对象 document · ${document.id} · 版本 2`, { exact: true })).toBeVisible()
+    await panel.getByRole("button", { name: "确认修改", exact: true }).last().click()
+    await expect(panel.getByRole("status")).toHaveCount(1)
+    await panel.getByRole("button", { name: "关闭助手", exact: true }).click()
+    await expect(audit.getByText("历史报告 已过期", { exact: true })).toHaveCount(2)
+    await expect(audit.getByText("当前报告", { exact: true })).toHaveCount(0)
+    await expect(audit.getByText("单证版本 3 · 修订版本 2", { exact: true })).toBeVisible()
+    await expect(audit.getByLabel("字段值 total_amount")).toHaveValue("10.05")
     await page.getByRole("button", { name: "打开任务助手", exact: true }).click()
     await panel.getByLabel("助手消息").fill("重新查报价")
     await panel.getByRole("button", { name: "发送请求", exact: true }).click()

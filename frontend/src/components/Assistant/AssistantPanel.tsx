@@ -3,7 +3,7 @@ import { AxiosError } from "axios"
 import { MessageSquare, X } from "lucide-react"
 import { useRef, useState } from "react"
 
-import { ConversationsService, PendingChangesService, UsageService, type PendingChangeView, type QuoteSnapshotView, type ToolView } from "@/client"
+import { ConversationsService, PendingChangesService, UsageService, type ChangeResult, type PendingChangeView, type QuoteSnapshotView, type ToolView } from "@/client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
@@ -22,11 +22,11 @@ function errorText(error: unknown) {
     ? error.response.data.detail : "请求失败，请检查状态后主动重试"
 }
 
-function ToolCard({ tool, refresh }: { tool: ToolView; refresh: () => Promise<void> }) {
+function ToolCard({ tool, refresh }: { tool: ToolView; refresh: (result: ChangeResult) => Promise<void> }) {
   const [saved, setSaved] = useState(false)
   const confirm = useMutation({
     mutationFn: (id: string) => PendingChangesService.confirmPendingChange({ body: { pending_change_id: id } }),
-    onSuccess: async () => { setSaved(true); await refresh() },
+    onSuccess: async ({ data }) => { setSaved(true); await refresh(data) },
   })
   const preview = tool.name === "preview-change" && tool.result ? tool.result as PendingChangeView : null
   const quote = tool.name === "quote" && tool.result ? tool.result as QuoteSnapshotView : null
@@ -69,6 +69,18 @@ export function AssistantPanel({ shipmentId }: { shipmentId: string }) {
     await cache.invalidateQueries({ queryKey: ["quotes", shipmentId] })
     await cache.invalidateQueries({ queryKey: ["assistant-usage"] })
   }
+  const refreshConfirmed = async (result: ChangeResult) => {
+    const keys: string[][] = [key]
+    if (result.target_type === "document") {
+      keys.push(["documents", shipmentId], ["revisions", result.target_id], ["matches", shipmentId])
+    } else {
+      keys.push(["shipment", shipmentId], ["shipment-revisions", shipmentId], ["shipments"], ["matches", shipmentId])
+    }
+    if (result.invalidation.includes("audits")) keys.push(["audits", shipmentId])
+    if (result.invalidation.includes("quotes")) keys.push(["quotes", shipmentId])
+    if (result.invalidation.includes("selection")) keys.push(["tracking", shipmentId])
+    await Promise.all(keys.map(queryKey => cache.invalidateQueries({ queryKey })))
+  }
   const send = useMutation({
     mutationFn: async () => {
       let id = conversation?.id
@@ -97,7 +109,7 @@ export function AssistantPanel({ shipmentId }: { shipmentId: string }) {
           {turn.error_category && <p role="alert" className="text-red-700">{categories[turn.error_category] ?? turn.error_category}</p>}
           {turn.answer && <p className="whitespace-pre-wrap">{turn.answer}</p>}
           {turn.citations.map(id => <a className="inline-flex min-h-11 items-center text-blue-700" href={`#tool-${id}`} key={id}>查看事实来源</a>)}
-          {turn.tools.map(tool => <ToolCard key={tool.id} tool={tool} refresh={refresh} />)}
+          {turn.tools.map(tool => <ToolCard key={tool.id} tool={tool} refresh={refreshConfirmed} />)}
         </section>)}
         <form className="space-y-3" onSubmit={event => { event.preventDefault(); send.mutate() }}>
           <label htmlFor={`assistant-message-${shipmentId}`}>助手消息</label>

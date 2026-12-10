@@ -119,6 +119,27 @@ class TurnInput(ChangeInput):
     message: str = Field(min_length=1, max_length=12000)
 
 
+class BusinessAnswer(ChangeInput):
+    category: Literal["business"]
+    text: str = Field(min_length=1)
+    citations: list[UUID]
+
+
+class ScopeAnswer(ChangeInput):
+    category: Literal["scope"]
+    reason: Literal["external_action", "outside_task"]
+
+
+class ClarificationAnswer(ChangeInput):
+    category: Literal["clarification"]
+    field: Literal["change_target", "change_value", "request"]
+
+
+AssistantAnswer = Annotated[
+    BusinessAnswer | ScopeAnswer | ClarificationAnswer, Field(discriminator="category")
+]
+
+
 class ToolView(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID

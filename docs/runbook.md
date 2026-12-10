@@ -401,3 +401,7 @@ API：`POST /shipments/{id}/conversations` 带 request_id 创建幂等会话；G
 选型、密钥、价格依据和明确授权缺失时模型失败为 model_unavailable，绝不假成功；模型请求不自动重试或切换provider。本地任务、报价、审核不受模型暂停影响。预算/timeout/usage_unknown/invalid_tool/source_changed/interrupted 分别显示原因。真实模型选型和验收仍未授权完成，10.1/10.4保持未勾选。
 
 验证先串行PG后端，再 `run --rm api uv run python -m app.initial_data` 恢复测试管理员，最后浏览器。浏览器使用 `.env.task10`/18010、本机Edge；`assistant.spec.ts`先验证真实未配置API，再由Playwright route替代会话协议，报价和确认仍调用真实API。仅协议替身验证，非真实模型验收；生产UI没有替身开关。worker无变更不重跑。
+
+Task16 fix round1：模型最终 JSON 按 `category` 判别联合 schema：`business` 必须提供 text 和本轮当前已完成工具记录的 citations；`scope` 只接受 reason=external_action/outside_task；`clarification` 只接受 field=change_target/change_value/request。后两类由服务端输出固定范围说明或补全问题，不接收自由文本，也不需要业务引用。完整 schema 随系统 prompt 提供，不按文案关键词猜类别；非法类别或夹带字段返回 invalid_output，无证据业务事实返回 unsupported_answer。HTTP TurnView 未改变，无客户端重新生成要求。
+
+确认成功按 ChangeResult.target_type 更新任务/任务修订/列表或当前单证/对应修订及匹配缓存，再按真实 invalidation 更新审核、报价和选择依赖的轨迹缓存；不刷新整页或所有任务。浏览器先挂载审核和单证编辑器，再依次确认重量、单证，期间不 reload，检查旧报告过期和单证版本/修订/字段同步。注入回归使用真实 XLSX 上传提取与持久化审核结果，断言攻击文本进入下一轮 prompt，跨任务预览404，confirm/send非法工具拒绝，业务行快照不变。所有模型网络均为 MockTransport，不代表真实模型安全质量验收。
