@@ -40,6 +40,25 @@ class MatchInput(BaseModel):
     item_id: UUID
 
 
+class SuggestionInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    revision_id: UUID
+    shipment_version: int = Field(ge=1)
+    request_id: UUID
+
+
+class MatchSuggestion(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    detail_ids: list[str] = Field(min_length=1)
+    item_id: UUID
+    rationale: str = Field(min_length=1, max_length=2000)
+
+
+class MatchSuggestions(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    suggestions: list[MatchSuggestion]
+
+
 class AuditFinding(BaseModel):
     rule: str
     status: Literal[

@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
+from fastapi import HTTPException
 from sqlmodel import delete, select
 
 from app.core.config import settings
@@ -15,6 +16,7 @@ from app.domain.budget.models import BudgetMonth, UsageReservation
 from app.domain.documents.models import Document
 from app.domain.jobs.models import Job
 from app.domain.jobs.service import claim_job
+from app.domain.shipments.models import Shipment
 from app.domain.shipments.schemas import ShipmentInput
 from app.domain.shipments.service import create_shipment
 from tests.domain.test_shipments import actor as actor_fixture
@@ -920,3 +922,145 @@ def test_real_frozen_cells_validate_without_ocr_and_upload_stays_strict(tmp_path
             b'<worksheet><sheetData><row><c r="A1"><f>1+1</f></c></row></sheetData></worksheet>'))
         with pytest.raises(HTTPException):
             check_xlsx(malformed, kind)
+
+
+@pytest.mark.parametrize(
+    "mode", ["ok", "stale", "inactive", "budget", "invalid", "timeout"]
+)
+def test_match_suggestion_budget_owner_version_pending(
+    db, actor, model_job, monkeypatch, mode
+):
+    from app.domain.audits import service
+    from app.domain.audits.schemas import RevisionPatch, SuggestionInput
+    from app.domain.budget import service as budget
+    from app.domain.budget.models import BudgetMonth
+    from tests.domain.test_audits import field
+
+    document = db.exec(select(Document).where(Document.job_id == model_job.id)).one()
+    revision = service.save_revision(
+        db,
+        actor,
+        document.id,
+        1,
+        RevisionPatch(
+            fields={},
+            details=[
+                {
+                    "id": "uncoded",
+                    "fields": {"description": field("description", "商品A")},
+                }
+            ],
+        ),
+    )
+    shipment = service.shipment_view(db, db.get(Shipment, model_job.shipment_id))
+    original = shipment.model_dump(mode="json")
+    sent = []
+
+    def handler(request):
+        sent.append(request)
+        if mode == "timeout":
+            raise httpx.ReadTimeout("offline", request=request)
+        if mode == "stale":
+            source = db.get(Shipment, shipment.id)
+            source.trade_terms = "FOB"
+            db.add(source)
+            db.commit()
+        if mode == "inactive":
+            actor.is_active = False
+            db.add(actor)
+            db.commit()
+        result = response(
+            {
+                "suggestions": [
+                    {
+                        "detail_ids": ["invented" if mode == "invalid" else "uncoded"],
+                        "item_id": str(shipment.items[0].id),
+                        "rationale": "Offline test translation",
+                    }
+                ]
+            }
+        )
+        return result
+
+    install_transport(monkeypatch, handler)
+    if mode == "budget":
+        db.add(
+            BudgetMonth(
+                month=budget.current_month(),
+                spent_estimate=Decimal("40"),
+                reserved=Decimal("0"),
+            )
+        )
+        db.commit()
+    data = SuggestionInput(
+        revision_id=revision.id, shipment_version=shipment.version, request_id=uuid4()
+    )
+    if mode == "ok":
+        suggestions = service.suggest_matches(db, actor, document.id, data)
+        assert len(suggestions) == 1
+        assert suggestions[0].method == "model" and not suggestions[0].confirmed
+        assert suggestions[0].rationale == "Offline test translation"
+        assert (
+            service.shipment_view(db, db.get(Shipment, shipment.id)).model_dump(
+                mode="json"
+            )
+            == original
+        )
+        assert not any(
+            m.confirmed for m in service.list_matches(db, actor, shipment.id)
+        )
+        with pytest.raises(HTTPException) as error:
+            service.suggest_matches(db, actor, document.id, data)
+        assert error.value.status_code == 409
+        assert len(sent) == 1
+    else:
+        with pytest.raises(HTTPException):
+            service.suggest_matches(db, actor, document.id, data)
+        assert not db.exec(
+            select(
+                __import__("app.domain.audits.models", fromlist=["ItemMatch"]).ItemMatch
+            )
+        ).all()
+    reservations = db.exec(select(UsageReservation)).all()
+    if mode == "budget":
+        assert not sent and not reservations
+    else:
+        assert len(reservations) == 1
+        assert reservations[0].status == (
+            "uncertain" if mode == "timeout" else "settled"
+        )
+
+
+def test_match_suggestion_unconfigured_does_not_block_manual(db, actor, monkeypatch):
+    from app.domain.audits import service
+    from app.domain.audits.schemas import MatchInput, RevisionPatch, SuggestionInput
+    from tests.domain.test_audits import revision, saved_document
+
+    shipment, doc = saved_document(db, actor)
+    rev = revision()
+    saved = service.save_revision(
+        db, actor, doc.id, 1, RevisionPatch(fields=rev.fields, details=rev.details)
+    )
+    monkeypatch.setattr(settings, "MODEL_CALLS_AUTHORIZED", False)
+    with pytest.raises(HTTPException) as error:
+        service.suggest_matches(
+            db,
+            actor,
+            doc.id,
+            SuggestionInput(
+                revision_id=saved.id, shipment_version=1, request_id=uuid4()
+            ),
+        )
+    assert error.value.status_code == 503
+    proposal = service.propose_match(
+        db,
+        actor,
+        doc.id,
+        MatchInput(
+            revision_id=saved.id,
+            shipment_version=1,
+            detail_ids=["line1"],
+            item_id=shipment.items[0].id,
+        ),
+    )
+    assert service.confirm_match(db, actor, proposal.id, 1).confirmed

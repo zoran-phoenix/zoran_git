@@ -56,3 +56,6 @@ GitHub 首先核对 `https://github.com/fastapi/full-stack-fastapi-template` 和
 第一批：1–6、7 的证据身份基础。真实 Task11 完整结构历史、unknown SKU/unit/package、重复且额外 SKU、expected_days 与真实商品修改、件/pcs、明确单箱 allocation 换算、raw 重归一化和字段 422：首次 9 failed / 18 passed，修复后 27 passed。旧测试 EXTRA 原先 unknown，不足以声称可判定，调整为有证据的 EXTRA；新增单位测试按 SKU 找目标，避免 UUID 排序选择错商品。复用既有 normalize_value/convert_quantity，不猜箱比。报告与匹配共用业务签名，旧确认保留，失效后可替代。证据记录 document_id/field_path/raw/normalized/unit。
 
 验证：`docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml run --rm api uv run pytest tests/domain/test_audits.py tests/integration/test_model_boundary.py -q --tb=short` → 88 passed, 1 existing warning, 31.52s。后续建议调用/PDF/UI及完整回归尚在实施，不据此宣称全部完成。共享 DB 套件串行，无真实付费请求。
+
+
+第二批：模型建议 POST `/audits/documents/{id}/suggestions`，复用既有 Task10 预算和 Task11 固定 provider HTTP 边界。七项新测试缺失接口 RED → 7 passed；连同原审核及模型边界 95 passed, 1 warning, 31.79s。建议保存 `method=model/confirmed=false/rationale`，不改任务值，不自动确认。无配置/授权 503，预算暂停 503，旧输入/重复派发 409；超时用量 uncertain 不释放。权限、凭证和业务输入在预算提交后及网络返回后复查。均为替身协议验证，不声称真实建议质量。

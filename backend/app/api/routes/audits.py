@@ -10,6 +10,7 @@ from app.domain.audits.schemas import (
     ItemMatchView,
     MatchInput,
     RevisionPatch,
+    SuggestionInput,
 )
 from app.domain.documents.schemas import ExtractionRevisionView, Profile
 
@@ -83,6 +84,16 @@ def confirm_document_match(
     request: ConfirmationRequest,
 ):
     return service.confirm_match(session, actor, match_id, request.expected_version)
+
+
+@router.post("/documents/{document_id}/suggestions", response_model=list[ItemMatchView])
+def suggest_document_matches(
+    session: SessionDep,
+    actor: BusinessUser,
+    document_id: UUID,
+    request: SuggestionInput,
+):
+    return service.suggest_matches(session, actor, document_id, request)
 
 
 @router.get("/documents/{document_id}/evidence")
