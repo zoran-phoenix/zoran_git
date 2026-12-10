@@ -355,6 +355,10 @@ PDF 使用 pdfjs-dist 5.4.449 页 canvas 与 OCR viewBox 区域叠加，原件�
 
 工作表检查按 workbook 内部 worksheet relationship 的实际目标及 worksheet ContentType 识别，不依赖 `xl/worksheets/` 文件夹。先以同一有界流式解析器读取 Content Types、workbook 和 workbook rels，再扫描其余部件；每个 entry 只读取一次，累计字节/XML/展开预算不重置。支持规范相对目标（相对于 `xl/`）和包内绝对目标，包括 `xl/custom-sheet.xml`；拒绝缺失/重复关系、重复目标、错误内容类型及含点段、重复斜线、反斜线、百分号编码、query/fragment/scheme 的歧义路径，不以路径归一化掩盖差异。标准模板保持支持；不承诺兼容使用上述歧义 URI 写法的文件。记录编码错误后仍完成其余安全扫描，后续 DTD 等结构风险优先拒绝。
 
+主 workbook 采用固定模板策略：Content Types 必须唯一显式声明 `/xl/workbook.xml` 为 `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml`。拒绝其他位置或其他主 workbook 类型（包括 XLTX/XLSM/XLTM）、同类型多个主部件、重复标准声明及任何把主 workbook 类型映射到 Default 的声明；Content Types 只接受标准命名空间的 Types 及其直接 Override/Default 子项，防止与 openpyxl 对外来命名空间的宽松读取产生差异。由此 openpyxl 与安全检查固定使用同一 workbook、rels 和 worksheets；不提供通用 OOXML 规范化。
+
+fixround3 验证（数据库套件串行）：`docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml run --rm api uv run pytest tests/integration/test_imports.py tests/api/test_files.py -q` → 213 passed（33.01s）；共享变更全 backend 仅一次 `docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml run --rm api uv run pytest -q` → 652 passed（102.51s、0 skipped）。`docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml exec -T api uv run ruff check app/domain/documents/files.py app/domain/imports tests/integration/test_imports.py tests/api/test_files.py` → All checks passed；`git diff --check` → exit 0。仅既有 anyio CallSpec2 弃用警告。RED 与首轮失败的精确记录见根 `task-13-report.md`；UI未改，不重复 build/browser。
+
 先执行 `docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml run --rm api uv run alembic upgrade head`，迁移至 `d13000000013`。重启 API，使常驻服务加载最新路由；重新 `build frontend` 并 `up -d --no-deps frontend`，不能只刷新旧镜像。
 
 发货任务列表的“Excel 订单导入”提供模板下载、文件选择、上传预检和确认。三表字段及合成示例见 `samples/templates/README.md`。预检返回服务器编号、SHA256、订单数及 sheet/row/field 错误；有任何错误不显示确认按钮。修改文件立即废弃页面旧预检，需再次上传；上传及确认 pending 禁止更换文件。确认仅提交 preflight_id，不接受客户端解析结果或 owner。

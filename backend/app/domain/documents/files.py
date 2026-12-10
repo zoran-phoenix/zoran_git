@@ -43,6 +43,12 @@ CONTENT_TYPES_NS = "http://schemas.openxmlformats.org/package/2006/content-types
 WORKBOOK_CONTENT_TYPE = (
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"
 )
+WORKBOOK_CONTENT_TYPES = {
+    WORKBOOK_CONTENT_TYPE,
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.template.main+xml",
+    "application/vnd.ms-excel.sheet.macroEnabled.main+xml",
+    "application/vnd.ms-excel.template.macroEnabled.main+xml",
+}
 WORKSHEET_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"
 WORKSHEET_RELATIONSHIP = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet"
 RELATIONSHIPS_NS = "http://schemas.openxmlformats.org/package/2006/relationships"
@@ -106,6 +112,7 @@ class WorkbookXML:
         self.first_cells = {}
         self.marker_strings = set()
         self.workbook_declared = False
+        self.invalid_content_types = False
         self.expanded_cells = 0
         self.cell_errors = []
 
@@ -161,6 +168,19 @@ class WorkbookXML:
         if self.name == "[Content_Types].xml":
             if len(self.stack) == 1:
                 self.content_types_root = tag == f"{{{CONTENT_TYPES_NS}}}Types"
+                if not self.content_types_root:
+                    self.invalid_content_types = True
+            elif len(self.stack) != 2 or tag not in {
+                f"{{{CONTENT_TYPES_NS}}}Override", f"{{{CONTENT_TYPES_NS}}}Default"
+            }:
+                self.invalid_content_types = True
+            # openpyxl selects main parts by content type, including template types.
+            if attrs.get("ContentType") in WORKBOOK_CONTENT_TYPES and (
+                tag != f"{{{CONTENT_TYPES_NS}}}Override"
+                or attrs.get("PartName") != "/xl/workbook.xml"
+                or attrs["ContentType"] != WORKBOOK_CONTENT_TYPE
+            ):
+                reject("Excel 主工作簿声明不唯一或不受支持")
             if (
                 self.content_types_root
                 and len(self.stack) == 2
@@ -305,6 +325,8 @@ class WorkbookXML:
         return None
 
     def resolve_worksheets(self, names):
+        if self.invalid_content_types:
+            reject("Excel 内容类型结构无效")
         if not self.workbook_declared:
             reject("缺少有效的 XLSX 工作簿内容类型声明")
         for relation in self.sheets.values():

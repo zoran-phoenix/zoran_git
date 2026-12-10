@@ -168,6 +168,47 @@ def test_invalid_workbook_content_types_have_no_side_effects(
     assert list(tmp_path.iterdir()) == []
 
 
+@pytest.mark.parametrize("kind", [
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.template.main+xml",
+    "application/vnd.ms-excel.sheet.macroEnabled.main+xml",
+    "application/vnd.ms-excel.template.macroEnabled.main+xml",
+])
+@pytest.mark.parametrize("mapping", [
+    "extra_override", "duplicate_standard", "replacement", "default", "default_xml", "foreign_override"
+])
+def test_ambiguous_main_workbook_content_types_rejected(tmp_path, kind, mapping):
+    from xml.etree import ElementTree as ET
+    from zipfile import ZipFile
+
+    from fastapi import HTTPException
+
+    from app.domain.documents.files import check_xlsx_archive
+
+    content = xlsx()
+    ns = "{http://schemas.openxmlformats.org/package/2006/content-types}"
+    with ZipFile(BytesIO(content)) as archive:
+        types = ET.fromstring(archive.read("[Content_Types].xml"))
+    if mapping == "replacement":
+        for declaration in types:
+            if declaration.get("PartName") == "/xl/workbook.xml":
+                declaration.set("ContentType", kind)
+                declaration.set("PartName", "/xl/alternate.xml")
+    elif mapping in {"extra_override", "duplicate_standard", "foreign_override"}:
+        # Keep the valid standard declaration: any second main part is forbidden.
+        tag = "{urn:foreign}Override" if mapping == "foreign_override" else ns + "Override"
+        part = "/xl/workbook.xml" if mapping == "duplicate_standard" else "/xl/alternate.xml"
+        ET.SubElement(types, tag, PartName=part, ContentType=kind)
+    else:
+        extension = "xml" if mapping == "default_xml" else "alternate"
+        ET.SubElement(types, ns + "Default", Extension=extension, ContentType=kind)
+    path = tmp_path / "ambiguous.xlsx"
+    path.write_bytes(replace_zip(content, "[Content_Types].xml", ET.tostring(types)))
+    with pytest.raises(HTTPException) as exc:
+        check_xlsx_archive(path, "invoice")
+    assert exc.value.status_code == 422
+
+
 def upload_content(client, headers, name, content):
     shipment = client.post(
         "/api/v1/shipments/", headers=headers, json=shipment_input()

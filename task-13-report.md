@@ -1,5 +1,22 @@
 # Task13 report
 
+## Task13 fixround3（BASE 24bbc0b）
+
+独立实施，无子代理、无模型调用。基线 `24bbc0bac1d108448f938c3101b56684476dd1f0`，初始工作树干净。根目录无 `task-13-rereview2-result.md`，已全文读取实际 `.superpowers/sdd/2026-12-08-build-logistics-agent-demo/task-13-rereview2-result.md` 和本根报告，未读巨型历史。共同遗漏是 openpyxl 按 Content Types 选择主 workbook，而安全检查固定读取 `xl/workbook.xml`。先查 GitHub 成熟 reader https://github.com/ericgazoni/openpyxl/blob/master/openpyxl/reader/excel.py ，再用本隔离 API 已安装版本的 `inspect.getsource` 核实 `_find_workbook_part`、`Manifest.find/findall`：按 XLTM/XLTX/XLSM/XLSX 优先级查 Override，同类型取第一项，无 Override 时可能使用 Default 主类型。
+
+最小修复只在共享 `files.py` 增加22行：唯一标准 `/xl/workbook.xml` XLSX 主类型声明为必需；拒绝其他位置、其他受 reader 识别的主类型及主类型 Default。重复标准声明沿用原有重复 PartName 校验。Content Types 只接受标准 Types 根及标准直接 Override/Default 子项，拒绝 reader 会宽松读取的外来命名空间歧义；结构错误待有界元数据扫描后拒绝，保留既有资源预算优先级。没有通用 OOXML 规范器、没有新增 try/catch、没有改 parser/service、imports、事务或来源映射。内容类型→标准 workbook→标准 rels→真实 worksheets 的选择与实际 reader 对齐。
+
+以下均为精确执行命令，DB 套件严格串行，统一仅操作 `.env.task10` 隔离项目；未读取该 env 内容或其他秘密，未操作其他容器/卷。
+
+- TDD RED：`docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml run --rm api uv run pytest tests/integration/test_imports.py -q -k alternate_workbook` → **2 failed、77 deselected，0.68s**。真实 XLSX 保留标准三表，前置 alternate 主 workbook、独立 rels 指向 evil；先真实 load_workbook(read_only=True) 确认包裹 `_worksheet_path == xl/evil.xml` 并关闭，不迭代；far 十亿行/numeric oops 均触发预检 reader 入口失败哨兵，证明旧安全层漏检，没有危险遍历。
+- 边界 RED：`docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml run --rm api uv run pytest tests/api/test_files.py -q -k ambiguous_main_workbook` → **4 failed、8 passed、110 deselected，0.61s**。失败为额外 XLSX/XLTX 主声明和 XLSX/XLTX Default，原有宏/缺主声明已拒绝。
+- 首轮定向：`docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml run --rm api uv run pytest tests/integration/test_imports.py tests/api/test_files.py -q` → **200 passed、5 failed，33.80s**。失败全部是 `test_xml_resource_limits` 的 Content Types 参数：节点、深度、文本、单值、共享字符串超限因立即结构拒绝从413变422。改为记录结构错误，完成有界元数据检查再拒绝；没有放宽歧义文件策略。
+- 最终定向同命令 → **213 passed，33.01s**。新增26项：两项真实 alternate+evil 预检拒绝及禁止确认/零订单；四种 reader 主类型×六种映射（额外、重复标准、替代、Default 新扩展、重复 xml Default、外来命名空间）。既有正常模板、冻结上传、关系边界和资源安全 tests 均通过。
+- 共享变更后全 backend 仅一次：`docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml run --rm api uv run pytest -q` → **652 passed，102.51s，0 skipped**。仅既有 anyio `CallSpec2` 弃用警告；定向套件同一警告。
+- 最终静态：`docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml exec -T api uv run ruff check app/domain/documents/files.py app/domain/imports tests/integration/test_imports.py tests/api/test_files.py` → **All checks passed**；`git diff --check` → **exit 0**。
+
+UI/worker 未改，未重跑 build/browser 或 worker tests。真实模型及完整独立集、9.3/9.4 保持 pending。仅提交本轮共享 files、两份测试、runbook 和本报告；控制器负责独立 scoped review，本轮自查不冒充独立复审。若控制器仍发现相同遗漏，按用户三次规则停止并讨论根本方案，不停放缺陷或进入第四轮。兼容边界是固定 XLSX 模板，明确拒绝歧义/替代主 workbook，不承诺通用 Excel 兼容性。
+
 ## Task13 fixround2（BASE 5557cad）
 
 本轮已修复，待控制器独立复审。独立实施，无子代理，无模型调用。根目录没有 `task-13-rereview1-result.md`，全文读取实际 `.superpowers/sdd/2026-12-08-build-logistics-agent-demo/task-13-rereview1-result.md` 及本报告；前两项共同遗漏为按文件夹前缀识别 worksheet，与 openpyxl 实际 relationship 目标不一致。第三项来源定位已独立通过，本轮未改 parser/service 或其映射。先查 GitHub 成熟 reader： https://github.com/ericgazoni/openpyxl/blob/master/openpyxl/reader/workbook.py ，沿用现有依赖与有界流式检查。

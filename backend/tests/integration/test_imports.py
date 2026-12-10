@@ -356,6 +356,57 @@ def moved_package_sheet(payload=None, *, relative=False, reverse=False):
     return output.getvalue()
 
 
+@pytest.mark.parametrize("payload", ["far", "numeric"])
+def test_alternate_workbook_rejected_before_openpyxl(db, actor, monkeypatch, payload):
+    from zipfile import ZipFile
+
+    from openpyxl import load_workbook
+
+    from app.domain.imports import parser
+    from app.domain.imports.service import preflight_import
+    from tests.api.test_files import replace_zip
+
+    content = workbook_bytes()
+    with ZipFile(BytesIO(content)) as archive:
+        workbook = archive.read("xl/workbook.xml")
+        rels = archive.read("xl/_rels/workbook.xml.rels").replace(
+            b"/xl/worksheets/sheet2.xml", b"/xl/evil.xml")
+        types = archive.read("[Content_Types].xml").replace(b"</Types>", b"")
+        declaration = (b'<Override PartName="/xl/alternate.xml" ContentType="application/vnd.'
+            b'openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>')
+        types = types.replace(b"><", b">" + declaration + b"<", 1) + b"</Types>"
+        types = types.replace(b"</Types>", b'<Override PartName="/xl/evil.xml" ContentType="application/vnd.'
+            b'openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>')
+        evil = archive.read("xl/worksheets/sheet2.xml")
+    if payload == "far":
+        evil = evil.replace(b'</sheetData>', b'<row r="1000000000"/></sheetData>')
+    else:
+        evil = evil.replace(b'<c r="C3" t="inlineStr"><is><t>20</t></is></c>',
+            b'<c r="C3" t="n"><v>oops</v></c>')
+    for name, data in [("[Content_Types].xml", types), ("xl/alternate.xml", workbook),
+        ("xl/_rels/alternate.xml.rels", rels), ("xl/evil.xml", evil)]:
+        content = replace_zip(content, name, data)
+
+    # Characterize the actual consumer without iterating the dangerous worksheet.
+    workbook = load_workbook(BytesIO(content), read_only=True, keep_links=False)
+    try:
+        assert workbook.sheetnames == ["发货任务", "包裹", "商品装箱明细"]
+        assert workbook["包裹"]._worksheet_path == "xl/evil.xml"
+    finally:
+        workbook.close()
+
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("ambiguous workbook reached openpyxl")
+    monkeypatch.setattr(parser, "load_workbook", forbidden)
+    result = preflight_import(db, actor, UploadFile(filename="orders.xlsx", file=BytesIO(content)))
+    assert result.order_count == 0
+    assert [(e.sheet, e.field) for e in result.errors] == [("工作簿", "文件")]
+    with pytest.raises(HTTPException) as exc:
+        confirm(db, actor, result.id)
+    assert exc.value.status_code == 422
+    assert owned(db, actor) == []
+
+
 def test_moved_sheet_far_row_rejected_before_openpyxl(db, actor, monkeypatch):
     from app.domain.imports import parser
     from app.domain.imports.service import preflight_import
