@@ -1,5 +1,24 @@
 # Task17 确认预警中英文通知草稿
 
+## Task17fixround2（2026-12-11）
+
+BASE `c0d7d4f`，独立执行，无子代理。完整读取本目录 `.superpowers/sdd/2026-12-08-build-logistics-agent-demo/task-17-rereview1-result.md` 唯一 Important 及根报告；初次根目录读取 review 路径不存在，随后按现有 SDD 路径找到，未读巨型历史。GitHub 成熟参考重新读取 `https://raw.githubusercontent.com/riverqueue/river/master/example_unique_job_test.go` 的 ByArgs 唯一作业模式，不加依赖。
+
+最小 UI 修复仅改变 DraftPanel 生成按钮一个 disabled 条件：持有未确定请求时，精确原操作重放不依赖当前 confirmation 的 valid；无保留请求时仍要求 valid。复用原 request ref/body，保留原 confirmation ID、request ID、regenerate（包括 true），不清锁换ID或重新授权。语言/confirm/regen 仍由 locked 保护，收到已有 Job 后由原 pending 状态继续保护。backend/worker/schema/迁移/credential 逻辑均无改动；前两项 ADDR 保持。runbook 补充来源变化后刷新再重放原操作的步骤。
+
+以下 `C` 精确展开为 `docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml`。仅该项目/18010，DB 操作串行，不操作其他容器、卷或秘密。真实模型调用 **0**，模型仍只在浏览器专用 driver 进程使用 MockTransport。
+
+- browser RED（frontend 目录）：`$env:PLAYWRIGHT_BASE_URL='http://127.0.0.1:18010'; $env:PLAYWRIGHT_EXECUTABLE_PATH='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'; node ../node_modules/@playwright/test/cli.js test tests/drafts.spec.ts --project=chromium --no-deps --workers=1 --reporter=line -g 桌面` → **1 failed**，新增第136行期望生成按钮 enabled，实际 disabled。完整真实链：已生成并编辑 → 显式 regen 提交真实 Job → route.fetch 后 abort 丢失响应 → 独立 API 客户端模拟另一页推进240小时送达 → 点刷新草稿刷新 tracking → 确认过期/两份持久稿历史化 → 原ID重放按钮不可用。此时仍断言语言、confirm、regen锁；不是仅静态或无来源变化的 RED。
+- 正式构建 `C build frontend` → **成功**，Dockerfile 内 `bun run build`（`tsc -p tsconfig.build.json && vite build`），**2617 modules**。`C up -d --no-deps frontend` → 只更新该测试前端成功。
+- 独立 typecheck（frontend 目录）：`node ../node_modules/typescript/bin/tsc -p tsconfig.build.json --noEmit` → **exit 0**。
+- 修复后首轮完整 browser **2 failed**：新增恢复状态码断言误写200，路由实际固定202；核对 `backend/app/api/routes/drafts.py:27` 后只修测试预期202，没有产品补丁。与 RED 阻塞不同，没有同一阻塞连续三次失败。
+- 最终 browser（frontend 目录，上述 RED 命令移除 `-g 桌面`）→ **2 passed /16.4s**。覆盖桌面及390px手机/reduced-motion；原 unknown 首次生成原body/同Job恢复保留；新增来源变化 unknown regen 恢复核对202、原URL（confirmation ID）、完整body相同、regenerate=true、原Job ID相同，成功返回后 pending 继续锁语言/本页推进，过期确认不能新生成。保留真实409及422恢复、重新确认清旧错误、原文/编辑 actual textarea/copy 参数/API持久值、送达历史及reload、44px/16px/无横向溢出检查。既有 NO_COLOR/FORCE_COLOR warning，不影响结果。
+- `git diff --check` → **exit 0**。本轮仅前端行为、浏览器测试、runbook、根报告；遵照要求不重跑已通过的768 backend，不跑worker/迁移，后端行为未变。
+
+自审：限定 BASE→本轮diff；追踪 request ref 的创建/保留/释放、valid来源变化、locked与父组件推进保护、mutation精确body、backend prior request 分支先于current判断、query刷新与Job pending。原操作为regen时，恢复按钮虽调用 mutate(false)，已有request ref仍发送原regenerate=true，浏览器已实证；无保留request时不能绕过valid。没有改Editor或credential语义。用独立API客户端模拟另一页面来源变化，未启动第二个可见浏览器tab；系统剪贴板权限、独立408/5xx、页面reload持久unknown恢复未测，不声称新增支持。Job重放返回已有pending即可恢复查询，测试不派发这个已过期regen作业；没有新增模型调用或用量。
+
+控制器请仅对 `c0d7d4f..本轮SHA` 的 DraftPanel、drafts.spec、runbook 和本节做 scoped review；本自审不代替控制器独立review。**真实中英模型语义、选型授权、11.1–11.3仍 pending，未宣称Task17阶段验收通过。**
+
 ## Task17fixround1（2026-12-11）
 
 本轮 BASE `af6ac03663f69cc6bdf2745f513b14ea8eb662cd`，独立执行，无子代理。只修复 `.superpowers/sdd/2026-12-08-build-logistics-agent-demo/task-17-review-result.md` 三项 Important。初次根目录/默认 rg 搜索未包含忽略的隐藏目录，随后显式列出该 SDD 目录找到并完整读取 review，未读巨型日志。GitHub 参考重新读取 `https://raw.githubusercontent.com/riverqueue/river/master/example_unique_job_test.go`（ByArgs 唯一作业），复用现有 SQLModel/Job，不加依赖。
