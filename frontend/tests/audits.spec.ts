@@ -108,6 +108,73 @@ with Session(engine) as session:
       const canvas = node as HTMLCanvasElement
       return canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data.some((value, i) => i % 4 < 3 && value > 0)
     })).toBe(true)
+    // Cache B's evidence, then hold its next original download while switching A -> B.
+    // Exercise images and PDFs on the same page number through actual finding buttons.
+    for (const kind of ["image", "pdf"] as const) {
+      const originalA = kind === "image" ? doc : pdfDoc
+      const pageNumber = kind === "image" ? 1 : 2
+      const buffer = kind === "image"
+        ? Buffer.from(await page.evaluate(() => {
+          const canvas = document.createElement("canvas")
+          canvas.width = 80; canvas.height = 60
+          canvas.getContext("2d")!.fillRect(0, 0, 80, 60)
+          return canvas.toDataURL("image/png").split(",")[1]
+        }), "base64")
+        : Buffer.from(pdf.toString("latin1").replaceAll("/MediaBox[0 0 700 900]", "/MediaBox[0 0 600 900]"), "latin1")
+      const uploadB = await request.post(`/api/v1/documents/shipments/${shipmentId}`, { headers, multipart: { document_type: "invoice", profile: "small_parcel", upload: { name: `identity-B.${kind === "image" ? "png" : "pdf"}`, mimeType: kind === "image" ? "image/png" : "application/pdf", buffer } } })
+      expect(uploadB.status()).toBe(202)
+      const originalB = await uploadB.json()
+      const seedEvidence = (jobId: string, x: number) => {
+        const seed = script.replace(pdfDoc.job.id, jobId).replace('"page": 2', `"page": ${pageNumber}`).replace("[10, 20, 60, 40]", `[${x}, 20, 60, 40]`)
+        execFileSync("docker", ["compose", "--env-file", ".env.task10", "-p", "wm-test-task10", "-f", "compose.test.yml", "exec", "-T", "api", "uv", "run", "python", "-c", seed], { cwd: new URL("../..", import.meta.url), stdio: "pipe" })
+      }
+      for (const [document, x] of [[originalA, 10], [originalB, 30]] as const) {
+        seedEvidence(document.job.id, x)
+        const current = await (await request.get(`/api/v1/documents/shipments/${shipmentId}`, { headers })).json()
+        expect((await request.post(`/api/v1/audits/documents/${document.id}/revisions`, { headers, data: { expected_version: current.find((d: { id: string }) => d.id === document.id).version, patch: { fields: { total_amount: { raw_value: "10.04", normalized_value: "10.04", unit: null, confidence: null, evidence: { kind: "tokens", page: pageNumber, token_ids: ["amount"] } } }, details: [] } } })).status()).toBe(200)
+      }
+      await page.reload()
+      await panel.getByRole("button", { name: "运行本地审核" }).click()
+      const currentReport = panel.locator("article").filter({ has: page.getByText("当前报告", { exact: true }) })
+      const locate = async (id: string) => {
+        const details = currentReport.locator("details").filter({ has: page.locator("summary", { hasText: "invoice.required" }) }).filter({ has: page.getByRole("button", { name: `定位 ${id} total_amount`, includeHidden: true }) })
+        if (!(await details.evaluate(node => node.hasAttribute("open")))) await details.locator("summary").click()
+        await details.getByRole("button", { name: `定位 ${id} total_amount` }).click()
+        await expect(viewer.getByText(`单证 ${id} · 字段 total_amount`)).toBeVisible()
+      }
+      const original = kind === "image" ? viewer.getByRole("img", { name: "字段原文区域对照" }) : viewer.getByLabel(`PDF 第 ${pageNumber} 页`)
+      const renderedWidth = () => original.evaluate(node => node instanceof HTMLImageElement ? node.naturalWidth : (node as HTMLCanvasElement).width)
+      await locate(originalB.id)
+      await expect.poll(renderedWidth).toBe(kind === "image" ? 80 : 600)
+      await expect(viewer.getByLabel("原文证据区域").locator("rect")).toHaveAttribute("x", "30")
+      await locate(originalA.id)
+      await expect.poll(renderedWidth).toBe(kind === "image" ? 1400 : 700)
+      await expect(viewer.getByLabel("原文证据区域").locator("rect")).toHaveAttribute("x", "10")
+      const originalUrl = `**/api/v1/documents/${originalB.id}/original`
+      let release!: () => void
+      const held = new Promise<void>(resolve => { release = resolve })
+      let requested!: () => void
+      const intercepted = new Promise<void>(resolve => { requested = resolve })
+      await page.route(originalUrl, async route => { requested(); await held; await route.continue() })
+      try {
+        await locate(originalB.id)
+        await intercepted
+        await expect(viewer.getByText("10.04 · bbox [30, 20, 60, 40]", { exact: true })).toBeVisible()
+        await expect.soft(viewer.locator("img, canvas"), `${kind}: A original must disappear while B is downloading`).toHaveCount(0)
+        await expect.soft(viewer.getByLabel("原文证据区域"), `${kind}: B bbox must not overlay A`).toHaveCount(0)
+      } finally {
+        release()
+      }
+      await expect.poll(renderedWidth).toBe(kind === "image" ? 80 : 600)
+      await expect(viewer.getByLabel("原文证据区域").locator("rect")).toHaveAttribute("x", "30")
+      if (kind === "pdf") {
+        expect(await original.evaluate(node => {
+          const canvas = node as HTMLCanvasElement
+          return canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data.some((value, i) => i % 4 < 3 && value > 0)
+        })).toBe(true)
+      }
+      await page.unroute(originalUrl)
+    }
     if (mobile) {
       await panel.getByRole("button", { name: "人工复核 invoice.png" }).click()
       const button = panel.getByRole("button", { name: "运行本地审核" })

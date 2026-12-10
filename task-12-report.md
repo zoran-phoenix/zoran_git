@@ -120,3 +120,21 @@ GitHub 首先核对 `https://github.com/fastapi/full-stack-fastapi-template` 和
 
 
 第二批：模型建议 POST `/audits/documents/{id}/suggestions`，复用既有 Task10 预算和 Task11 固定 provider HTTP 边界。七项新测试缺失接口 RED → 7 passed；连同原审核及模型边界 95 passed, 1 warning, 31.79s。建议保存 `method=model/confirmed=false/rationale`，不改任务值，不自动确认。无配置/授权 503，预算暂停 503，旧输入/重复派发 409；超时用量 uncertain 不释放。权限、凭证和业务输入在预算提交后及网络返回后复查。均为替身协议验证，不声称真实建议质量。
+
+## 新增 Important：跨单证原件身份最小修复（2026-12-11）
+
+BASE `94e7c5c4a68fd0c2b33635927a9d5115abeb68fd`。独立实施，无子代理。先读报告头部及实际位于 `.superpowers/sdd/2026-12-08-build-logistics-agent-demo/task-12-deadlock-review-result.md` 的新增 Important 原文（根目录无同名评审文件）。本节仅更新该 UI 身份问题的本地修复证据，不覆盖头部历史结论；真实授权/配置/独立冻结集验收仍 **BLOCKED**，独立 scoped review 由控制器另派。
+
+范围：仅 `AuditPanel.tsx` 问题证据定位入口为 `EvidenceViewer` 增加 `key={findingEvidence.documentId}`。跨 documentId 时卸载旧 viewer 和 PDF canvas，执行既有下载清理与 URL revoke，再创建空 URL 状态的新 viewer；B 原件未返回前不渲染任何旧原件或 bbox。编辑入口的 viewer 已处于按 document.id 区分的父树，不需要修改。未改锁、后端、原 finding 1–6/8/Minor10、依赖或通用抽象。先查询 GitHub `https://api.github.com/repos/facebook/react`（返回 react/react），复用已安装 React 的身份机制，无新增依赖。
+
+浏览器回归追加至现有 `frontend/tests/audits.spec.ts`，桌面和手机均执行：真实上传两个不同 documentId 的 A/B，图片分别为现有 1400px 原件和浏览器生成的 80px PNG；PDF B 从真实双页 PDF 以等字节长度修改 MediaBox 为 600px，A 保持 700px，两者均定位第 2 页。仅向对应测试 job 写入确定性 OCR fixture，经真实修订/审核 API 和实际 finding 按钮操作。先显示 B 缓存证据，再显示 A，拦截并挂起下一次 B 原件下载；确认 B metadata 已显示，断言等待期 img/canvas 和 bbox overlay 均不存在，释放后核对 B 图片 naturalWidth/PDF canvas width、bbox x=30、PDF 非空像素。断言用户可见行为，不读取 key；同一用例保留原 audits 修订、匹配、历史、owner 及移动尺寸检查。
+
+命令及实际输出（所有 Docker 命令限 `wm-test-task10`，未清 DB、未初始化管理员、未碰其他项目/卷、无真实模型请求）：
+
+- RED（生产代码未修改）：设置 `PLAYWRIGHT_EXECUTABLE_PATH=C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe`、`PLAYWRIGHT_BASE_URL=http://127.0.0.1:18010`；`node node_modules/@playwright/test/cli.js test -c frontend/playwright.config.ts frontend/tests/audits.spec.ts --project chromium --no-deps --workers 1 --reporter line --timeout 60000 -g 桌面` → **1 failed**，四项 soft assertion 明确失败：image/pdf 各自的 A 原件残留、B bbox 叠加，均 expected count 0 / received 1。PDF 同页码旧 canvas 实际残留。非环境失败。
+- 正式 build：`docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml build frontend` → **成功，exit 0**，frozen install 缓存命中、`tsc -p tsconfig.build.json && vite build`，**2614 modules transformed，built in 811ms**。
+- `docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml up -d --no-deps --force-recreate frontend` → 成功。`docker inspect wm-test-task10-frontend-1 --format '{{.Image}}'` 与 `docker image inspect wm-test-task10-frontend --format '{{.Id}}'` 均为 `sha256:efe39651851f23e87dc8a629d3b66dba420e98d37b9db9e135bd7fd098eb1e4c`。
+- GREEN：同上浏览器环境，`node node_modules/@playwright/test/cli.js test -c frontend/playwright.config.ts frontend/tests/audits.spec.ts --project chromium --no-deps --workers 1 --reporter line --timeout 60000` → **2 passed (26.0s)**，桌面/手机整套及新增图片/PDF 回归均通过，无重试。仅 Node 既有 NO_COLOR/FORCE_COLOR 提示。
+- `git diff --check` → 通过。后端未修改，按本轮范围未重复 backend 541 或 worker 套件；既有结果仅保留为历史证据。
+
+自审：生产 diff 仅一处文档身份 key，测试四个等待期断言在 RED 全部失败、GREEN 全部通过；确认原件 B 的实际尺寸和 PDF 像素，避免只验证组件属性。跨文档 remount 同时清除旧 URL 和同页码 PDF canvas，不将 URL revoke 当作隐藏旧画面的保证。未顺手处理相邻问题。只提交相关 UI、tests 和本报告，不修改原评审结论/source 验收；独立复审仍待控制器执行，fixture 不证明真实 OCR/模型准确率。
