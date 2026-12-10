@@ -75,8 +75,11 @@ class BoundedXMLParser(SafeET.DefusedXMLParser):
 class WorkbookXML:
     """DefusedXMLParser target: validate callbacks without building an XML tree."""
 
-    def __init__(self, document_type):
+    def __init__(self, document_type, *, frozen_template=False):
+        self.frozen_template = frozen_template
         self.expected = f"wm-document-{document_type}-v1"
+        if frozen_template:
+            self.expected = f"WM-DOCUMENT:{document_type}:v1"
         self.nodes = self.text_size = self.strings = self.data_rows = 0
         self.sheets = {}
         self.relationships = {}
@@ -200,7 +203,9 @@ class WorkbookXML:
         return None
 
     def validate_template(self):
-        relation = self.sheets.get("_template")
+        if self.frozen_template and set(self.sheets) != {"单证"}:
+            reject("冻结评测工作表无效")
+        relation = self.sheets.get("单证" if self.frozen_template else "_template")
         name = self.relationships.get(relation)
         cell = self.first_cells.get(name)
         if cell is not None:
@@ -216,7 +221,7 @@ def reject(message="文件结构或真实格式无效", status=422):
     raise HTTPException(status, message)
 
 
-def check_xlsx(path: Path, document_type: str):
+def check_xlsx(path: Path, document_type: str, *, frozen_template=False):
     with ZipFile(path) as archive:
         entries = archive.infolist()
         names = [i.filename for i in entries]
@@ -253,7 +258,7 @@ def check_xlsx(path: Path, document_type: str):
         # Central-directory totals are checked before opening any member.
         if document_type not in ("invoice", "packing_list"):
             reject("XLSX 仅支持发票或装箱单")
-        target = WorkbookXML(document_type)
+        target = WorkbookXML(document_type, frozen_template=frozen_template)
         actual_total = 0
         for item in entries:
             if item.is_dir():

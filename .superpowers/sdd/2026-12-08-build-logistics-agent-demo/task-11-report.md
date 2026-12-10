@@ -86,3 +86,21 @@ source 7.5/7.6 不勾选，不宣称 Task11 全部完成。提交只含本任务
 真实DeepSeek凭据与明确付费授权仍缺；两候选固定实际非推理版本、结构/工具能力、官网CNY价格时效及服务商限额尚未核验。真实28文件OCR/表格解析输入须通过正常管线准备，CLI拒绝缺失/陈旧OCR及原件hash不符。没有真实accuracy/tokens/cost/latency、安全达标或生产winner；合格报告不会自动开启生产。40CNY仍只是估算阈值。source7.5/7.6保持未勾选。操作/config/失败后检查与禁止重放见docs/runbook.md新增末节；reports/model-selection.md修订说明覆盖BASE的stub状态。
 
 本轮无同一阻塞连续失败三次；未触发停止讨论门槛。最后报告追加发生于代码提交之后，单独文档提交；只暂存任务文件。留独立复审，不自行宣布质量验收通过。
+
+
+## Fix round2（BASE 9a6bdbb，2026-12-10）
+
+独立实施，无子代理，仅修复 rereview1 两项新增 Important。真实应用请求一律禁止，未注入真实 key、未推断代理充值为应用授权。真实选型仍 BLOCKED，source7.5/7.6 未勾选，待控制器独立复审。
+
+1. 完整28dev CLI不再要求XLSX存在OCR。四个冻结XLSX可用shipment_id最小准备入口；先校验冻结manifest/hash及既有ZIP/XML安全限制、固定单证标识，再openpyxl读取实际sheet/cell。候选请求消费真实cells，Task9 validate_sources校验cell证据，同一评分器纳入xlsx。上传入口默认_template规则未放宽；不支持任意Excel模板，不伪造OCR，不等待Task14。PDF/图片仍绑定真实OCR job。
+2. 每个失败保存收据/已结算金额/未知预留/token未知值/响应ID/延迟和价格快照，失败样本计评分、候选不合格，另一候选及独立样本继续。budget_paused和预算月pause_reason全局停止、BLOCKED无赢家。缺usage的响应ID只作为观察记录，不结算未知预留。CLI边界捕获异常后恢复持久化财务事实，不暴露异常文本；不再退回零调用/metricsnull初始报告。同run任一job存在即不再发送，保守恢复收据、标为不合格。已reserved但未授权不计dispatched；uncertain表示已授权且可能发送，不能当未发生费用。
+
+TDD：fix-round2-red.log 5 failed（完整XLSX缺OCR导致零执行）；修复输入后fix-round2-input-green-failure-red.log 1 passed/4 failed，分别暴露无效结构、未知usage、预算暂停及发送后异常；无后缀存储路径使openpyxl首次加载报InvalidFileException，改为BytesIO真实文件流后输入通过。fix-round2-receipt-red.log 1 failed/3 passed，证明未知usage响应ID丢失，再补持久观察记录。没有同一阻塞连续失败三次。
+
+隔离验证统一使用 `docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml run --rm --no-deps api uv run --frozen`，仅本项目PG，无backend/worker并行共享DB：
+
+- `pytest -q tests/integration/test_model_boundary.py tests/integration/test_budget.py tests/integration/test_jobs.py tests/domain/test_candidate_evaluation.py tests/api/test_files.py --tb=short`：190 passed，1既有anyio warning，52.17s。包含上传XML/ZIP安全和第一轮dispatch/结算/历史回归。
+- 后续最终模型边界+候选评分验证 fix-round2-final.log：64 passed，1既有anyio warning，25.11s；覆盖全部六种完整CLI场景（正常、结算后无效结构、未知usage、付费后预算暂停、首请求预算拒绝、发送后异常）、真实四XLSX准备到评分、cell真伪证据、正常独立候选可胜出及同run禁止重放。
+- Ruff任务源码/测试/CLI All checks passed；git diff --check通过。未改worker，不重跑历史worker/OCR耗时套件或无关已过套件，未做前端验证。
+
+所有provider网络由httpx.MockTransport替代，测试凭据/版本/价格仅为替身。GitHub openpyxl上游只读查询连接失败，沿用已有安装依赖，不新增包。自审检查仅本任务文件，不修改源7.5/7.6勾选、生产选择门槛、授权线性化或已付费费用规则。runbook及eval README已说明冻结输入入口与失败恢复限制。剩余风险：真实应用凭据、明确付费授权、实际版本/官网价格和真实质量/费用/延迟门槛仍缺；未知用量必须人工按真实供应商收据核对。

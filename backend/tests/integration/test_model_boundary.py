@@ -628,7 +628,8 @@ def test_history_consumption_is_owner_bound(db, client, model_job, monkeypatch):
         app.dependency_overrides.clear()
 
 
-def test_eval_cli_executes_full_frozen_plan_with_pg_doubles(db, model_job, monkeypatch, tmp_path):
+@pytest.mark.parametrize("failure", [None, "invalid", "unknown", "budget", "budget_denied", "exception"])
+def test_eval_cli_executes_full_frozen_plan_with_pg_doubles(db, model_job, monkeypatch, tmp_path, failure):
     import sys
     from pathlib import Path
 
@@ -645,8 +646,12 @@ def test_eval_cli_executes_full_frozen_plan_with_pg_doubles(db, model_job, monke
     manifest = json.loads(Path("/app/samples/development/manifest.json").read_text())
     gold = json.loads(Path("/app/samples/development/gold.json").read_text())
     types = {g["id"]: g["document_type"] for g in gold}
+    monkeypatch.setattr(settings, "UPLOAD_DIR", str(tmp_path))
     items = []
     for file in manifest["files"]:
+        if file["format"] == "xlsx":
+            items.append({"id": file["id"], "shipment_id": str(model_job.shipment_id)})
+            continue
         job = Job(owner_id=model_job.owner_id, shipment_id=model_job.shipment_id,
             stage="structure", input_versions={"shipment": 1}, stage_results={"ocr": OCR})
         db.add(job)
@@ -660,16 +665,38 @@ def test_eval_cli_executes_full_frozen_plan_with_pg_doubles(db, model_job, monke
         db.add(job)
         items.append({"id": file["id"], "job_id": str(job.id)})
     db.commit()
+    if failure == "budget_denied":
+        from app.domain.budget.service import current_month
+        db.add(BudgetMonth(month=current_month(), spent_estimate=Decimal("40")))
+        db.commit()
     bodies = {"qwen": [], "deepseek": []}
     def transport(req):
         provider = "qwen" if req.url.host == "dashscope.aliyuncs.com" else "deepseek"
         body = json.loads(req.content)
         bodies[provider].append(body)
+        if provider == "qwen" and len(bodies[provider]) == 1:
+            if failure == "invalid":
+                return response({"fields": []})
+            if failure == "unknown":
+                return response(usage={})
+            if failure == "budget":
+                month = db.exec(select(BudgetMonth)).one()
+                month.pause_reason = "actual_exceeded_reserve"
+                db.add(month)
+                db.commit()
+            if failure == "exception":
+                raise RuntimeError("unexpected boundary failure")
         if "tools" in body:
             data = json.loads(response().content)
             data["choices"][0] = {"finish_reason": "tool_calls", "message": {"tool_calls": [
                 {"type": "function", "function": {"name": "read_current", "arguments": "{}"}}]}}
             return httpx.Response(200, json=data)
+        source = json.loads(body["messages"][1]["content"])
+        if "cells" in source:
+            field = {**FIELD, "raw_value": source["cells"]["单证!B3"],
+                "normalized_value": source["cells"]["单证!B3"],
+                "evidence": {"kind": "cell", "sheet": "单证", "cell": "B3"}}
+            return response({"fields": {"document_number": field}, "details": []})
         return response({"fields": {}, "details": []})
     install_transport(monkeypatch, transport)
     plan, output = tmp_path / "plan.json", tmp_path / "out.json"
@@ -678,13 +705,35 @@ def test_eval_cli_executes_full_frozen_plan_with_pg_doubles(db, model_job, monke
     assert compare.main() == 2  # Executed, but empty model outputs fail the quality gate.
     report = json.loads(output.read_text())
     assert report["status"] == "BLOCKED" and report["winner"] is None
-    assert len(bodies["qwen"]) == len(bodies["deepseek"]) == 56
-    assert bodies["qwen"] == bodies["deepseek"]
-    assert len(db.exec(select(UsageReservation)).all()) == 112
-    assert all(r.status == "settled" for r in db.exec(select(UsageReservation)).all())
+    if failure == "budget_denied":
+        assert not bodies["qwen"] and not bodies["deepseek"]
+        assert report["paused"] is True
+    elif failure == "budget":
+        assert len(bodies["qwen"]) == 1 and not bodies["deepseek"]
+        assert report["paused"] is True
+    else:
+        assert len(bodies["qwen"]) == len(bodies["deepseek"]) == 56
+        assert report["metrics"]["deepseek"]["quality"]["by_format"]["xlsx"]["denominator"] > 0
+        if failure is None:
+            assert bodies["qwen"] == bodies["deepseek"]
+        else:
+            assert report["metrics"]["qwen"]["eligible"] is False
+    rows = db.exec(select(UsageReservation)).all()
+    assert report["real_model_calls"] == len(rows)
+    assert Decimal(report["metrics"]["qwen"]["cost"]) == sum(r.spent_estimate for r in rows if r.provider == "qwen")
+    assert len(report["metrics"]["qwen"]["receipts"]) >= len(bodies["qwen"])
+    if failure in {"unknown", "exception"}:
+        assert rows[0].status == "uncertain" or any(r.status == "uncertain" for r in rows)
+        assert Decimal(report["metrics"]["qwen"]["reserved"]) > 0
+    if failure == "unknown":
+        assert report["metrics"]["qwen"]["receipts"][0]["receipt"] == "offline-response"
+    if failure == "invalid":
+        assert report["metrics"]["qwen"]["receipts"][0]["receipt"] == "offline-response"
+        assert report["metrics"]["qwen"]["receipts"][0]["failure"] == "invalid_output"
     # Same run is never replayed; both providers retain their receipts.
+    counts = {p: len(b) for p, b in bodies.items()}
     assert compare.main() == 2
-    assert len(bodies["qwen"]) == 56
+    assert {p: len(b) for p, b in bodies.items()} == counts
 
 
 @pytest.mark.parametrize("mutation", ["owner", "attempt", "lease", "version", "binding", "authorization"])
@@ -786,3 +835,36 @@ def test_paid_stale_history_settles_original_month(db, client, model_job, monkey
     month = db.get(BudgetMonth, "2026-11", populate_existing=True)
     assert month.reserved == 0 and month.spent_estimate == row.spent_estimate > 0
     assert db.get(BudgetMonth, "2026-12") is None
+
+
+def test_real_frozen_cells_validate_without_ocr_and_upload_stays_strict(tmp_path):
+    from pathlib import Path
+
+    from fastapi import HTTPException
+    from openpyxl import load_workbook
+
+    from app.domain.budget.gateway import validated_structure
+    from app.domain.documents.files import check_xlsx
+    for path in Path("/app/samples/development/files").glob("*.xlsx"):
+        kind = "invoice" if "invoice" in path.name else "packing_list"
+        with pytest.raises(HTTPException):
+            check_xlsx(path, kind)  # Evaluation's frozen format does not expand upload templates.
+        check_xlsx(path, kind, frozen_template=True)
+        workbook = load_workbook(path, read_only=True)
+        cells = {f"{s.title}!{c.coordinate}": str(c.value) for s in workbook for row in s for c in row if c.value is not None}
+        workbook.close()
+        field = {**FIELD, "raw_value": cells["单证!B3"], "normalized_value": cells["单证!B3"],
+            "evidence": {"kind": "cell", "sheet": "单证", "cell": "B3"}}
+        document = Document(id=uuid4(), document_type=kind, version=1)
+        result = validated_structure(json.dumps({"fields": {"document_number": field}, "details": []}), document, None, cells)
+        assert result["fields"]["document_number"]["evidence"]["kind"] == "cell"
+        field["evidence"]["cell"] = "B4"
+        invalid = validated_structure(json.dumps({"fields": {"document_number": field}, "details": []}), document, None, cells)
+        assert invalid["fields"]["document_number"]["evidence"]["kind"] == "unknown"
+        # Existing XML security checks still precede openpyxl for the frozen entry.
+        from tests.api.test_files import replace_zip
+        malformed = tmp_path / "formula.xlsx"
+        malformed.write_bytes(replace_zip(path.read_bytes(), "xl/worksheets/sheet1.xml",
+            b'<worksheet><sheetData><row><c r="A1"><f>1+1</f></c></row></sheetData></worksheet>'))
+        with pytest.raises(HTTPException):
+            check_xlsx(malformed, kind, frozen_template=True)

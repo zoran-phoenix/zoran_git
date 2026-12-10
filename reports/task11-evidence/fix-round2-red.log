@@ -1,0 +1,48 @@
+   Building app @ file:///app/backend
+      Built app @ file:///app/backend
+Uninstalled 1 package in 0.61ms
+Installed 1 package in 0.42ms
+Bytecode compiled 3635 files in 153ms
+FFFFF                                                                    [100%]
+=================================== FAILURES ===================================
+________ test_eval_cli_executes_full_frozen_plan_with_pg_doubles[None] _________
+tests/integration/test_model_boundary.py:712: in test_eval_cli_executes_full_frozen_plan_with_pg_doubles
+    assert len(bodies["qwen"]) == len(bodies["deepseek"]) == 56
+E   assert 0 == 56
+E    +  where 0 = len([])
+_______ test_eval_cli_executes_full_frozen_plan_with_pg_doubles[invalid] _______
+tests/integration/test_model_boundary.py:712: in test_eval_cli_executes_full_frozen_plan_with_pg_doubles
+    assert len(bodies["qwen"]) == len(bodies["deepseek"]) == 56
+E   assert 0 == 56
+E    +  where 0 = len([])
+_______ test_eval_cli_executes_full_frozen_plan_with_pg_doubles[unknown] _______
+tests/integration/test_model_boundary.py:712: in test_eval_cli_executes_full_frozen_plan_with_pg_doubles
+    assert len(bodies["qwen"]) == len(bodies["deepseek"]) == 56
+E   assert 0 == 56
+E    +  where 0 = len([])
+_______ test_eval_cli_executes_full_frozen_plan_with_pg_doubles[budget] ________
+tests/integration/test_model_boundary.py:709: in test_eval_cli_executes_full_frozen_plan_with_pg_doubles
+    assert len(bodies["qwen"]) == 1 and not bodies["deepseek"]
+E   assert (0 == 1)
+E    +  where 0 = len([])
+______ test_eval_cli_executes_full_frozen_plan_with_pg_doubles[exception] ______
+tests/integration/test_model_boundary.py:712: in test_eval_cli_executes_full_frozen_plan_with_pg_doubles
+    assert len(bodies["qwen"]) == len(bodies["deepseek"]) == 56
+E   assert 0 == 56
+E    +  where 0 = len([])
+=============================== warnings summary ===============================
+../.venv/lib/python3.14/site-packages/anyio/pytest_plugin.py:14
+  /app/.venv/lib/python3.14/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/integration/test_model_boundary.py::test_eval_cli_executes_full_frozen_plan_with_pg_doubles[None]
+FAILED tests/integration/test_model_boundary.py::test_eval_cli_executes_full_frozen_plan_with_pg_doubles[invalid]
+FAILED tests/integration/test_model_boundary.py::test_eval_cli_executes_full_frozen_plan_with_pg_doubles[unknown]
+FAILED tests/integration/test_model_boundary.py::test_eval_cli_executes_full_frozen_plan_with_pg_doubles[budget]
+FAILED tests/integration/test_model_boundary.py::test_eval_cli_executes_full_frozen_plan_with_pg_doubles[exception]
+5 failed, 53 deselected, 1 warning in 1.90s

@@ -6,7 +6,7 @@
 
 `eval/manifest.json` 固定三套 manifest 与归一规则 SHA256；每套 manifest 固定文件、原稿、任务基准及答案 SHA256。Git 保留冻结锚点；提交后不得改动验收文件、答案或用验收答案调优/回填，新增版本须另立集合。生成器遇到已有 manifest 直接拒绝。
 
-XLSX 工作表 `单证`，A1=`WM-DOCUMENT:invoice:v1` 或 `WM-DOCUMENT:packing_list:v1`。A2标题，头字段自第3行起按 A/B 和 D/E 两组顺序排列（顺序见原稿）；第9行为表头，第10行起明细。A=SKU、B=描述、C=单位、D=数量；发票 E=单价 F=行金额，装箱 E=箱号 F=装箱数。全部最终字符串数值，无公式、宏、外链；解析由 Task14 实现。异常发票总额比明细合计多1 USD，异常装箱第一项装箱数比商品数多1件；gold 保存原单真实值，不修正异常。
+XLSX 工作表 `单证`，A1=`WM-DOCUMENT:invoice:v1` 或 `WM-DOCUMENT:packing_list:v1`。A2标题，头字段自第3行起按 A/B 和 D/E 两组顺序排列（顺序见原稿）；第9行为表头，第10行起明细。A=SKU、B=描述、C=单位、D=数量；发票 E=单价 F=行金额，装箱 E=箱号 F=装箱数。全部最终字符串数值，无公式、宏、外链；Task11候选CLI现可在冻结hash和安全校验后用openpyxl读取真实sheet/cell证据；通用业务解析仍归Task14。异常发票总额比明细合计多1 USD，异常装箱第一项装箱数比商品数多1件；gold 保存原单真实值，不修正异常。
 
 评测输入是 JSON list，每份记录必须有 `id, origin, status, fields, details, findings`，未知键拒绝。origin=`automatic|manual`，status=`succeeded|failed|needs_review`。fields 是 `{字段名: {value: 非空字符串, unit?: 单位或null}}`；details 是 `[{sku: 明确编码, fields: 同结构}]`；findings 是 `[{rule: 规则标识, status: difference|needs_review|passed|not_applicable|not_executed}]`。失败或待复核记录不得附带成功字段。没有输出可以省略整份记录，gold 分母保留。SKU/字段名禁止评分路径保留字符 `/`、`#`。
 
