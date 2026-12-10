@@ -389,3 +389,15 @@ fixround3 验证（数据库套件串行）：`docker compose --env-file .env.ta
 全调用链沿用 owner→shipment→confirmation/document 锁序；先锁 owner，再解析父任务并锁 shipment，然后锁 PendingChange，确认成功状态检查优先于过期检查。只未成功的确认才重验版本、提取 revision、严格 patch 及前后快照。任务保存调用 update_shipment，单证保存调用 Task12 audits.service.save_revision，两者 commit_now=False，由确认入口一次提交业务修订和结果快照。不同确认竞争同一目标版本只有一个成功，其余409；失败由请求边界回滚，不部分保存。报价/选择/审核依现有依赖版本保留历史并过期，单证修改不改任务。后续所有助手修改工具必须调用此 preview_change/confirm_change 入口，模型不可消费 PendingChange。
 
 测试数据库仅使用 `.env.task10` / `wm-test-task10`，数据库套件串行运行：`docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml run --rm api uv run pytest tests/integration/test_pending_changes.py -q --tb=short`。无 UI 修改，不运行 browser/build；生成客户端需运行生成器及 TypeScript --noEmit。生产/演示环境升级前照常备份数据库和文件，不删除卷。
+
+# Task16 受限助手
+
+升级迁移到 `f16000000016`，按任务详情“打开任务助手”进入中文抽屉，手机占满宽度。会话、轮次、工具参数/结果和来源快照存 PostgreSQL；刷新只读历史。能力仅当前任务 quote/read-audit/request-audit/read-tracking/read-drafts/preview-change，审核直接复用 Task12 本地规则服务，未接 Task17 时草稿明确未提供。没有确认、发送、支付、购买工具。修改卡显示原新值、对象版本、15分钟期限和失效范围；按钮仅提交 Task15 pending_change_id，409 须重新预览。
+
+API：`POST /shipments/{id}/conversations` 带 request_id 创建幂等会话；GET 同路径列表。`POST /conversations/{id}/turns` 带 message/request_id 返回202及 job_id（持久化 turn ID），GET `/conversations/{id}` 或 `/conversations/{id}/turns/{job_id}` 轮询。相同 request_id 不重派、不同消息409，同会话活动轮互斥。背景任务只认领 queued 一次；每次派发前持久化 uncertain 用量并释放数据库锁，超时/重启不自动重放付费。失去执行的轮次最迟在当前租约截止后读取时转 interrupted（通常2分钟，模型超时较长则 timeout+60秒），需用户主动新请求。后台异常不伪装成功。
+
+真实 StateGraph 显式最多6个工具轮，每轮最多4个工具并串行校验/执行，递归上限32只是防御。每模型轮使用独立uuid5请求ID，通过Task10预留完整序列化系统提示、工具schema、任务、历史及工具消息预算。实际usage先按原预留月份/价格结算，再校验模型输出；未知保留预留。身份/credential/owner/来源在工具及结果提交前复查；任务、单证/提取/匹配、轨迹、整票选择变化使历史失效。工具/上传文本/用户/历史均是不可信数据，不能修改schema权限。事实以真实工具卡和来源为准，模型解释必须引用本轮有效记录；引用校验不等同于真实模型事实准确率验收。
+
+选型、密钥、价格依据和明确授权缺失时模型失败为 model_unavailable，绝不假成功；模型请求不自动重试或切换provider。本地任务、报价、审核不受模型暂停影响。预算/timeout/usage_unknown/invalid_tool/source_changed/interrupted 分别显示原因。真实模型选型和验收仍未授权完成，10.1/10.4保持未勾选。
+
+验证先串行PG后端，再 `run --rm api uv run python -m app.initial_data` 恢复测试管理员，最后浏览器。浏览器使用 `.env.task10`/18010、本机Edge；`assistant.spec.ts`先验证真实未配置API，再由Playwright route替代会话协议，报价和确认仍调用真实API。仅协议替身验证，非真实模型验收；生产UI没有替身开关。worker无变更不重跑。

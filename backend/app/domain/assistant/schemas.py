@@ -71,7 +71,9 @@ class DocumentChange(ChangeInput):
     details: dict[str, dict[str, DocumentFieldChange]] = Field(default_factory=dict)
 
 
-ChangePatch = Annotated[ShipmentChange | PackageChange | DocumentChange, Field(discriminator="kind")]
+ChangePatch = Annotated[
+    ShipmentChange | PackageChange | DocumentChange, Field(discriminator="kind")
+]
 
 
 class PreviewRequest(ChangeInput):
@@ -106,3 +108,49 @@ class ChangeResult(BaseModel):
     version: int
     snapshot: dict
     invalidation: list[str]
+
+
+class ConversationInput(ChangeInput):
+    request_id: UUID
+
+
+class TurnInput(ChangeInput):
+    request_id: UUID
+    message: str = Field(min_length=1, max_length=12000)
+
+
+class ToolView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    round: int
+    name: str
+    status: str
+    arguments: dict
+    result: dict | list | None
+    source_versions: dict
+    is_current: bool
+
+
+class TurnView(BaseModel):
+    id: UUID
+    request_id: UUID
+    message: str
+    status: str
+    error_category: str | None
+    tool_rounds: int
+    answer: str | None
+    citations: list[str]
+    source_versions: dict
+    is_current: bool
+    is_success: bool
+    tools: list[ToolView]
+
+
+class TurnAccepted(TurnView):
+    job_id: UUID
+
+
+class ConversationView(BaseModel):
+    id: UUID
+    shipment_id: UUID
+    turns: list[TurnView]

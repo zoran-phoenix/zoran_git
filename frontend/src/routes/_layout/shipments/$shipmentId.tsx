@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { ShipmentsService } from "@/client"
+import { AssistantPanel } from "@/components/Assistant/AssistantPanel"
 import { QuotePanel } from "@/components/Quotes/QuotePanel"
 import { TrackingPanel } from "@/components/Tracking/TrackingPanel"
 import { UploadPanel } from "@/components/Documents/UploadPanel"
@@ -63,6 +64,7 @@ function ShipmentDetail() {
                 {shipment.order_reference}
               </h1>
               <span>版本 {shipment.version}</span>
+              <AssistantPanel shipmentId={shipment.id} />
               <Button
                 onClick={(event) =>
                   exitShipment(

@@ -363,6 +363,34 @@ export type ConfirmationRequest = {
 };
 
 /**
+ * ConversationInput
+ */
+export type ConversationInput = {
+    /**
+     * Request Id
+     */
+    request_id: string;
+};
+
+/**
+ * ConversationView
+ */
+export type ConversationView = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Shipment Id
+     */
+    shipment_id: string;
+    /**
+     * Turns
+     */
+    turns: Array<TurnView>;
+};
+
+/**
  * DimensionsChange
  */
 export type DimensionsChange = {
@@ -1728,6 +1756,50 @@ export type TokenEvidence = {
 };
 
 /**
+ * ToolView
+ */
+export type ToolView = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Round
+     */
+    round: number;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Arguments
+     */
+    arguments: {
+        [key: string]: unknown;
+    };
+    /**
+     * Result
+     */
+    result: {
+        [key: string]: unknown;
+    } | Array<unknown> | null;
+    /**
+     * Source Versions
+     */
+    source_versions: {
+        [key: string]: unknown;
+    };
+    /**
+     * Is Current
+     */
+    is_current: boolean;
+};
+
+/**
  * TrackingView
  */
 export type TrackingView = {
@@ -1771,6 +1843,136 @@ export type TrackingView = {
      * Alerts
      */
     alerts: Array<AlertView>;
+};
+
+/**
+ * TurnAccepted
+ */
+export type TurnAccepted = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Request Id
+     */
+    request_id: string;
+    /**
+     * Message
+     */
+    message: string;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Error Category
+     */
+    error_category: string | null;
+    /**
+     * Tool Rounds
+     */
+    tool_rounds: number;
+    /**
+     * Answer
+     */
+    answer: string | null;
+    /**
+     * Citations
+     */
+    citations: Array<string>;
+    /**
+     * Source Versions
+     */
+    source_versions: {
+        [key: string]: unknown;
+    };
+    /**
+     * Is Current
+     */
+    is_current: boolean;
+    /**
+     * Is Success
+     */
+    is_success: boolean;
+    /**
+     * Tools
+     */
+    tools: Array<ToolView>;
+    /**
+     * Job Id
+     */
+    job_id: string;
+};
+
+/**
+ * TurnInput
+ */
+export type TurnInput = {
+    /**
+     * Request Id
+     */
+    request_id: string;
+    /**
+     * Message
+     */
+    message: string;
+};
+
+/**
+ * TurnView
+ */
+export type TurnView = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Request Id
+     */
+    request_id: string;
+    /**
+     * Message
+     */
+    message: string;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Error Category
+     */
+    error_category: string | null;
+    /**
+     * Tool Rounds
+     */
+    tool_rounds: number;
+    /**
+     * Answer
+     */
+    answer: string | null;
+    /**
+     * Citations
+     */
+    citations: Array<string>;
+    /**
+     * Source Versions
+     */
+    source_versions: {
+        [key: string]: unknown;
+    };
+    /**
+     * Is Current
+     */
+    is_current: boolean;
+    /**
+     * Is Success
+     */
+    is_success: boolean;
+    /**
+     * Tools
+     */
+    tools: Array<ToolView>;
 };
 
 /**
@@ -2038,6 +2240,162 @@ export type ValidationError = {
         [key: string]: unknown;
     };
 };
+
+export type conversationsListConversationsData = {
+    body?: never;
+    path: {
+        /**
+         * Shipment Id
+         */
+        shipment_id: string;
+    };
+    query?: never;
+    url: '/api/v1/shipments/{shipment_id}/conversations';
+};
+
+export type conversationsListConversationsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type conversationsListConversationsError = conversationsListConversationsErrors[keyof conversationsListConversationsErrors];
+
+export type conversationsListConversationsResponses = {
+    /**
+     * Response Conversations-List Conversations
+     *
+     * Successful Response
+     */
+    200: Array<ConversationView>;
+};
+
+export type conversationsListConversationsResponse = conversationsListConversationsResponses[keyof conversationsListConversationsResponses];
+
+export type conversationsCreateConversationData = {
+    body: ConversationInput;
+    path: {
+        /**
+         * Shipment Id
+         */
+        shipment_id: string;
+    };
+    query?: never;
+    url: '/api/v1/shipments/{shipment_id}/conversations';
+};
+
+export type conversationsCreateConversationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type conversationsCreateConversationError = conversationsCreateConversationErrors[keyof conversationsCreateConversationErrors];
+
+export type conversationsCreateConversationResponses = {
+    /**
+     * Successful Response
+     */
+    201: ConversationView;
+};
+
+export type conversationsCreateConversationResponse = conversationsCreateConversationResponses[keyof conversationsCreateConversationResponses];
+
+export type conversationsReadConversationData = {
+    body?: never;
+    path: {
+        /**
+         * Conversation Id
+         */
+        conversation_id: string;
+    };
+    query?: never;
+    url: '/api/v1/conversations/{conversation_id}';
+};
+
+export type conversationsReadConversationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type conversationsReadConversationError = conversationsReadConversationErrors[keyof conversationsReadConversationErrors];
+
+export type conversationsReadConversationResponses = {
+    /**
+     * Successful Response
+     */
+    200: ConversationView;
+};
+
+export type conversationsReadConversationResponse = conversationsReadConversationResponses[keyof conversationsReadConversationResponses];
+
+export type conversationsCreateTurnData = {
+    body: TurnInput;
+    path: {
+        /**
+         * Conversation Id
+         */
+        conversation_id: string;
+    };
+    query?: never;
+    url: '/api/v1/conversations/{conversation_id}/turns';
+};
+
+export type conversationsCreateTurnErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type conversationsCreateTurnError = conversationsCreateTurnErrors[keyof conversationsCreateTurnErrors];
+
+export type conversationsCreateTurnResponses = {
+    /**
+     * Successful Response
+     */
+    202: TurnAccepted;
+};
+
+export type conversationsCreateTurnResponse = conversationsCreateTurnResponses[keyof conversationsCreateTurnResponses];
+
+export type conversationsReadTurnData = {
+    body?: never;
+    path: {
+        /**
+         * Conversation Id
+         */
+        conversation_id: string;
+        /**
+         * Turn Id
+         */
+        turn_id: string;
+    };
+    query?: never;
+    url: '/api/v1/conversations/{conversation_id}/turns/{turn_id}';
+};
+
+export type conversationsReadTurnErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type conversationsReadTurnError = conversationsReadTurnErrors[keyof conversationsReadTurnErrors];
+
+export type conversationsReadTurnResponses = {
+    /**
+     * Successful Response
+     */
+    200: TurnView;
+};
+
+export type conversationsReadTurnResponse = conversationsReadTurnResponses[keyof conversationsReadTurnResponses];
 
 export type pendingChangesPreviewPendingChangeData = {
     body: PreviewRequest;

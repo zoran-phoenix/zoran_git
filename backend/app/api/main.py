@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api.routes import (
     audits,
+    conversations,
     documents,
     imports,
     jobs,
@@ -16,6 +17,7 @@ from app.api.routes import (
 )
 
 api_router = APIRouter()
+api_router.include_router(conversations.router)
 api_router.include_router(pending_changes.router)
 api_router.include_router(audits.router)
 api_router.include_router(imports.router)

@@ -81,7 +81,12 @@ class TokenPayload(SQLModel):
 
 
 # Domain tables register metadata without importing account models back.
-from app.domain.assistant.models import PendingChange  # noqa: E402,F401
+from app.domain.assistant.models import (  # noqa: E402,F401
+    AssistantTool,
+    AssistantTurn,
+    Conversation,
+    PendingChange,
+)
 from app.domain.audits.models import AuditRun, ExtractionRevision, ItemMatch  # noqa: E402,F401
 from app.domain.budget.models import BudgetMonth, UsageReservation  # noqa: E402,F401
 from app.domain.documents.models import Document  # noqa: E402,F401

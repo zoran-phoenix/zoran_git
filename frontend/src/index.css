@@ -156,6 +156,16 @@
 .document-surface, .document-status, .document-original { animation: identity-enter 200ms ease-out; min-width: 0; }
 .document-surface select { min-width: 44px; }
 .import-surface, .import-status, .import-surface p { animation: identity-enter 200ms ease-out; min-width: 0; }
+.assistant-card { animation: identity-enter 200ms ease-out; min-width: 0; }
+.assistant-surface button, .assistant-surface input, .assistant-surface summary {
+  min-height: 44px; min-width: 44px; font-size: 16px;
+  transition: transform 150ms, opacity 150ms;
+}
+.assistant-surface button:active { transform: scale(.97); }
+.assistant-surface button[type="submit"] { background: #1d4ed8; color: white; }
+@media (prefers-reduced-motion: reduce) {
+  .assistant-surface, .assistant-surface * { animation: none !important; transition: none !important; }
+}
 @media (prefers-reduced-motion: reduce) {
   .shipment-surface, .shipment-surface * { animation: none !important; transition: none !important; }
 }
