@@ -1,0 +1,460 @@
+from collections import Counter
+from uuid import UUID, uuid4, uuid5
+
+from fastapi import HTTPException
+from sqlmodel import Session, select
+
+from app.domain.audits.models import AuditRun, ExtractionRevision, ItemMatch
+from app.domain.audits.rules import run_audit
+from app.domain.audits.schemas import (
+    AuditInput,
+    AuditRunView,
+    ItemMatchView,
+    MatchInput,
+    RevisionPatch,
+)
+from app.domain.documents.files import owned_document
+from app.domain.documents.models import Document
+from app.domain.documents.schemas import ExtractionRevisionView
+from app.domain.jobs.models import Job
+from app.domain.shipments.service import owned_shipment
+from app.domain.shipments.service import view as shipment_view
+from app.models import User
+
+
+def revisions(
+    session: Session, actor: User, document_id: UUID
+) -> list[ExtractionRevisionView]:
+    document = owned_document(session, actor, document_id)
+    job = session.get(Job, document.job_id, populate_existing=True)
+    automatic = []
+    for entry in job.payload.get("_structure_history", []):
+        result = entry["result"]
+        automatic.append(
+            ExtractionRevisionView(
+                id=uuid5(job.id, str(entry["attempt"])),
+                document_id=document.id,
+                document_type=document.document_type,
+                document_version=result["document_version"],
+                version=entry["attempt"],
+                modified_by=None,
+                origin="automatic",
+                fields=result["fields"],
+                details=result["details"],
+            )
+        )
+    saved = session.exec(
+        select(ExtractionRevision)
+        .where(ExtractionRevision.document_id == document_id)
+        .order_by(ExtractionRevision.version)
+    ).all()
+    return [
+        *automatic,
+        *(ExtractionRevisionView.model_validate(row.snapshot) for row in saved),
+    ]
+
+
+def current_revision(session, document):
+    saved = session.exec(
+        select(ExtractionRevision)
+        .where(ExtractionRevision.document_id == document.id)
+        .order_by(ExtractionRevision.version.desc())
+    ).first()
+    if saved is not None:
+        result = ExtractionRevisionView.model_validate(saved.snapshot)
+        return result if result.document_version == document.version else None
+    job = session.get(Job, document.job_id, populate_existing=True)
+    result = job.stage_results.get("structure")
+    if result is None or result["document_version"] != document.version:
+        return None
+    history = [
+        entry
+        for entry in job.payload.get("_structure_history", [])
+        if entry["result"] == result
+    ]
+    if not history:
+        return None
+    entry = history[-1]
+    return ExtractionRevisionView(
+        id=uuid5(job.id, str(entry["attempt"])),
+        document_id=document.id,
+        document_type=document.document_type,
+        document_version=document.version,
+        version=entry["attempt"],
+        modified_by=None,
+        origin="automatic",
+        fields=result["fields"],
+        details=result["details"],
+    )
+
+
+def save_revision(
+    session: Session,
+    actor: User,
+    document_id: UUID,
+    expected_version: int,
+    patch: RevisionPatch,
+) -> ExtractionRevisionView:
+    candidate = session.get(Document, document_id)
+    if candidate is None:
+        raise HTTPException(404, "单证不存在")
+    owned_shipment(session, actor, candidate.shipment_id, lock=True)
+    document = session.get(
+        Document, document_id, populate_existing=True, with_for_update=True
+    )
+    if document.version != expected_version:
+        raise HTTPException(409, "单证版本已变化，请重新对照后确认")
+    previous = revisions(session, actor, document.id)
+    result = ExtractionRevisionView(
+        id=uuid4(),
+        document_id=document.id,
+        document_type=document.document_type,
+        document_version=document.version + 1,
+        version=max((r.version for r in previous), default=0) + 1,
+        modified_by=actor.id,
+        origin="manual",
+        fields=patch.fields,
+        details=patch.details,
+    )
+    # Manual values may differ from OCR; retain the position, never invent one.
+    job = session.get(Job, document.job_id, populate_existing=True)
+    validate_manual_sources(result, job.stage_results.get("ocr"))
+    if any(field.evidence.kind == "cell" for _, field in result._field_paths()):
+        cells = evidence(session, actor, document.id)["cells"]
+        if any(
+            f"{field.evidence.sheet}!{field.evidence.cell}" not in cells
+            for _, field in result._field_paths()
+            if field.evidence.kind == "cell"
+        ):
+            raise HTTPException(422, "原文单元格不存在")
+    document.version += 1
+    session.add(document)
+    session.add(
+        ExtractionRevision(
+            id=result.id,
+            document_id=document.id,
+            version=result.version,
+            snapshot=result.model_dump(mode="json"),
+        )
+    )
+    session.commit()
+    return result
+
+
+def validate_manual_sources(revision, ocr):
+    tokens = (
+        {}
+        if ocr is None
+        else {(p["page"], t["id"]): t for p in ocr["pages"] for t in p["tokens"]}
+    )
+    for _, field in revision._field_paths():
+        evidence = field.evidence
+        if evidence.kind == "tokens" and any(
+            (evidence.page, token) not in tokens for token in evidence.token_ids
+        ):
+            raise HTTPException(
+                422, "原文 token 位置不存在；未知位置请明确标记 unknown"
+            )
+        if evidence.kind == "cell":
+            # Cell references require a verified workbook, resolved by the evidence endpoint.
+            if not evidence.sheet or not evidence.cell:
+                raise HTTPException(422, "单元格位置无效")
+
+
+def evidence(session, actor, document_id):
+    document = owned_document(session, actor, document_id)
+    job = session.get(Job, document.job_id, populate_existing=True)
+    cells = {}
+    if document.media_type.endswith("spreadsheetml.sheet"):
+        from pathlib import Path
+
+        from openpyxl import load_workbook
+
+        from app.core.config import settings
+        from app.domain.documents.files import validate_file
+
+        path = Path(settings.UPLOAD_DIR) / document.storage_key
+        validate_file(path, ".xlsx", document.document_type)
+        with path.open("rb") as stream:
+            book = load_workbook(
+                stream, read_only=True, data_only=False, keep_links=False
+            )
+            try:
+                cells = {
+                    f"{sheet.title}!{cell.coordinate}": str(cell.value)
+                    for sheet in book
+                    for row in sheet.iter_rows()
+                    for cell in row
+                    if cell.value is not None
+                }
+            finally:
+                book.close()
+    return {
+        "ocr": job.stage_results.get("ocr"),
+        "cells": cells,
+        "confidence": None,
+        "media_type": document.media_type,
+    }
+
+
+def match_view(row):
+    return ItemMatchView(
+        id=row.id, document_id=row.document_id, version=row.version, **row.snapshot
+    )
+
+
+def list_matches(session, actor, shipment_id):
+    owned_shipment(session, actor, shipment_id)
+    docs = session.exec(
+        select(Document).where(Document.shipment_id == shipment_id)
+    ).all()
+    return [
+        match_view(row)
+        for doc in docs
+        for row in session.exec(
+            select(ItemMatch)
+            .where(ItemMatch.document_id == doc.id)
+            .order_by(ItemMatch.id)
+        ).all()
+    ]
+
+
+def propose_match(session, actor, document_id, data: MatchInput):
+    candidate = session.get(Document, document_id)
+    if candidate is None:
+        raise HTTPException(404, "单证不存在")
+    source = owned_shipment(session, actor, candidate.shipment_id, lock=True)
+    document = session.get(Document, document_id, populate_existing=True)
+    rev = current_revision(session, document)
+    if (
+        rev is None
+        or rev.id != data.revision_id
+        or source.version != data.shipment_version
+    ):
+        raise HTTPException(409, "提取或任务版本已变化")
+    shipment = shipment_view(session, source)
+    if (
+        data.item_id not in {i.id for i in shipment.items}
+        or len(set(data.detail_ids)) != len(data.detail_ids)
+        or set(data.detail_ids) - {d.id for d in rev.details}
+    ):
+        raise HTTPException(422, "请选择本单证明细和本任务商品")
+    row = ItemMatch(
+        document_id=document.id,
+        snapshot={
+            "revision_id": str(rev.id),
+            "shipment_version": source.version,
+            "detail_ids": data.detail_ids,
+            "item_id": str(data.item_id),
+            "confirmed": False,
+            "method": "manual",
+        },
+    )
+    session.add(row)
+    session.commit()
+    return match_view(row)
+
+
+def confirm_match(
+    session: Session, actor: User, match_id: UUID, expected_version: int
+) -> ItemMatchView:
+    candidate = session.get(ItemMatch, match_id)
+    if candidate is None:
+        raise HTTPException(404, "匹配不存在")
+    document = session.get(Document, candidate.document_id)
+    source = owned_shipment(session, actor, document.shipment_id, lock=True)
+    session.refresh(document)
+    row = session.get(ItemMatch, match_id, populate_existing=True, with_for_update=True)
+    rev = current_revision(session, document)
+    if (
+        row.version != expected_version
+        or rev is None
+        or str(rev.id) != row.snapshot["revision_id"]
+        or source.version != row.snapshot["shipment_version"]
+    ):
+        raise HTTPException(409, "匹配或输入版本已变化，请重新确认")
+    overlaps = session.exec(
+        select(ItemMatch).where(ItemMatch.document_id == document.id)
+    ).all()
+    if any(
+        other.id != row.id
+        and other.snapshot["confirmed"]
+        and other.snapshot["revision_id"] == str(rev.id)
+        and set(other.snapshot["detail_ids"]) & set(row.snapshot["detail_ids"])
+        for other in overlaps
+    ):
+        raise HTTPException(409, "明细已有确认匹配，请修订提取后重新关联")
+    row.version += 1
+    row.snapshot = {**row.snapshot, "confirmed": True}
+    session.add(row)
+    session.commit()
+    return match_view(row)
+
+
+def signature(shipment):
+    return shipment.model_dump(
+        mode="json",
+        exclude={
+            "version",
+            "quote_version",
+            "order_reference",
+            "expected_days",
+            "origin_address",
+            "destination_address",
+            "destination_country",
+            "destination_postcode",
+            "origin_country",
+            "cargo_category",
+        },
+    )
+
+
+def audit_data(session, actor, shipment_id, profile):
+    shipment = shipment_view(
+        session, owned_shipment(session, actor, shipment_id, lock=True)
+    )
+    documents = session.exec(
+        select(Document)
+        .where(Document.shipment_id == shipment_id, Document.profile == profile)
+        .order_by(Document.id)
+    ).all()
+    revs = [r for doc in documents if (r := current_revision(session, doc)) is not None]
+    document_ids = {d.id for d in documents}
+    matches = [
+        m
+        for m in list_matches(session, actor, shipment_id)
+        if m.document_id in document_ids
+    ]
+    # Codes are trusted only when unambiguous; split packing rows require distinct packages.
+    for rev in revs:
+        counts = Counter(
+            d.fields["sku"].normalized_value for d in rev.details if "sku" in d.fields
+        )
+        for item in shipment.items:
+            rows = [
+                d
+                for d in rev.details
+                if "sku" in d.fields and d.fields["sku"].normalized_value == item.sku
+            ]
+            packages = [d.fields.get("package_number") for d in rows]
+            split = (
+                rev.document_type == "packing_list"
+                and all(p is not None for p in packages)
+                and len({p.normalized_value for p in packages}) == len(rows)
+            )
+            if (
+                rows
+                and (counts[item.sku] == 1 or split)
+                and not any(
+                    m.revision_id == rev.id and set(m.detail_ids) & {d.id for d in rows}
+                    for m in matches
+                )
+            ):
+                matches.append(
+                    ItemMatchView(
+                        id=uuid5(rev.id, item.sku),
+                        document_id=rev.document_id,
+                        revision_id=rev.id,
+                        version=1,
+                        shipment_version=shipment.version,
+                        detail_ids=[d.id for d in rows],
+                        item_id=item.id,
+                        confirmed=True,
+                        method="sku",
+                    )
+                )
+    versions = {
+        "shipment": shipment.version,
+        **{f"document:{d.id}": d.version for d in documents},
+        **{f"revision:{r.id}": r.version for r in revs},
+        **{f"match:{m.id}": m.version for m in matches},
+    }
+    return AuditInput(
+        profile=profile,
+        shipment=shipment,
+        revisions=revs,
+        matches=matches,
+        input_versions=versions,
+    )
+
+
+def create_audit(
+    session: Session, actor: User, shipment_id: UUID, profile="small_parcel"
+) -> AuditRunView:
+    data = audit_data(session, actor, shipment_id, profile)
+    row = AuditRun(
+        shipment_id=shipment_id,
+        profile=profile,
+        rule_version=data.rule_version,
+        input_versions=data.input_versions,
+        signature=signature(data.shipment),
+        findings=[f.model_dump(mode="json") for f in run_audit(data)],
+    )
+    session.add(row)
+    session.commit()
+    session.refresh(row)
+    return AuditRunView(**row.model_dump(exclude={"signature"}), is_current=True)
+
+
+def list_audits(session, actor, shipment_id):
+    owned_shipment(session, actor, shipment_id)
+    rows = session.exec(
+        select(AuditRun)
+        .where(AuditRun.shipment_id == shipment_id)
+        .order_by(AuditRun.id)
+    ).all()
+    results = []
+    for row in rows:
+        data = audit_data(session, actor, shipment_id, row.profile)
+
+        def dependencies(versions):
+            return {k: v for k, v in versions.items() if k != "shipment"}
+
+        current = (
+            row.rule_version == data.rule_version
+            and row.signature == signature(data.shipment)
+            and dependencies(row.input_versions) == dependencies(data.input_versions)
+        )
+        results.append(
+            AuditRunView(**row.model_dump(exclude={"signature"}), is_current=current)
+        )
+    return results
+
+
+def audit_job(session, job_id, request):
+    from app.domain.jobs.service import is_current, locked_execution
+    from app.domain.jobs.service import view as job_view
+
+    job, owner, source = locked_execution(
+        session, job_id, request.worker_id, request.attempt
+    )
+    if job.stage != "audit":
+        raise HTTPException(409, "作业阶段不匹配")
+    if not owner.is_active or owner.must_change_password or source.owner_id != owner.id:
+        job.status, job.error_category = "failed", "owner_inactive"
+    elif not is_current(session, job):
+        job.status, job.error_category = "failed", "source_changed"
+    else:
+        document = (
+            session.get(Document, UUID(job.payload["document_id"]))
+            if "document_id" in job.payload
+            else session.exec(select(Document).where(Document.job_id == job.id)).one()
+        )
+        data = audit_data(session, owner, source.id, document.profile)
+        row = AuditRun(
+            shipment_id=source.id,
+            profile=document.profile,
+            rule_version=data.rule_version,
+            input_versions=data.input_versions,
+            signature=signature(data.shipment),
+            findings=[f.model_dump(mode="json") for f in run_audit(data)],
+        )
+        session.add(row)
+        job.stage_results = {
+            **job.stage_results,
+            "audit": {"audit_id": str(row.id), "findings": row.findings},
+        }
+        job.status, job.error_category = "succeeded", None
+    session.add(job)
+    session.commit()
+    return job_view(session, job)

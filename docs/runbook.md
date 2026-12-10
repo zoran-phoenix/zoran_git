@@ -322,3 +322,20 @@ plan 为 `{ "run_id": "一次性唯一编号", "items": [{"id": "冻结开发文
 
 
 Task11 fix round3：预算暂停只阻止新增发送。已有 run 的恢复仍遍历全部样本、extract/tools 和两个候选，完整汇总已结算 cost、调用、tokens 与未知 reserved；恢复只读，不创建 Job、不修改账本、不补发缺失项。报告保持 BLOCKED/无赢家。即使 CLI 退出2，也必须逐候选核对 receipts 与 UsageReservation/BudgetMonth；未知用量仍须真实供应商收据人工核对，不可换 run_id 重试。
+# Task12 本地单证审核与人工复核
+
+任务详情中先上传原件，再在“完整性与一致性审核”选择小包（发票、装箱单）或四类专项。专项复制入口只建立独立合成任务，不选择海运报价。上传未完成结构化时，缺失输入明确待复核；仍可报价、查看轨迹。
+
+“人工复核”读取 Task11 自动提取历史和本地修订。字段保留原值、规范值、单位、真实 token/单元格或 unknown。数字填显式 Decimal 字符串；重量原值及单位用 g/kg，规范值用 kg，尺寸规范值用 cm。未知证据不会伪装通过。图片显示原件及真实 bbox，PDF 定位页并列出 bbox，Excel 以 openpyxl 只读展示工作表单元格。原件继续走登录鉴权下载，不在 URL 放 token。
+
+保存按钮明确绑定当前单证版本；冲突返回 409，刷新对照后重新确认。保存仅创建不可变提取修订并递增单证版本，不覆盖 shipment。原始提取和历次修订可展开。Task15 PendingChange 尚未实现，这里是明确按钮提交的本地人工修订，不是助手确认协议。
+
+明确 SKU 优先匹配；多包裹装箱行仅在包裹编号明确且不重复时汇总；重复编码待复核。没有模型时不产生无编码建议，可勾选本单证明细和本任务商品，先保存人工关联，再按匹配版本、提取版本和任务版本按钮确认。未确认关系只阻断相关商品规则，单据自身算术始终单独执行。
+
+运行本地审核保存输入版本、规则版本、参与值及证据。文档/匹配变化使相关 profile 报告过期；期望天数等无关报价字段不影响审核，相关任务数据变化会过期。历史报告永久保留。金额每行 ROUND_HALF_UP 到分再合计，同币种差异达到 0.01 报告，不换汇，不凑费用，贸易口径不明待复核。只声称已执行的完整性和一致性，不代表清关、HS、制裁或监管合规。
+
+迁移：`docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml run --rm api uv run alembic upgrade head`。worker `audit` 阶段通过固定内部 API、既有 WORKER_API_TOKEN 与租约检查执行规则，不给 worker 新增业务表写权限。结构阶段可消费版本一致的既有历史/人工结构，不为重用结果再付费。部署仍须按 Task11 配置内部 token；未配置不会绕过认证。模型失败仍保留可读 OCR。
+
+隔离验证使用 `.env.task10`、`wm-test-task10` 和端口 18010。先串行 backend 全套，再 worker 全套，最后初始化测试管理员并跑 UI，不能同时使用同一测试库。Windows 本机未装 Bun 时，`docker compose ... build frontend` 内部实际执行冻结依赖和 `bun run build`。浏览器可通过 `PLAYWRIGHT_EXECUTABLE_PATH` 指定已装 Edge，`PLAYWRIGHT_BASE_URL=http://127.0.0.1:18010`，运行 `node node_modules/@playwright/test/cli.js test -c frontend/playwright.config.ts frontend/tests/audits.spec.ts --project chromium --no-deps --workers 1`。
+
+真实图文自动 ≥95%、冻结差异全检出和正常零误报仍待获授权后的真实模型实测；本地人工修订、HTTP doubles 或规则结构测试都不算自动识别验收。Excel 完整冻结集验收留待 Task14。不得因此勾选 source 8.5/完整阶段验收。

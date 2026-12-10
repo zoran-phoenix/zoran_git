@@ -12,6 +12,15 @@ from app.domain.jobs.service import get_job, retry_job
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
 
+@router.post("/{job_id}/audit", response_model=JobView, include_in_schema=False)
+def audit_document(job_id: UUID, request: WorkerExtraction, session: SessionDep,
+                   x_worker_token: str | None = Header(default=None)):
+    if not settings.WORKER_API_TOKEN or not x_worker_token or not secrets.compare_digest(x_worker_token, settings.WORKER_API_TOKEN):
+        raise HTTPException(401, "内部 worker 认证失败")
+    from app.domain.audits.service import audit_job
+    return audit_job(session, job_id, request)
+
+
 @router.post("/{job_id}/extract", response_model=JobView, include_in_schema=False)
 def extract_document(
     job_id: UUID,

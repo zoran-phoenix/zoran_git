@@ -61,7 +61,7 @@ export function UploadPanel({ shipmentId }: { shipmentId: string }) {
   const types: DocumentType[] = profile === "small_parcel" ? ["invoice", "packing_list"] : ["bill_of_lading", "packing_list", "customs_declaration", "invoice"]
   return <section aria-label="单证上传与处理" className="document-surface space-y-4 rounded-lg border bg-white p-4 text-black">
     <h2 className="text-xl font-semibold">单证与原件</h2>
-    <p>当前仅保存原件与处理进度，识别和审核执行器尚未启用</p>
+    <p>保留原件与阶段结果；模型不可用时可对照原文人工修订并运行本地审核</p>
     <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => { event.preventDefault(); upload.mutate() }}>
       <label className="grid gap-1">单证场景<select aria-label="单证场景" className="rounded border px-2" value={profile} onChange={(event) => { setProfile(event.target.value as Profile); setType("invoice") }}><option value="small_parcel">跨境小包</option><option value="four_documents">四类单证专项</option></select></label>
       <label className="grid gap-1">单证类型<select aria-label="单证类型" className="rounded border px-2" value={type} onChange={(event) => setType(event.target.value as DocumentType)}>{types.map((t) => <option key={t} value={t}>{labels[t]}</option>)}</select></label>

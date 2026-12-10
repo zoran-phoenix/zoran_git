@@ -188,6 +188,24 @@ def extract_job(session, job_id: UUID, request: WorkerExtraction, *, evaluation=
         or job.input_versions.get(f"document:{document.id}") != document.version
     ):
         raise HTTPException(409, "作业单证版本缺失或不匹配")
+    if evaluation is None:
+        from app.domain.audits.service import current_revision
+        existing = current_revision(session, document)
+        if existing is None:
+            history = [entry for entry in job.payload.get("_structure_history", [])
+                       if entry["input_versions"] == job.input_versions
+                       and entry["result"]["document_version"] == document.version]
+            if history:
+                snapshot = history[-1]["result"]
+                existing = ExtractionRevisionView(id=uuid5(job.id, str(history[-1]["attempt"])),
+                    document_id=document.id, document_type=document.document_type,
+                    document_version=document.version, version=history[-1]["attempt"],
+                    modified_by=None, origin="automatic", fields=snapshot["fields"], details=snapshot["details"])
+        if existing is not None:
+            return complete_stage(session, job_id, StageResult(worker_id=request.worker_id,
+                attempt=request.attempt, stage="structure", payload={"document_version": document.version,
+                    "fields": {name: value.model_dump(mode="json") for name, value in existing.fields.items()},
+                    "details": [detail.model_dump(mode="json") for detail in existing.details], "is_confirmed": existing.origin == "manual"}))
     document = document.model_copy()
     input_versions = dict(job.input_versions)
     cells = job.stage_results.get("cells") if evaluation is not None else None

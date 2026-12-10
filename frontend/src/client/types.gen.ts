@@ -133,6 +133,76 @@ export type AllocationView = {
 };
 
 /**
+ * AuditFinding
+ */
+export type AuditFinding = {
+    /**
+     * Rule
+     */
+    rule: string;
+    /**
+     * Status
+     */
+    status: 'difference' | 'needs_review' | 'passed' | 'not_applicable' | 'not_executed';
+    /**
+     * Severity
+     */
+    severity: 'error' | 'warning' | 'info';
+    /**
+     * Values
+     */
+    values: {
+        [key: string]: unknown;
+    };
+    /**
+     * Evidence
+     */
+    evidence: Array<{
+        [key: string]: unknown;
+    }>;
+    /**
+     * Explanation
+     */
+    explanation: string;
+};
+
+/**
+ * AuditRunView
+ */
+export type AuditRunView = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Shipment Id
+     */
+    shipment_id: string;
+    /**
+     * Profile
+     */
+    profile: 'small_parcel' | 'four_documents';
+    /**
+     * Rule Version
+     */
+    rule_version: string;
+    /**
+     * Input Versions
+     */
+    input_versions: {
+        [key: string]: number;
+    };
+    /**
+     * Findings
+     */
+    findings: Array<AuditFinding>;
+    /**
+     * Is Current
+     */
+    is_current: boolean;
+};
+
+/**
  * Body_documents-upload_document
  */
 export type Body_documents_upload_document = {
@@ -178,6 +248,34 @@ export type Body_login_login_access_token = {
      * Client Secret
      */
     client_secret?: string | null;
+};
+
+/**
+ * CellEvidence
+ */
+export type CellEvidence = {
+    /**
+     * Kind
+     */
+    kind: 'cell';
+    /**
+     * Sheet
+     */
+    sheet: string;
+    /**
+     * Cell
+     */
+    cell: string;
+};
+
+/**
+ * ConfirmationRequest
+ */
+export type ConfirmationRequest = {
+    /**
+     * Expected Version
+     */
+    expected_version: number;
 };
 
 /**
@@ -251,6 +349,98 @@ export type EventView = {
      * Description
      */
     description: string;
+};
+
+/**
+ * ExtractedDetail
+ */
+export type ExtractedDetail = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Fields
+     */
+    fields: {
+        [key: string]: ExtractedField;
+    };
+};
+
+/**
+ * ExtractedField
+ */
+export type ExtractedField = {
+    /**
+     * Raw Value
+     */
+    raw_value: string;
+    /**
+     * Normalized Value
+     */
+    normalized_value: string;
+    /**
+     * Unit
+     */
+    unit: string | null;
+    /**
+     * Evidence
+     */
+    evidence: ({
+        kind: 'tokens';
+    } & TokenEvidence) | ({
+        kind: 'cell';
+    } & CellEvidence) | ({
+        kind: 'unknown';
+    } & UnknownEvidence);
+    /**
+     * Confidence
+     */
+    confidence?: null;
+};
+
+/**
+ * ExtractionRevisionView
+ */
+export type ExtractionRevisionView = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Document Id
+     */
+    document_id: string;
+    /**
+     * Document Type
+     */
+    document_type: 'invoice' | 'packing_list' | 'bill_of_lading' | 'customs_declaration';
+    /**
+     * Document Version
+     */
+    document_version: number;
+    /**
+     * Version
+     */
+    version: number;
+    /**
+     * Modified By
+     */
+    modified_by: string | null;
+    /**
+     * Origin
+     */
+    origin: 'automatic' | 'manual';
+    /**
+     * Fields
+     */
+    fields: {
+        [key: string]: ExtractedField;
+    };
+    /**
+     * Details
+     */
+    details: Array<ExtractedDetail>;
 };
 
 /**
@@ -332,6 +522,48 @@ export type ItemInput_Output = {
 };
 
 /**
+ * ItemMatchView
+ */
+export type ItemMatchView = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Document Id
+     */
+    document_id: string;
+    /**
+     * Revision Id
+     */
+    revision_id: string;
+    /**
+     * Version
+     */
+    version: number;
+    /**
+     * Shipment Version
+     */
+    shipment_version: number;
+    /**
+     * Detail Ids
+     */
+    detail_ids: Array<string>;
+    /**
+     * Item Id
+     */
+    item_id: string;
+    /**
+     * Confirmed
+     */
+    confirmed: boolean;
+    /**
+     * Method
+     */
+    method: 'sku' | 'manual';
+};
+
+/**
  * JobView
  */
 export type JobView = {
@@ -402,6 +634,28 @@ export type JobView = {
 };
 
 export type JsonValue = unknown;
+
+/**
+ * MatchInput
+ */
+export type MatchInput = {
+    /**
+     * Revision Id
+     */
+    revision_id: string;
+    /**
+     * Shipment Version
+     */
+    shipment_version: number;
+    /**
+     * Detail Ids
+     */
+    detail_ids: Array<string>;
+    /**
+     * Item Id
+     */
+    item_id: string;
+};
 
 /**
  * Message
@@ -670,6 +924,33 @@ export type QuoteSnapshotView = {
      */
     stale: boolean;
     selection: QuoteSelectionView | null;
+};
+
+/**
+ * RevisionPatch
+ */
+export type RevisionPatch = {
+    /**
+     * Fields
+     */
+    fields: {
+        [key: string]: ExtractedField;
+    };
+    /**
+     * Details
+     */
+    details: Array<ExtractedDetail>;
+};
+
+/**
+ * RevisionRequest
+ */
+export type RevisionRequest = {
+    /**
+     * Expected Version
+     */
+    expected_version: number;
+    patch: RevisionPatch;
 };
 
 /**
@@ -957,6 +1238,24 @@ export type Token = {
 };
 
 /**
+ * TokenEvidence
+ */
+export type TokenEvidence = {
+    /**
+     * Kind
+     */
+    kind: 'tokens';
+    /**
+     * Page
+     */
+    page: number;
+    /**
+     * Token Ids
+     */
+    token_ids: Array<string>;
+};
+
+/**
  * TrackingView
  */
 export type TrackingView = {
@@ -1000,6 +1299,20 @@ export type TrackingView = {
      * Alerts
      */
     alerts: Array<AlertView>;
+};
+
+/**
+ * UnknownEvidence
+ */
+export type UnknownEvidence = {
+    /**
+     * Kind
+     */
+    kind: 'unknown';
+    /**
+     * Reason
+     */
+    reason: string;
 };
 
 /**
@@ -1252,6 +1565,255 @@ export type ValidationError = {
     ctx?: {
         [key: string]: unknown;
     };
+};
+
+export type auditsReadAuditsData = {
+    body?: never;
+    path: {
+        /**
+         * Shipment Id
+         */
+        shipment_id: string;
+    };
+    query?: never;
+    url: '/api/v1/audits/shipments/{shipment_id}';
+};
+
+export type auditsReadAuditsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type auditsReadAuditsError = auditsReadAuditsErrors[keyof auditsReadAuditsErrors];
+
+export type auditsReadAuditsResponses = {
+    /**
+     * Response Audits-Read Audits
+     *
+     * Successful Response
+     */
+    200: Array<AuditRunView>;
+};
+
+export type auditsReadAuditsResponse = auditsReadAuditsResponses[keyof auditsReadAuditsResponses];
+
+export type auditsRunDocumentAuditData = {
+    body?: never;
+    path: {
+        /**
+         * Shipment Id
+         */
+        shipment_id: string;
+    };
+    query?: {
+        /**
+         * Profile
+         */
+        profile?: 'small_parcel' | 'four_documents';
+    };
+    url: '/api/v1/audits/shipments/{shipment_id}';
+};
+
+export type auditsRunDocumentAuditErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type auditsRunDocumentAuditError = auditsRunDocumentAuditErrors[keyof auditsRunDocumentAuditErrors];
+
+export type auditsRunDocumentAuditResponses = {
+    /**
+     * Successful Response
+     */
+    200: AuditRunView;
+};
+
+export type auditsRunDocumentAuditResponse = auditsRunDocumentAuditResponses[keyof auditsRunDocumentAuditResponses];
+
+export type auditsReadMatchesData = {
+    body?: never;
+    path: {
+        /**
+         * Shipment Id
+         */
+        shipment_id: string;
+    };
+    query?: never;
+    url: '/api/v1/audits/shipments/{shipment_id}/matches';
+};
+
+export type auditsReadMatchesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type auditsReadMatchesError = auditsReadMatchesErrors[keyof auditsReadMatchesErrors];
+
+export type auditsReadMatchesResponses = {
+    /**
+     * Response Audits-Read Matches
+     *
+     * Successful Response
+     */
+    200: Array<ItemMatchView>;
+};
+
+export type auditsReadMatchesResponse = auditsReadMatchesResponses[keyof auditsReadMatchesResponses];
+
+export type auditsReadRevisionsData = {
+    body?: never;
+    path: {
+        /**
+         * Document Id
+         */
+        document_id: string;
+    };
+    query?: never;
+    url: '/api/v1/audits/documents/{document_id}/revisions';
+};
+
+export type auditsReadRevisionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type auditsReadRevisionsError = auditsReadRevisionsErrors[keyof auditsReadRevisionsErrors];
+
+export type auditsReadRevisionsResponses = {
+    /**
+     * Response Audits-Read Revisions
+     *
+     * Successful Response
+     */
+    200: Array<ExtractionRevisionView>;
+};
+
+export type auditsReadRevisionsResponse = auditsReadRevisionsResponses[keyof auditsReadRevisionsResponses];
+
+export type auditsSaveDocumentRevisionData = {
+    body: RevisionRequest;
+    path: {
+        /**
+         * Document Id
+         */
+        document_id: string;
+    };
+    query?: never;
+    url: '/api/v1/audits/documents/{document_id}/revisions';
+};
+
+export type auditsSaveDocumentRevisionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type auditsSaveDocumentRevisionError = auditsSaveDocumentRevisionErrors[keyof auditsSaveDocumentRevisionErrors];
+
+export type auditsSaveDocumentRevisionResponses = {
+    /**
+     * Successful Response
+     */
+    200: ExtractionRevisionView;
+};
+
+export type auditsSaveDocumentRevisionResponse = auditsSaveDocumentRevisionResponses[keyof auditsSaveDocumentRevisionResponses];
+
+export type auditsProposeDocumentMatchData = {
+    body: MatchInput;
+    path: {
+        /**
+         * Document Id
+         */
+        document_id: string;
+    };
+    query?: never;
+    url: '/api/v1/audits/documents/{document_id}/matches';
+};
+
+export type auditsProposeDocumentMatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type auditsProposeDocumentMatchError = auditsProposeDocumentMatchErrors[keyof auditsProposeDocumentMatchErrors];
+
+export type auditsProposeDocumentMatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: ItemMatchView;
+};
+
+export type auditsProposeDocumentMatchResponse = auditsProposeDocumentMatchResponses[keyof auditsProposeDocumentMatchResponses];
+
+export type auditsConfirmDocumentMatchData = {
+    body: ConfirmationRequest;
+    path: {
+        /**
+         * Match Id
+         */
+        match_id: string;
+    };
+    query?: never;
+    url: '/api/v1/audits/matches/{match_id}/confirm';
+};
+
+export type auditsConfirmDocumentMatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type auditsConfirmDocumentMatchError = auditsConfirmDocumentMatchErrors[keyof auditsConfirmDocumentMatchErrors];
+
+export type auditsConfirmDocumentMatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: ItemMatchView;
+};
+
+export type auditsConfirmDocumentMatchResponse = auditsConfirmDocumentMatchResponses[keyof auditsConfirmDocumentMatchResponses];
+
+export type auditsReadEvidenceData = {
+    body?: never;
+    path: {
+        /**
+         * Document Id
+         */
+        document_id: string;
+    };
+    query?: never;
+    url: '/api/v1/audits/documents/{document_id}/evidence';
+};
+
+export type auditsReadEvidenceErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type auditsReadEvidenceError = auditsReadEvidenceErrors[keyof auditsReadEvidenceErrors];
+
+export type auditsReadEvidenceResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
 };
 
 export type loginLoginAccessTokenData = {
@@ -1899,6 +2461,34 @@ export type documentsDownloadOriginalErrors = {
 export type documentsDownloadOriginalError = documentsDownloadOriginalErrors[keyof documentsDownloadOriginalErrors];
 
 export type documentsDownloadOriginalResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type documentsExtractionHistoryData = {
+    body?: never;
+    path: {
+        /**
+         * Document Id
+         */
+        document_id: string;
+    };
+    query?: never;
+    url: '/api/v1/documents/{document_id}/extractions';
+};
+
+export type documentsExtractionHistoryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type documentsExtractionHistoryError = documentsExtractionHistoryErrors[keyof documentsExtractionHistoryErrors];
+
+export type documentsExtractionHistoryResponses = {
     /**
      * Successful Response
      */

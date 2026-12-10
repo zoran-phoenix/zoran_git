@@ -44,6 +44,7 @@ export function CasePicker({
       <div className="flex flex-wrap gap-3">
         {[
           ["normal", "正常运输"],
+          ["four-documents", "四类单证专项"],
           ["delayed", "延误"],
           ["clearance-blocked", "清关受阻"],
           ["delivery-failed", "派送失败"],

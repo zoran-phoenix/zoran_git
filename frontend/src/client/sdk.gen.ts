@@ -2,7 +2,7 @@
 
 import { type Client, formDataBodySerializer, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { documentsDownloadOriginalData, documentsDownloadOriginalErrors, documentsDownloadOriginalResponses, documentsGetDocumentsData, documentsGetDocumentsErrors, documentsGetDocumentsResponses, documentsUploadDocumentData, documentsUploadDocumentErrors, documentsUploadDocumentResponses, jobsReadJobData, jobsReadJobErrors, jobsReadJobResponses, jobsRetryProcessingData, jobsRetryProcessingErrors, jobsRetryProcessingResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginTestTokenData, loginTestTokenResponses, quotesCreateQuoteData, quotesCreateQuoteErrors, quotesCreateQuoteResponses, quotesGetQuotesData, quotesGetQuotesErrors, quotesGetQuotesResponses, quotesSelectQuoteData, quotesSelectQuoteErrors, quotesSelectQuoteResponses, shipmentsCopyShipmentCaseData, shipmentsCopyShipmentCaseErrors, shipmentsCopyShipmentCaseResponses, shipmentsCreateShipmentData, shipmentsCreateShipmentErrors, shipmentsCreateShipmentResponses, shipmentsGetShipmentData, shipmentsGetShipmentErrors, shipmentsGetShipmentResponses, shipmentsListShipmentsData, shipmentsListShipmentsResponses, shipmentsShipmentHistoryData, shipmentsShipmentHistoryErrors, shipmentsShipmentHistoryResponses, shipmentsUpdateShipmentData, shipmentsUpdateShipmentErrors, shipmentsUpdateShipmentResponses, trackingAdvanceDemoData, trackingAdvanceDemoErrors, trackingAdvanceDemoResponses, trackingGetTrackingData, trackingGetTrackingErrors, trackingGetTrackingResponses, usageReadReservationData, usageReadReservationErrors, usageReadReservationResponses, usageReadUsageData, usageReadUsageResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses } from './types.gen';
+import type { auditsConfirmDocumentMatchData, auditsConfirmDocumentMatchErrors, auditsConfirmDocumentMatchResponses, auditsProposeDocumentMatchData, auditsProposeDocumentMatchErrors, auditsProposeDocumentMatchResponses, auditsReadAuditsData, auditsReadAuditsErrors, auditsReadAuditsResponses, auditsReadEvidenceData, auditsReadEvidenceErrors, auditsReadEvidenceResponses, auditsReadMatchesData, auditsReadMatchesErrors, auditsReadMatchesResponses, auditsReadRevisionsData, auditsReadRevisionsErrors, auditsReadRevisionsResponses, auditsRunDocumentAuditData, auditsRunDocumentAuditErrors, auditsRunDocumentAuditResponses, auditsSaveDocumentRevisionData, auditsSaveDocumentRevisionErrors, auditsSaveDocumentRevisionResponses, documentsDownloadOriginalData, documentsDownloadOriginalErrors, documentsDownloadOriginalResponses, documentsExtractionHistoryData, documentsExtractionHistoryErrors, documentsExtractionHistoryResponses, documentsGetDocumentsData, documentsGetDocumentsErrors, documentsGetDocumentsResponses, documentsUploadDocumentData, documentsUploadDocumentErrors, documentsUploadDocumentResponses, jobsReadJobData, jobsReadJobErrors, jobsReadJobResponses, jobsRetryProcessingData, jobsRetryProcessingErrors, jobsRetryProcessingResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginTestTokenData, loginTestTokenResponses, quotesCreateQuoteData, quotesCreateQuoteErrors, quotesCreateQuoteResponses, quotesGetQuotesData, quotesGetQuotesErrors, quotesGetQuotesResponses, quotesSelectQuoteData, quotesSelectQuoteErrors, quotesSelectQuoteResponses, shipmentsCopyShipmentCaseData, shipmentsCopyShipmentCaseErrors, shipmentsCopyShipmentCaseResponses, shipmentsCreateShipmentData, shipmentsCreateShipmentErrors, shipmentsCreateShipmentResponses, shipmentsGetShipmentData, shipmentsGetShipmentErrors, shipmentsGetShipmentResponses, shipmentsListShipmentsData, shipmentsListShipmentsResponses, shipmentsShipmentHistoryData, shipmentsShipmentHistoryErrors, shipmentsShipmentHistoryResponses, shipmentsUpdateShipmentData, shipmentsUpdateShipmentErrors, shipmentsUpdateShipmentResponses, trackingAdvanceDemoData, trackingAdvanceDemoErrors, trackingAdvanceDemoResponses, trackingGetTrackingData, trackingGetTrackingErrors, trackingGetTrackingResponses, usageReadReservationData, usageReadReservationErrors, usageReadReservationResponses, usageReadUsageData, usageReadUsageResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -17,6 +17,116 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
      */
     meta?: Record<string, unknown>;
 };
+
+export class AuditsService {
+    /**
+     * Read Audits
+     */
+    public static readAudits<ThrowOnError extends boolean = true>(options: Options<auditsReadAuditsData, ThrowOnError>) {
+        return (options.client ?? client).get<auditsReadAuditsResponses, auditsReadAuditsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/audits/shipments/{shipment_id}',
+            ...options
+        });
+    }
+
+    /**
+     * Run Document Audit
+     */
+    public static runDocumentAudit<ThrowOnError extends boolean = true>(options: Options<auditsRunDocumentAuditData, ThrowOnError>) {
+        return (options.client ?? client).post<auditsRunDocumentAuditResponses, auditsRunDocumentAuditErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/audits/shipments/{shipment_id}',
+            ...options
+        });
+    }
+
+    /**
+     * Read Matches
+     */
+    public static readMatches<ThrowOnError extends boolean = true>(options: Options<auditsReadMatchesData, ThrowOnError>) {
+        return (options.client ?? client).get<auditsReadMatchesResponses, auditsReadMatchesErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/audits/shipments/{shipment_id}/matches',
+            ...options
+        });
+    }
+
+    /**
+     * Read Revisions
+     */
+    public static readRevisions<ThrowOnError extends boolean = true>(options: Options<auditsReadRevisionsData, ThrowOnError>) {
+        return (options.client ?? client).get<auditsReadRevisionsResponses, auditsReadRevisionsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/audits/documents/{document_id}/revisions',
+            ...options
+        });
+    }
+
+    /**
+     * Save Document Revision
+     */
+    public static saveDocumentRevision<ThrowOnError extends boolean = true>(options: Options<auditsSaveDocumentRevisionData, ThrowOnError>) {
+        return (options.client ?? client).post<auditsSaveDocumentRevisionResponses, auditsSaveDocumentRevisionErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/audits/documents/{document_id}/revisions',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+
+    /**
+     * Propose Document Match
+     */
+    public static proposeDocumentMatch<ThrowOnError extends boolean = true>(options: Options<auditsProposeDocumentMatchData, ThrowOnError>) {
+        return (options.client ?? client).post<auditsProposeDocumentMatchResponses, auditsProposeDocumentMatchErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/audits/documents/{document_id}/matches',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+
+    /**
+     * Confirm Document Match
+     */
+    public static confirmDocumentMatch<ThrowOnError extends boolean = true>(options: Options<auditsConfirmDocumentMatchData, ThrowOnError>) {
+        return (options.client ?? client).post<auditsConfirmDocumentMatchResponses, auditsConfirmDocumentMatchErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/audits/matches/{match_id}/confirm',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+
+    /**
+     * Read Evidence
+     */
+    public static readEvidence<ThrowOnError extends boolean = true>(options: Options<auditsReadEvidenceData, ThrowOnError>) {
+        return (options.client ?? client).get<auditsReadEvidenceResponses, auditsReadEvidenceErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/audits/documents/{document_id}/evidence',
+            ...options
+        });
+    }
+}
 
 export class LoginService {
     /**
@@ -372,6 +482,18 @@ export class DocumentsService {
         return (options.client ?? client).get<documentsDownloadOriginalResponses, documentsDownloadOriginalErrors, ThrowOnError>({
             security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/documents/{document_id}/original',
+            ...options
+        });
+    }
+
+    /**
+     * Extraction History
+     */
+    public static extractionHistory<ThrowOnError extends boolean = true>(options: Options<documentsExtractionHistoryData, ThrowOnError>) {
+        return (options.client ?? client).get<documentsExtractionHistoryResponses, documentsExtractionHistoryErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/documents/{document_id}/extractions',
             ...options
         });
     }

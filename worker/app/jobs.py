@@ -185,8 +185,9 @@ def run_one():
             else:
                 category = 'model_unavailable'
                 extract_fields(context['ocr'], context['document_type'], str(lease['id']), lease=lease)
-        elif lease['stage'] != 'ocr':
-            fail(lease, 'model_unavailable')
+        elif lease['stage'] == 'audit':
+            from app.extraction import audit_fields
+            audit_fields(lease)
         else:
             from app.ocr import recognize
 

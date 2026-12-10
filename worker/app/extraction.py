@@ -11,6 +11,18 @@ class ExtractionFailure(Exception):
     pass
 
 
+def audit_fields(lease):
+    token = os.environ.get('WORKER_API_TOKEN')
+    if not token:
+        raise ExtractionFailure('model_unavailable')
+    with internal_client(timeout=180, follow_redirects=False, trust_env=False) as client:
+        response = client.post(f'http://api:8000/api/v1/jobs/{lease["id"]}/audit',
+            headers={'X-Worker-Token': token},
+            json={'worker_id': lease['worker_id'], 'attempt': lease['attempt']})
+    response.raise_for_status()
+    return response.json()
+
+
 def job_context(request_id, *, expected_lease=None):
     from app.jobs import WORKER_ID, LeaseLost, connection, current, identity_valid, locked_execution
 

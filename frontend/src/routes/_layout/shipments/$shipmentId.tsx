@@ -6,6 +6,7 @@ import { ShipmentsService } from "@/client"
 import { QuotePanel } from "@/components/Quotes/QuotePanel"
 import { TrackingPanel } from "@/components/Tracking/TrackingPanel"
 import { UploadPanel } from "@/components/Documents/UploadPanel"
+import { AuditPanel } from "@/components/Documents/AuditPanel"
 import { exitShipment, ShipmentForm } from "@/components/Shipments/ShipmentForm"
 import { Button } from "@/components/ui/button"
 
@@ -96,6 +97,7 @@ function ShipmentDetail() {
             <QuotePanel shipmentId={shipment.id} version={shipment.version} />
             <TrackingPanel shipmentId={shipment.id} version={shipment.version} />
             <UploadPanel shipmentId={shipment.id} />
+            <AuditPanel shipmentId={shipment.id} />
             <section className="space-y-3">
               <h2 className="text-xl font-semibold">商品</h2>
               {shipment.items.map((row) => (

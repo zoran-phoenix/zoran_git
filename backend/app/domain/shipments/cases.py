@@ -14,6 +14,7 @@ from app.models import User
 def copy_case(session: Session, actor: User, case_id: str) -> ShipmentView:
     if case_id not in {
         "small-parcel",
+        "four-documents",
         "normal",
         "delayed",
         "clearance-blocked",
@@ -23,7 +24,7 @@ def copy_case(session: Session, actor: User, case_id: str) -> ShipmentView:
     source = Path(__file__).resolve().parents[4] / f"samples/cases/{case_id}.json"
     raw = json.loads(source.read_text(encoding="utf-8"))
     data = ShipmentInput.model_validate(
-        raw if case_id == "small-parcel" else raw["shipment"]
+        raw if case_id in {"small-parcel", "four-documents"} else raw["shipment"]
     )
     data.order_reference = f"SYNTHETIC-{uuid4()}"
     item_ids = {row.id: uuid4() for row in data.items}
@@ -37,7 +38,7 @@ def copy_case(session: Session, actor: User, case_id: str) -> ShipmentView:
         row.item_id = item_ids[row.item_id]
         row.package_id = package_ids[row.package_id]
     shipment = create_shipment(session, actor, data, commit_now=False)
-    if case_id != "small-parcel":
+    if case_id not in {"small-parcel", "four-documents"}:
         from app.domain.tracking.models import TrackingClock, TrackingEvent
         from app.domain.tracking.schemas import EventInput
 
