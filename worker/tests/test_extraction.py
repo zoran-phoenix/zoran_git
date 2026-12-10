@@ -90,3 +90,15 @@ def test_run_one_reaches_bridge_and_keeps_gateway_result(queued, monkeypatch, ca
     assert saved['stage_results']['ocr'] == ocr
     assert saved['error_category'] == category
     assert saved['stage'] == ('structure' if category else 'audit')
+
+@pytest.mark.parametrize('status', ['failed', 'running'])
+def test_bridge_accepts_history_only_result(monkeypatch, status):
+    from app import extraction
+    monkeypatch.setenv('WORKER_API_TOKEN', 'offline-token')
+    monkeypatch.setattr(extraction, 'job_context', lambda request_id: {
+        'ocr': {}, 'document_type': 'invoice', 'worker_id': 'worker', 'attempt': 1})
+    original = httpx.Client
+    saved = {'status': status, 'stage_results': {'ocr': {}}, 'attempt': 2}
+    monkeypatch.setattr(extraction, 'internal_client', lambda **kw: original(
+        transport=httpx.MockTransport(lambda req: httpx.Response(200, json=saved)), **kw))
+    assert extraction.extract_fields({}, 'invoice', 'job') == saved

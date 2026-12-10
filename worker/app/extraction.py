@@ -44,7 +44,7 @@ def extract_fields(ocr: dict, document_type: str, request_id: str, *, lease=None
             json={'worker_id': context['worker_id'], 'attempt': context['attempt']})
     response.raise_for_status()
     saved = response.json()
-    if saved['status'] == 'failed':
+    if saved['status'] == 'failed' or 'structure' not in saved['stage_results']:
         # The gateway already persisted this failure; the worker must not overwrite it.
         return saved
     return saved['stage_results']['structure']

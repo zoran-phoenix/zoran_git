@@ -1,0 +1,28 @@
+.................................                                        [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.11/site-packages/_pytest/config/__init__.py:1636
+  /app/worker/.venv/lib/python3.11/site-packages/_pytest/config/__init__.py:1636: PytestConfigWarning: Unknown config option: cache_dir
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_jobs.py::test_real_run_preserves_ocr_and_blocks_structure
+tests/test_jobs.py::test_real_run_preserves_ocr_and_blocks_structure
+  <frozen importlib._bootstrap>:241: DeprecationWarning: builtin type SwigPyPacked has no __module__ attribute
+
+tests/test_jobs.py::test_real_run_preserves_ocr_and_blocks_structure
+tests/test_jobs.py::test_real_run_preserves_ocr_and_blocks_structure
+  <frozen importlib._bootstrap>:241: DeprecationWarning: builtin type SwigPyObject has no __module__ attribute
+
+tests/test_jobs.py::test_real_run_preserves_ocr_and_blocks_structure
+  <frozen importlib._bootstrap>:241: DeprecationWarning: builtin type swigvarlink has no __module__ attribute
+
+tests/test_jobs.py::test_real_run_preserves_ocr_and_blocks_structure
+  /app/worker/.venv/lib/python3.11/site-packages/setuptools/command/easy_install.py:41: DeprecationWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html
+    import pkg_resources
+
+tests/test_jobs.py::test_real_run_preserves_ocr_and_blocks_structure
+  /app/worker/.venv/lib/python3.11/site-packages/paddleocr/ppocr/postprocess/rec_postprocess.py:1227: DeprecationWarning: invalid escape sequence '\W'
+    noletter = "[\W_^\d]"
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+33 passed, 8 warnings in 105.42s (0:01:45)

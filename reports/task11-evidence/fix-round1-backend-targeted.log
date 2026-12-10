@@ -1,0 +1,17 @@
+   Building app @ file:///app/backend
+      Built app @ file:///app/backend
+Uninstalled 1 package in 0.63ms
+Installed 1 package in 0.54ms
+Bytecode compiled 3635 files in 156ms
+........................................................................ [ 79%]
+...................                                                      [100%]
+=============================== warnings summary ===============================
+../.venv/lib/python3.14/site-packages/anyio/pytest_plugin.py:14
+  /app/.venv/lib/python3.14/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+91 passed, 1 warning in 10.39s

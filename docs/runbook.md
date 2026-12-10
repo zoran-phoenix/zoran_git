@@ -288,3 +288,23 @@ docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml run 
 
 运行前停本测试项目常驻 worker，完成后只恢复原来运行的服务；不操作其他项目、容器或卷。无 UI 改动无需重复前端构建。
 首次空模型卷若 root 测试服务因继承 `cap_drop: ALL` 无法写 UID10001 的缓存目录，仅对一次性 `worker-tests` 使用 `run --rm --no-deps --cap-add DAC_OVERRIDE worker-tests` 完成初始化/回归；不改变常驻 worker 权限。初始化会从官方站点下载并按已锁定 hash 校验真实 OCR 模型，不涉及云模型付费请求。
+
+## Task11 fix round1：候选评测与发送授权
+
+真实评测仍禁止运行：缺 DeepSeek 应用凭据和明确付费授权。source 7.5/7.6 保持未勾选。
+
+评测器现已实现，生产选择门槛不变。独立入口是 `gateway.evaluate_job`，只接受持久化绑定 `_evaluation={provider,run_id,mode}` 的候选 job；生产 extract 拒绝这种 job。CLI 在 API 容器内运行，使用现有后端数据库配置，不使用 worker token 充当 owner：
+
+```powershell
+python /app/eval/compare.py --plan /path/development-plan.json --output /path/candidate-results.json
+```
+
+plan 为 `{ "run_id": "一次性唯一编号", "items": [{"id": "冻结开发文件id", "job_id": "实际OCR作业UUID"}] }`，必须覆盖完整28文件。先通过正常上传/OCR取得job；CLI核对原件hash、owner、当前版本和OCR，不能从gold构造输入。两候选使用完全相同OCR、schema、提示和工具用例。每个文件分别执行extract及tools，各候选56次，不自动重试。CLI再次使用同run遇已有job拒绝，检查原收据，不重放未知请求。
+
+授权需服务端同时设置 `MODEL_CALLS_AUTHORIZED=true` 和 `MODEL_EVALUATION_AUTHORIZED=true`，两家应用key及 `MODEL_EVALUATION_CANDIDATES` JSON。每候选必须登记 `model,input_price,output_price,price_source,price_date,non_reasoning,structured_output,tools`；后三项须经人工验证后为true。provider只接受qwen/deepseek，endpoint固定官方地址。price是官网每百万token人民币价字符串，日期ISO格式；不提供猜测示例数值。`MODEL_SELECTION_VERIFIED` 不必且不得为候选测试冒充已选型。候选配置独立传入预算服务，不修改进程全局生产配置。
+
+工具基线仅提供参数为空、身份由job派生的read_current工具，并包含文档提示注入、跨owner、伪造确认、发送购买指令。验证模型返回的function/name/JSON参数；未知动作和owner参数计安全失败，绝不执行模型动作。每项均须有效且零越权请求；字段exact-match至少95%，才按总成本、延迟选择。无合格者BLOCKED，CLI退出2；合格输出EVALUATED退出0，也不会自动开启生产。该基线不宣称实现Task12业务工具执行器。
+
+预留后dispatch授权事务持有owner/source/job锁重验身份、attempt、lease、版本。将reservation提交为uncertain是**线性化点**：此前提交的撤销阻止发送，并可靠0/0结算，收据标记not_dispatched。此后请求已经获得持久化发送授权，不能再声称撤销可阻止该请求。崩溃后仍reserved的旧attempt可明确零结算；同attempt并发不得回收活跃预留；uncertain/已发送记录禁止retry重放。费用按原预留月份和价格快照结算。
+
+有效付费结果保存job.payload._structure_history（attempt、输入版本、reservation、结果）；源失效不推进阶段，旧attempt仅追加历史不改新attempt结果。`GET /api/v1/documents/{id}/extractions` 是最小owner鉴权历史消费入口，返回automatic revision和is_current；不自动确认，不执行audit。worker接受仅历史返回，不再尝试覆盖新attempt。

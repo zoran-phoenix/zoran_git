@@ -62,3 +62,27 @@ def download_original(session: SessionDep, actor: BusinessUser, document_id: UUI
             "X-Content-Type-Options": "nosniff",
         },
     )
+
+
+@router.get("/{document_id}/extractions")
+def extraction_history(session: SessionDep, actor: BusinessUser, document_id: UUID):
+    from uuid import uuid5
+
+    from app.domain.documents.schemas import ExtractionRevisionView
+    from app.domain.jobs.models import Job
+    from app.domain.jobs.service import is_current
+
+    document = owned_document(session, actor, document_id)
+    job = session.get(Job, document.job_id, populate_existing=True)
+    records = []
+    for entry in job.payload.get("_structure_history", []):
+        result = entry["result"]
+        revision = ExtractionRevisionView(id=uuid5(job.id, str(entry["attempt"])),
+            document_id=document.id, document_type=document.document_type,
+            document_version=result["document_version"], version=entry["attempt"],
+            modified_by=None, origin="automatic", fields=result["fields"], details=result["details"])
+        records.append({"attempt": entry["attempt"], "reservation_id": entry["reservation_id"],
+            "input_versions": entry["input_versions"], "revision": revision.model_dump(mode="json"),
+            "is_current": is_current(session, job) and job.attempt == entry["attempt"]
+                and job.stage_results.get("structure") == result})
+    return records

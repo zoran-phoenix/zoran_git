@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     MODEL_OUTPUT_CNY_PER_MILLION: Decimal | None = None
     MODEL_MAX_OUTPUT_TOKENS: int = 4096
     MODEL_TIMEOUT_SECONDS: int = 60
+    MODEL_EVALUATION_AUTHORIZED: bool = False
+    MODEL_EVALUATION_CANDIDATES: dict[str, dict] = {}
     MODEL_SELECTION_VERIFIED: bool = False
     MODEL_CALLS_AUTHORIZED: bool = False
     MODEL_PRICE_SOURCE: str | None = None

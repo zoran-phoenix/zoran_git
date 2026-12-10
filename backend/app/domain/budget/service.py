@@ -39,15 +39,15 @@ def estimate_input_tokens(serialized_input: str) -> int:
     return len(serialized_input.encode("utf-8"))
 
 
-def model_configuration() -> tuple:
+def model_configuration(configuration=settings) -> tuple:
     prices = (
-        settings.MODEL_INPUT_CNY_PER_MILLION,
-        settings.MODEL_OUTPUT_CNY_PER_MILLION,
+        configuration.MODEL_INPUT_CNY_PER_MILLION,
+        configuration.MODEL_OUTPUT_CNY_PER_MILLION,
     )
     if (
-        settings.MODEL_PROVIDER not in ENDPOINTS
-        or not settings.MODEL_NAME
-        or not settings.MODEL_NAME.strip()
+        configuration.MODEL_PROVIDER not in ENDPOINTS
+        or not configuration.MODEL_NAME
+        or not configuration.MODEL_NAME.strip()
         or any(
             not isinstance(p, Decimal)
             or not p.is_finite()
@@ -56,13 +56,13 @@ def model_configuration() -> tuple:
             or p >= Decimal("1e12")
             for p in prices
         )
-        or type(settings.MODEL_MAX_OUTPUT_TOKENS) is not int
-        or not 0 < settings.MODEL_MAX_OUTPUT_TOKENS <= 2147483647
-        or type(settings.MODEL_TIMEOUT_SECONDS) is not int
-        or settings.MODEL_TIMEOUT_SECONDS <= 0
+        or type(configuration.MODEL_MAX_OUTPUT_TOKENS) is not int
+        or not 0 < configuration.MODEL_MAX_OUTPUT_TOKENS <= 2147483647
+        or type(configuration.MODEL_TIMEOUT_SECONDS) is not int
+        or configuration.MODEL_TIMEOUT_SECONDS <= 0
     ):
         raise HTTPException(503, "模型或人民币价格未配置或无效")
-    return settings.MODEL_PROVIDER, settings.MODEL_NAME, *prices
+    return configuration.MODEL_PROVIDER, configuration.MODEL_NAME, *prices
 
 
 def cost(
@@ -112,6 +112,7 @@ def reserve_usage(
     request_id: UUID,
     estimated_input_tokens: int,
     max_output_tokens: int,
+    *, configuration=settings,
 ) -> ReservationView:
     check_actor(session, actor, lock=True)
     if not isinstance(request_id, UUID) or any(
@@ -134,8 +135,8 @@ def reserve_usage(
         result = reservation_view(existing)
         session.commit()
         return result
-    provider, model, input_price, output_price = model_configuration()
-    if max_output_tokens > settings.MODEL_MAX_OUTPUT_TOKENS:
+    provider, model, input_price, output_price = model_configuration(configuration)
+    if max_output_tokens > configuration.MODEL_MAX_OUTPUT_TOKENS:
         raise HTTPException(422, "输出 token 超过配置上限")
     month = lock_month(session, current_month())
     amount = cost(estimated_input_tokens, max_output_tokens, input_price, output_price)
@@ -162,7 +163,7 @@ def reserve_usage(
         provider=provider,
         model=model,
         endpoint=ENDPOINTS[provider],
-        timeout_seconds=settings.MODEL_TIMEOUT_SECONDS,
+        timeout_seconds=configuration.MODEL_TIMEOUT_SECONDS,
         input_price=input_price,
         output_price=output_price,
         reserved=amount,

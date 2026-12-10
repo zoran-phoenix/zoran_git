@@ -29,3 +29,9 @@ worker structure 阶段通过内部认证 API gateway 调用；gateway 从 job �
 5. 补独立验收证据、单一生产配置及后续 audit/修订消费链验证。当前 structure 输出存 job.stage_results；audit worker 尚未实现，不能宣称完整审核成功。
 
 OpenSpec source 7.5、7.6 保持未勾选。
+
+## Fix round1 更新
+
+双候选执行器现已实现：`eval/compare.py --plan ... --output ...`，调用job绑定的`evaluate_job`并复用原子预算、owner/attempt/lease/version检查；独立评测授权不会放宽生产选型门槛。完整操作和配置见docs/runbook.md末节。两候选同开发OCR/提示/schema，分别执行字段提取及带恶意指令的受限工具参数基线；评分至少95%且工具参数全有效、零越权请求，合格者按成本、延迟选一个。失败或未授权退出2。测试替身只证明可执行控制流和边界，不能作为真实指标。
+
+原“只实现BLOCKED stub”“尚需实现候选入口”描述为BASE状态，已由本节取代。真实状态仍BLOCKED，无实际版本/价格认证、真实收据或赢家，不开启生产。完整audit仍Task12，最小提取历史读取已实现。source7.5/7.6保持未勾选。
