@@ -7,9 +7,9 @@ from fastapi import HTTPException, UploadFile
 from sqlmodel import Session, select
 
 from app.core.config import settings
-from app.domain.documents.files import MAX_FILE, validate_file
+from app.domain.documents.files import MAX_FILE, CellFormatError, validate_file
 from app.domain.imports.models import ImportPreflight
-from app.domain.imports.parser import parse_workbook
+from app.domain.imports.parser import SHEETS, parse_workbook
 from app.domain.imports.schemas import ImportErrorView, ImportPreview, ImportResult
 from app.domain.shipments.models import Shipment
 from app.domain.shipments.schemas import ShipmentInput
@@ -47,6 +47,11 @@ def preflight_import(session: Session, actor: User, upload: UploadFile) -> Impor
         try:
             validate_file(path, ".xlsx", "shipment")
             shipments, errors, order_rows = parse_workbook(path)
+        except CellFormatError as exc:
+            sheet = exc.sheet
+            labels = list(SHEETS[sheet]) if sheet in SHEETS else []
+            field = labels[exc.column - 1] if exc.column <= len(labels) else f"第{exc.column}列"
+            errors = [ImportErrorView(sheet=sheet, row=exc.row, field=field, message=exc.detail)]
         except HTTPException as exc:
             if exc.status_code != 422:
                 raise

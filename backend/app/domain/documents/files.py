@@ -1,5 +1,6 @@
 import hashlib
 import json
+import re
 import struct
 import warnings
 from pathlib import Path, PurePosixPath
@@ -10,6 +11,7 @@ from zipfile import BadZipFile, ZipFile
 from defusedxml import ElementTree as SafeET
 from defusedxml.common import DefusedXmlException
 from fastapi import HTTPException, UploadFile
+from openpyxl.utils.datetime import from_ISO8601
 from PIL import Image, UnidentifiedImageError
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
@@ -28,6 +30,9 @@ MAX_PAGES = 20
 MAX_PIXELS = 25_000_000
 MAX_UNPACKED = 50 * 1024 * 1024
 MAX_ROWS = 5000
+MAX_SHEET_ROW = 100_000
+MAX_SHEET_COLUMN = 1024
+MAX_EXPANDED_CELLS = 2_000_000
 MAX_XML_NODES = 2_000_000
 MAX_XML_DEPTH = 64
 MAX_XML_TEXT = 128 * 1024 * 1024
@@ -49,6 +54,12 @@ MEDIA = {
     ".png": "image/png",
     ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 }
+
+
+class CellFormatError(HTTPException):
+    def __init__(self, sheet, row, column):
+        super().__init__(422, "Excel 单元格编码无效")
+        self.sheet, self.row, self.column = sheet, row, column
 
 
 class BoundedXMLParser(SafeET.DefusedXMLParser):
@@ -89,16 +100,44 @@ class WorkbookXML:
         self.first_cells = {}
         self.marker_strings = set()
         self.workbook_declared = False
+        self.expanded_cells = 0
+        self.cell_errors = []
 
     def part(self, name):
         self.name = name
         self.stack = []
-        self.header = self.row_data = False
+        self.header = 0
+        self.row_data = False
         self.cell = None
         self.capture = None
         self.value = []
         self.value_size = 0
         self.content_types_root = False
+        self.row_index = self.column_index = self.max_row = self.max_column = 0
+        self.formula = False
+
+    def bound_coordinates(self, row, column):
+        if row < 1 or column < 1:
+            reject("Excel 坐标无效")
+        if row > MAX_SHEET_ROW or column > MAX_SHEET_COLUMN:
+            reject("Excel 行列坐标超限", 413)
+        previous = self.max_row * self.max_column
+        self.max_row = max(self.max_row, row)
+        self.max_column = max(self.max_column, column)
+        self.expanded_cells += self.max_row * self.max_column - previous
+        if self.expanded_cells > MAX_EXPANDED_CELLS:
+            reject("Excel 展开单元格规模超限", 413)
+
+    def coordinate(self, value):
+        match = re.fullmatch(r"([A-Z]{1,3})([1-9][0-9]{0,9})", value)
+        if match is None:
+            reject("Excel 行列坐标超限或无效", 413)
+        column = 0
+        for letter in match[1]:
+            column = column * 26 + ord(letter) - ord("A") + 1
+        row = int(match[2])
+        self.bound_coordinates(row, column)
+        return row, column
 
     def start(self, tag, attrs):
         local = tag.rsplit("}", 1)[-1]
@@ -151,13 +190,27 @@ class WorkbookXML:
             self.value = []
             self.value_size = 0
         if self.name.startswith("xl/worksheets/"):
+            if local == "dimension":
+                for value in attrs.get("ref", "A1").split(":"):
+                    self.coordinate(value)
             if local == "row":
+                self.row_index = int(attrs.get("r", self.row_index + 1))
+                self.column_index = 0
+                self.bound_coordinates(self.row_index, 1)
                 self.row_data = False
             if local == "c":
+                self.column_index += 1
+                self.cell_row = self.row_index
+                if attrs.get("r"):
+                    self.cell_row, self.column_index = self.coordinate(attrs["r"])
+                self.bound_coordinates(self.cell_row, self.column_index)
                 self.cell = (attrs.get("r"), attrs.get("t"))
+                self.formula = False
                 self.capture = "c"
                 self.value = []
                 self.value_size = 0
+            if local == "f":
+                self.formula = True
 
     def account(self, size):
         self.text_size += size
@@ -189,17 +242,29 @@ class WorkbookXML:
             self.value = []
         if local == "c" and self.cell is not None:
             value = "".join(self.value)
+            if value and not self.formula:
+                try:
+                    kind = self.cell[1] or "n"
+                    if kind == "n":
+                        float(value) if any(c in value for c in ".eE") else int(value)
+                    elif kind in {"b", "s"}:
+                        int(value)
+                    elif kind == "d":
+                        from_ISO8601(value)
+                except (ValueError, OverflowError):
+                    if not self.cell_errors:
+                        self.cell_errors.append((self.name, self.cell_row, self.column_index))
             self.row_data |= bool(value)
             if self.cell[0] == "A1":
                 self.first_cells[self.name] = (self.cell[1], value)
             self.cell = self.capture = None
             self.value = []
         if local == "row" and self.name.startswith("xl/worksheets/") and self.row_data:
-            if self.header:
+            if self.header >= (2 if self.order_import else 1):
                 self.data_rows += 1
-                if self.data_rows > MAX_ROWS + (3 if self.order_import else 0):
+                if self.data_rows > MAX_ROWS:
                     reject("Excel 总数据行超过 5000", 413)
-            self.header = True
+            self.header += 1
         self.stack.pop()
 
     def close(self):
@@ -307,6 +372,11 @@ def check_xlsx_archive(path: Path, document_type: str, *, frozen_template=False)
         if not target.workbook_declared:
             reject("缺少有效的 XLSX 工作簿内容类型声明")
         target.validate_template()
+        if target.cell_errors:
+            part, row, column = target.cell_errors[0]
+            sheet = next((name for name, relation in target.sheets.items()
+                if target.relationships.get(relation) == part), part)
+            raise CellFormatError(sheet, row, column)
 
 
 def validate_file(path: Path, suffix: str, document_type: str) -> str:

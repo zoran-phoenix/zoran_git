@@ -351,6 +351,8 @@ PDF 使用 pdfjs-dist 5.4.449 页 canvas 与 OCR viewBox 区域叠加，原件�
 
 ## Task13 固定 Excel 订单导入
 
+上传流式检查在 openpyxl 之前限制每表行坐标≤100000、列坐标≤1024，所有表的最大行×最大列展开预算累计≤2000000；包含 dimension 声明、空白及隐式坐标，超限返回413。这与实际数据总行数≤5000独立，合理空行与模板格式行不计作数据。订单三表各跳过两个非空模板/表头行，普通单证各跳过一个。非法数值、布尔、日期 XML 编码在文件边界返回带 sheet/row/field 的预检错误；结构性 ShipmentInput 错误映射回包裹、商品及装箱来源行。
+
 先执行 `docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml run --rm api uv run alembic upgrade head`，迁移至 `d13000000013`。重启 API，使常驻服务加载最新路由；重新 `build frontend` 并 `up -d --no-deps frontend`，不能只刷新旧镜像。
 
 发货任务列表的“Excel 订单导入”提供模板下载、文件选择、上传预检和确认。三表字段及合成示例见 `samples/templates/README.md`。预检返回服务器编号、SHA256、订单数及 sheet/row/field 错误；有任何错误不显示确认按钮。修改文件立即废弃页面旧预检，需再次上传；上传及确认 pending 禁止更换文件。确认仅提交 preflight_id，不接受客户端解析结果或 owner。

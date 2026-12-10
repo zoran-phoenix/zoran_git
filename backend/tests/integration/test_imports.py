@@ -286,7 +286,87 @@ def test_same_reference_allowed_for_different_owner(db, actor):
     assert len(owned(db, other)) == 2
 
 
-def test_sparse_far_row_rejected_before_openpyxl_iteration(db, actor):
-    result = preview(db, actor, lambda w: setattr(w["包裹"]["A1048576"], "value", "far"))
-    assert result.errors
+@pytest.mark.parametrize("payload", [
+    b'<row r="1000000000"/>',
+    b'<row r="3"><c r="A1000000000"/></row>',
+    b'<row r="3"><c r="ZZZZ3"/></row>',
+    b'<row r="100000"><c r="ALL100000"/></row>',
+])
+def test_sparse_far_row_rejected_before_openpyxl_iteration(db, actor, monkeypatch, payload):
+    from app.domain.imports import parser
+    from app.domain.imports.service import preflight_import
+    from tests.api.test_files import replace_zip
+
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("unsafe workbook reached openpyxl")
+    monkeypatch.setattr(parser, "load_workbook", forbidden)
+    content = replace_zip(workbook_bytes(), "xl/worksheets/sheet2.xml",
+        b'<worksheet><sheetData>' + payload + b'</sheetData></worksheet>')
+    with pytest.raises(HTTPException) as exc:
+        preflight_import(db, actor, UploadFile(filename="orders.xlsx", file=BytesIO(content)))
+    assert exc.value.status_code == 413
+    assert owned(db, actor) == []
+
+
+@pytest.mark.parametrize("kind,value", [("n", "oops"), ("n", "1e999999999x"), ("b", "oops"), ("d", "oops")])
+def test_malformed_cell_encoding_is_located(db, actor, kind, value):
+    from zipfile import ZipFile
+
+    from app.domain.imports.service import preflight_import
+    from tests.api.test_files import replace_zip
+
+    content = workbook_bytes()
+    with ZipFile(BytesIO(content)) as archive:
+        xml = archive.read("xl/worksheets/sheet2.xml")
+    xml = xml.replace(b'<c r="C3" t="inlineStr"><is><t>20</t></is></c>',
+        f'<c r="C3" t="{kind}"><v>{value}</v></c>'.encode())
+    result = preflight_import(db, actor, UploadFile(filename="orders.xlsx", file=BytesIO(
+        replace_zip(content, "xl/worksheets/sheet2.xml", xml))))
+    assert [(e.sheet, e.row, e.field) for e in result.errors] == [("包裹", 3, "长cm")]
+    with pytest.raises(HTTPException):
+        confirm(db, actor, result.id)
+    assert owned(db, actor) == []
+
+
+def test_unpacked_package_error_points_to_source_row(db, actor):
+    result = preview(db, actor, lambda w: w["包裹"].append(["000123", "03", "20", "15", "10", "1"]))
+    assert [(e.sheet, e.row, e.field) for e in result.errors] == [("包裹", 7, "包裹号")]
+
+
+def test_reasonable_blank_rows_and_template_formatting_are_allowed(db, actor):
+    def mutate(w):
+        w["包裹"].insert_rows(3, 6000)
+        w["包裹"]["A10000"].number_format = "@"
+    assert preview(db, actor, mutate).errors == []
+
+
+def test_programming_error_is_not_converted_to_preview(db, actor, monkeypatch):
+    from app.domain.imports import service
+
+    def broken(_path):
+        raise RuntimeError("programming error")
+    monkeypatch.setattr(service, "parse_workbook", broken)
+    with pytest.raises(RuntimeError, match="programming error"):
+        preview(db, actor)
+
+
+@pytest.mark.parametrize("group,index,key,value,sheet,row,field", [
+    ("packages", 1, "actual_weight_kg", "0", "包裹", 4, "实重kg"),
+    ("items", 0, "unit_price", "0", "商品装箱明细", 3, "单价USD"),
+    ("allocations", 1, "quantity", "0", "商品装箱明细", 4, "装箱数"),
+    ("allocations", 1, "item_id", None, "商品装箱明细", 4, "SKU"),
+    ("allocations", 1, "package_id", None, "商品装箱明细", 4, "包裹号"),
+])
+def test_final_validation_preserves_nested_source(db, actor, monkeypatch, group, index, key, value, sheet, row, field):
+    from app.domain.imports import parser
+
+    real_validate = parser.ShipmentInput.model_validate
+    def validate(order):
+        # Exercise real ShipmentInput errors at the final parser boundary.
+        order[group][index][key] = uuid4() if value is None else value
+        return real_validate(order)
+    monkeypatch.setattr(parser.ShipmentInput, "model_validate", validate)
+    result = preview(db, actor)
+    assert any((e.sheet, e.row, e.field) == (sheet, row, field) for e in result.errors)
+    assert all(e.sheet != "发货任务" for e in result.errors)
     assert owned(db, actor) == []

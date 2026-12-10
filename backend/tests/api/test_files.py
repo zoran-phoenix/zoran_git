@@ -532,6 +532,66 @@ def test_sparse_worksheet_counts_data_not_row_index(client, business_accounts):
     assert response.status_code == 202, response.text
 
 
+@pytest.mark.parametrize("payload", [
+    b'<row r="1000000000"/>',
+    b'<row r="3"><c r="A1000000000"/></row>',
+    b'<row r="3"><c r="ZZZZ3"/></row>',
+    b'<dimension ref="A1:XFD1048576"/>',
+    b'<row r="100000"><c r="ALL100000"/></row>',
+])
+def test_sparse_coordinates_rejected_during_feed(payload):
+    from fastapi import HTTPException
+
+    from app.domain.documents.files import BoundedXMLParser, WorkbookXML
+
+    target = WorkbookXML("invoice")
+    target.part("xl/worksheets/sheet1.xml")
+    parser = BoundedXMLParser(target)
+    parser.feed(b'<worksheet><sheetData>')
+    with pytest.raises(HTTPException) as exc:
+        parser.feed(payload)
+    assert exc.value.status_code == 413
+
+
+def test_expansion_budget_accumulates_across_sheets(monkeypatch):
+    from fastapi import HTTPException
+
+    from app.domain.documents import files
+
+    monkeypatch.setattr(files, "MAX_EXPANDED_CELLS", 100)
+    target = files.WorkbookXML("invoice")
+    target.part("xl/worksheets/sheet1.xml")
+    parser = files.BoundedXMLParser(target)
+    parser.feed(b'<worksheet><row r="10"><c r="E10"/></row></worksheet>')
+    parser.close()
+    target.part("xl/worksheets/sheet2.xml")
+    parser = files.BoundedXMLParser(target)
+    parser.feed(b'<worksheet><row r="10"><c r="E10"/>')
+    with pytest.raises(HTTPException) as exc:
+        parser.feed(b'<c/>')  # Implicit sixth column exceeds the cumulative budget.
+    assert exc.value.status_code == 413
+
+
+@pytest.mark.parametrize("rows,status", [(5000, None), (5001, 413)])
+def test_shipment_actual_data_row_limit(tmp_path, rows, status):
+    from fastapi import HTTPException
+
+    from app.domain.documents.files import validate_file
+
+    data = replace_zip(xlsx(0), "xl/worksheets/sheet1.xml",
+        b'<worksheet><sheetData><row><c t="str"><v>marker</v></c></row>'
+        b'<row><c t="str"><v>header</v></c></row>' +
+        b'<row><c><v>1</v></c></row>' * rows + b'</sheetData></worksheet>')
+    path = tmp_path / "orders.xlsx"
+    path.write_bytes(data)
+    if status:
+        with pytest.raises(HTTPException) as exc:
+            validate_file(path, ".xlsx", "shipment")
+        assert exc.value.status_code == status
+    else:
+        validate_file(path, ".xlsx", "shipment")
+
+
 @pytest.mark.parametrize(
     "part",
     [

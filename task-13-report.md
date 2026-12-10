@@ -34,3 +34,23 @@ UI 复用现有组件、白黑蓝及 lucide；有错误无确认按钮，换文�
 已通过的全量后仅整理导入顺序并增加任务/浏览器断言，相关测试重新通过，无产品语义修改。worker 无变更，不重跑其全套。未触碰其他容器、卷或秘密；API 已 restart 使用当前挂载代码，DB/API healthy，frontend 新镜像常驻 http://127.0.0.1:18010 。
 
 保留关注：真实模型/完整 Excel 独立集未授权未执行，9.4 不能宣称完成；预检文件保留于 uploads，无本任务之外的自动清理。既有第三方 pytest 弃用警告尚存。控制器按用户要求另派独立 review，本实施没有自派 reviewer。没有已知停放的功能缺陷。
+
+## Task13 fixround1（BASE 7f87d72）
+
+独立实施，无子代理。全文读取本目录 `.superpowers/sdd/2026-12-08-build-logistics-agent-demo/task-13-review-result.md` 三项 Important、同目录 brief 和根报告；未读巨型历史或全计划。根目录不存在用户连写的 `task-13-review-result.md3Important`，已定位实际评审文件。先查 GitHub openpyxl 成熟 reader（https://github.com/ericgazoni/openpyxl/blob/master/openpyxl/reader/worksheet.py），再检查已安装 openpyxl WorkSheetParser.parse_cell，沿用现有安全流式检查和依赖，没有引入新库。
+
+修复范围：
+- 共享 WorkbookXML 对显式/隐式 row、cell、dimension 限制行坐标100000、列坐标1024及跨表累计最大行×最大列2000000预算，feed 阶段即拒绝，空行也检查。实际数据5000限制独立保留；订单每表两行模板/表头、普通单证一行。合理6000空行和10000行格式空白通过。
+- 流式单元格结束处仅捕获数值/布尔/共享字符串整数/日期解码的 ValueError、OverflowError，保存首个编码错误位置；继续完成所有安全检查后通过 workbook relationships 解析真实表名，再由订单文件边界返回定位错误。没有包围业务代码的宽泛异常处理；RuntimeError 注入测试证明编程错误冒泡。
+- 保存包裹、唯一商品、每条 allocation 的来源行，按 ShipmentInput issue.loc 的集合、索引和字段映射具体 sheet/row/中文字段。无装箱包裹实际第7行定位为包裹/7/包裹号；最终真实校验器的 package/item/allocation 数量与引用错误均覆盖。
+
+下列命令统一前缀 `docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml`，真实PG测试严格串行，未调用真实模型，未操作其他项目容器/卷或读取秘密。
+
+- TDD RED：`run --rm api uv run pytest tests/integration/test_imports.py -q -k 'sparse_far or malformed_cell or unpacked_package or reasonable_blank or programming_error'` → 9 failed、2 passed。4种恶意坐标/展开测试在 load_workbook 入口用失败哨兵拦截，证明旧代码提前拒绝缺失，未执行耗尽遍历；4种 n/b/d 畸形值抛解码异常；未装箱包裹错误定位订单行。
+- GREEN 初轮：`run --rm api uv run pytest tests/integration/test_imports.py tests/api/test_files.py -q` → 148 passed，32.04s。
+- 补5000/5001精确边界时对旧宽限逻辑做回退验证：`run --rm api uv run pytest tests/api/test_files.py -q -k shipment_actual` → 1 failed、1 passed（5001未拒绝），随后恢复严格5000实现。新增共享 feed/累计预算/隐式列检查 → 8 passed。静态检查初跑发现导入排序及3个测试未用参数，已修正，无产品逻辑失败。
+- 最终定向：`run --rm api uv run pytest tests/integration/test_imports.py tests/api/test_files.py -q` → **161 passed**，32.64s，覆盖既有上传安全全部测试及PG并发/原子性。
+- 最终静态：`exec -T api uv run ruff check app/domain/documents/files.py app/domain/imports/parser.py app/domain/imports/service.py tests/integration/test_imports.py tests/api/test_files.py` → All checks passed；`git diff --check` → 通过。
+- 共享函数变动后 backend 全套仅一次：`run --rm api uv run pytest -q` → **600 passed**，102.20s，0 skipped，覆盖 audits 及冻结Excel既有调用方。仅1个既有 anyio CallSpec2 弃用警告。
+
+自审：核对 validate_file/check_xlsx 所有调用方、ZIP顺序无关的关系映射、跨表预算不会在 part 重置、空/隐式坐标参与预算、实际非空行不与坐标混算、错误预检禁止确认及无订单写入。只暂存本轮三个生产文件、两个测试文件、runbook和本报告。UI未改，按要求未重复build/browser；worker未改不重跑。没有真实模型或完整独立集验收结论。资源策略是明确支持边界，异常宽/远表会413，不能当通用Excel兼容性承诺；已写入runbook。独立 scoped review 由控制器另行执行，本轮不自派reviewer、不将自审冒充独立review。

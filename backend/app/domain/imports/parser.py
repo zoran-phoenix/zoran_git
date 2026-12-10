@@ -113,6 +113,7 @@ def parse_workbook(path: Path) -> tuple[list[ShipmentInput], list[ImportErrorVie
         package_maps = {}
         item_maps = {}
         item_rows = {}
+        sources = {}
         for number, row in rows["发货任务"]:
             ref = row["order_reference"]
             if ref in orders:
@@ -121,6 +122,7 @@ def parse_workbook(path: Path) -> tuple[list[ShipmentInput], list[ImportErrorVie
             orders[ref] = {**row, "items": [], "packages": [], "allocations": []}
             order_rows[ref] = number
             package_maps[ref], item_maps[ref] = {}, {}
+            sources[ref] = {"packages": [], "items": [], "allocations": []}
         if not orders:
             error("发货任务", 3, "订单号", "至少填写一笔订单")
         for number, row in rows["包裹"]:
@@ -132,6 +134,7 @@ def parse_workbook(path: Path) -> tuple[list[ShipmentInput], list[ImportErrorVie
             else:
                 package = {"id": uuid4(), **{k: v for k, v in row.items() if k != "order_reference"}}
                 orders[ref]["packages"].append(package)
+                sources[ref]["packages"].append(number)
                 package_maps[ref][box] = package
         pairs = set()
         totals = {}
@@ -156,11 +159,13 @@ def parse_workbook(path: Path) -> tuple[list[ShipmentInput], list[ImportErrorVie
                 item = {"id": uuid4(), **attributes}
                 item_maps[ref][sku] = item
                 orders[ref]["items"].append(item)
+                sources[ref]["items"].append(number)
                 item_rows[(ref, sku)] = number
                 totals[(ref, sku)] = Decimal(0)
             totals[(ref, sku)] += row["packed"]
             orders[ref]["allocations"].append({"id": uuid4(), "item_id": item["id"],
                 "package_id": package_maps[ref][box]["id"], "quantity": row["packed"]})
+            sources[ref]["allocations"].append(number)
         for (ref, sku), total in totals.items():
             if total != item_maps[ref][sku]["quantity"]:
                 error("商品装箱明细", item_rows[(ref, sku)], "装箱数", "装箱合计必须等于商品总数")
@@ -170,7 +175,19 @@ def parse_workbook(path: Path) -> tuple[list[ShipmentInput], list[ImportErrorVie
                 parsed.append(ShipmentInput.model_validate(order))
             except ValidationError as exc:
                 for issue in exc.errors():
-                    error("发货任务", order_rows[ref], "订单号", issue["msg"])
+                    loc = issue["loc"]
+                    sheet, number, key = "发货任务", order_rows[ref], "order_reference"
+                    if loc and loc[0] in sources[ref]:
+                        group = loc[0]
+                        sheet = "包裹" if group == "packages" else "商品装箱明细"
+                        number = sources[ref][group][loc[1]] if len(loc) > 1 else 3
+                        key = loc[2] if len(loc) > 2 else "reference" if group == "packages" else "sku"
+                        if group == "allocations":
+                            key = {"quantity": "packed", "item_id": "sku", "package_id": "reference"}.get(key, key)
+                    elif loc:
+                        key = loc[0]
+                    field = next(label for label, value in SHEETS[sheet].items() if value == key)
+                    error(sheet, number, field, issue["msg"])
         return parsed if not errors else [], errors, order_rows
     finally:
         workbook.close()
