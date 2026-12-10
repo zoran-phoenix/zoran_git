@@ -10,7 +10,7 @@ class Job(SQLModel, table=True):
         CheckConstraint(
             "status IN ('pending','running','succeeded','failed','interrupted')"
         ),
-        CheckConstraint("stage IN ('ocr','structure','audit')"),
+        CheckConstraint("stage IN ('ocr','structure','audit','draft')"),
     )
     id: UUID = Field(default_factory=uuid4, primary_key=True)
     owner_id: UUID = Field(foreign_key="user.id", ondelete="CASCADE", index=True)

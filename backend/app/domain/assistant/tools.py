@@ -65,12 +65,8 @@ def execute(session, actor, shipment_id: UUID, name, data):
     if name == "read-tracking":
         return get_tracking(session, actor, source.id).model_dump(mode="json")
     if name == "read-drafts":
-        # Task17 will replace this entry with its owner-scoped draft service.
-        return {
-            "available": False,
-            "reason": "draft_service_not_provided",
-            "drafts": [],
-        }
+        from app.domain.drafts.service import list_drafts
+        return {"available": True, "drafts": [r.model_dump(mode="json") for r in list_drafts(session, actor, source.id)]}
     if name == "preview-change":
         if data.patch.kind == "shipment":
             valid = data.target_id == source.id

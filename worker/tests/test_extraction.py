@@ -31,6 +31,38 @@ def test_unconfigured_bridge_fails_before_context_access(monkeypatch):
         extraction.extract_fields({}, 'invoice', 'unused')
 
 
+def test_draft_bridge_only_passes_persisted_lease(monkeypatch):
+    from app import extraction
+    import json
+    monkeypatch.setenv('WORKER_API_TOKEN', 'offline-token')
+    original = httpx.Client
+    def handler(request):
+        assert str(request.url) == 'http://api:8000/api/v1/jobs/job-id/draft'
+        assert json.loads(request.content) == {'worker_id': 'worker', 'attempt': 2}
+        assert request.headers['X-Worker-Token'] == 'offline-token'
+        return httpx.Response(200, json={'status': 'failed', 'error_category': 'usage_unknown'})
+    monkeypatch.setattr(extraction, 'internal_client', lambda **kw: original(transport=httpx.MockTransport(handler), **kw))
+    assert extraction.draft_notification({'id': 'job-id', 'worker_id': 'worker', 'attempt': 2})['error_category'] == 'usage_unknown'
+
+
+def test_run_one_draft_uses_bridge_without_business_database_grants(queued, monkeypatch):
+    from app import extraction, jobs
+    from test_jobs import change, row
+    monkeypatch.setenv('WORKER_API_TOKEN', 'offline-token')
+    change("UPDATE job SET stage='draft' WHERE id=%s", (queued['job'],))
+    change("UPDATE job SET status='running',worker_id=%s,attempt=1,heartbeat=now() WHERE id=%s", (jobs.WORKER_ID, queued['job']))
+    lease = row(queued)
+    monkeypatch.setattr(jobs, 'claim', lambda: lease)
+    original = httpx.Client
+    def handler(request):
+        assert request.url.path.endswith(f"/{queued['job']}/draft")
+        change("UPDATE job SET status='failed',error_category='model_unavailable' WHERE id=%s", (queued['job'],))
+        return httpx.Response(200, json={'status': 'failed', 'error_category': 'model_unavailable'})
+    monkeypatch.setattr(extraction, 'internal_client', lambda **kw: original(transport=httpx.MockTransport(handler), **kw))
+    assert jobs.run_one()
+    assert row(queued)['error_category'] == 'model_unavailable'
+
+
 def test_context_rejects_another_workers_lease(queued, monkeypatch):
     from app import extraction, jobs
     from test_jobs import change

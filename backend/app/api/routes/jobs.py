@@ -45,3 +45,12 @@ def read_job(session: SessionDep, actor: BusinessUser, job_id: UUID):
 @router.post("/{job_id}/retry", response_model=JobView, status_code=202)
 def retry_processing(session: SessionDep, actor: BusinessUser, job_id: UUID):
     return retry_job(session, actor, job_id)
+
+
+@router.post("/{job_id}/draft", response_model=JobView, include_in_schema=False)
+def generate_notification(job_id: UUID, request: WorkerExtraction, session: SessionDep,
+                          x_worker_token: str | None = Header(default=None)):
+    if not settings.WORKER_API_TOKEN or not x_worker_token or not secrets.compare_digest(x_worker_token, settings.WORKER_API_TOKEN):
+        raise HTTPException(401, "Invalid internal worker token")
+    from app.domain.drafts.service import generate_job
+    return generate_job(session, job_id, request)

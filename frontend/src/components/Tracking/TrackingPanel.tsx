@@ -6,6 +6,7 @@ import { TrackingService } from "@/client"
 import { exitShipment } from "@/components/Shipments/ShipmentForm"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { DraftPanel } from "@/components/Drafts/DraftPanel"
 
 const statuses: Record<string, string> = {
   pending: "待发运",
@@ -41,6 +42,7 @@ export function TrackingPanel({
   const cache = useQueryClient()
   const [hours, setHours] = useState("24")
   const [transitioning, setTransitioning] = useState(false)
+  const [draftPending, setDraftPending] = useState(false)
   const result = useRef<HTMLDivElement>(null)
   // Keep the same request after transport failure; retries cannot advance twice.
   const pending = useRef<{ hours: number; request_id: string } | null>(null)
@@ -109,12 +111,12 @@ export function TrackingPanel({
             required
             value={hours}
             disabled={
-              advance.isPending || transitioning || pending.current !== null
+              draftPending || advance.isPending || transitioning || pending.current !== null
             }
             onChange={(event) => setHours(event.target.value)}
           />
         </label>
-        <Button type="submit" disabled={advance.isPending || transitioning}>
+        <Button type="submit" disabled={draftPending || advance.isPending || transitioning}>
           推进模拟时间
         </Button>
       </form>
@@ -213,6 +215,7 @@ export function TrackingPanel({
           ))}
         </div>
       )}
+      {data && <DraftPanel shipmentId={shipmentId} tracking={data} onPendingChange={setDraftPending} />}
     </section>
   )
 }

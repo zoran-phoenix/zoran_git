@@ -43,7 +43,8 @@
       "enum": [
         "ocr",
         "structure",
-        "audit"
+        "audit",
+        "draft"
       ]
     },
     "payload": {

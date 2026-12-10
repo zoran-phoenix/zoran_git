@@ -333,16 +333,6 @@ export type ChangeResult = {
 };
 
 /**
- * ConfirmInput
- */
-export type ConfirmInput = {
-    /**
-     * Preflight Id
-     */
-    preflight_id: string;
-};
-
-/**
  * ConfirmRequest
  */
 export type ConfirmRequest = {
@@ -502,6 +492,84 @@ export type DocumentView = {
 };
 
 /**
+ * DraftView
+ */
+export type DraftView = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Confirmation Id
+     */
+    confirmation_id: string;
+    /**
+     * Job Id
+     */
+    job_id: string;
+    /**
+     * Alert Id
+     */
+    alert_id: string;
+    /**
+     * Alert Version
+     */
+    alert_version: number;
+    /**
+     * Tracking Version
+     */
+    tracking_version: number;
+    /**
+     * Language
+     */
+    language: 'zh' | 'en';
+    /**
+     * Version
+     */
+    version: number;
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Origin
+     */
+    origin: string;
+    /**
+     * Evidence
+     */
+    evidence: {
+        [key: string]: unknown;
+    };
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Is Current
+     */
+    is_current: boolean;
+    /**
+     * Simulated
+     */
+    simulated?: true;
+};
+
+/**
+ * EditInput
+ */
+export type EditInput = {
+    /**
+     * Expected Version
+     */
+    expected_version: number;
+    /**
+     * Text
+     */
+    text: string;
+};
+
+/**
  * EventView
  */
 export type EventView = {
@@ -617,6 +685,20 @@ export type ExtractionRevisionView = {
      * Details
      */
     details: Array<ExtractedDetail>;
+};
+
+/**
+ * GenerateInput
+ */
+export type GenerateInput = {
+    /**
+     * Request Id
+     */
+    request_id: string;
+    /**
+     * Regenerate
+     */
+    regenerate?: boolean;
 };
 
 /**
@@ -856,7 +938,7 @@ export type JobView = {
     /**
      * Stage
      */
-    stage: 'ocr' | 'structure' | 'audit';
+    stage: 'ocr' | 'structure' | 'audit' | 'draft';
     /**
      * Input Versions
      */
@@ -866,7 +948,7 @@ export type JobView = {
     /**
      * Completed Stages
      */
-    completed_stages: Array<'ocr' | 'structure' | 'audit'>;
+    completed_stages: Array<'ocr' | 'structure' | 'audit' | 'draft'>;
     /**
      * Stage Results
      */
@@ -931,6 +1013,36 @@ export type Message = {
      * Message
      */
     message: string;
+};
+
+/**
+ * NotificationConfirmationView
+ */
+export type NotificationConfirmationView = {
+    /**
+     * Alert Version
+     */
+    alert_version: number;
+    /**
+     * Tracking Version
+     */
+    tracking_version: number;
+    /**
+     * Language
+     */
+    language: 'zh' | 'en';
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Alert Id
+     */
+    alert_id: string;
+    /**
+     * Shipment Id
+     */
+    shipment_id: string;
 };
 
 /**
@@ -2241,6 +2353,34 @@ export type ValidationError = {
     };
 };
 
+/**
+ * ConfirmInput
+ */
+export type app__domain__drafts__schemas__ConfirmInput = {
+    /**
+     * Alert Version
+     */
+    alert_version: number;
+    /**
+     * Tracking Version
+     */
+    tracking_version: number;
+    /**
+     * Language
+     */
+    language: 'zh' | 'en';
+};
+
+/**
+ * ConfirmInput
+ */
+export type app__domain__imports__schemas__ConfirmInput = {
+    /**
+     * Preflight Id
+     */
+    preflight_id: string;
+};
+
 export type conversationsListConversationsData = {
     body?: never;
     path: {
@@ -2768,7 +2908,7 @@ export type importsPreflightResponses = {
 export type importsPreflightResponse = importsPreflightResponses[keyof importsPreflightResponses];
 
 export type importsConfirmData = {
-    body: ConfirmInput;
+    body: app__domain__imports__schemas__ConfirmInput;
     path?: never;
     query?: never;
     url: '/api/v1/imports/confirm';
@@ -3634,3 +3774,125 @@ export type usageReadReservationResponses = {
 };
 
 export type usageReadReservationResponse = usageReadReservationResponses[keyof usageReadReservationResponses];
+
+export type draftsConfirmNotificationData = {
+    body: app__domain__drafts__schemas__ConfirmInput;
+    path: {
+        /**
+         * Alert Id
+         */
+        alert_id: string;
+    };
+    query?: never;
+    url: '/api/v1/drafts/alerts/{alert_id}/confirm';
+};
+
+export type draftsConfirmNotificationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type draftsConfirmNotificationError = draftsConfirmNotificationErrors[keyof draftsConfirmNotificationErrors];
+
+export type draftsConfirmNotificationResponses = {
+    /**
+     * Successful Response
+     */
+    200: NotificationConfirmationView;
+};
+
+export type draftsConfirmNotificationResponse = draftsConfirmNotificationResponses[keyof draftsConfirmNotificationResponses];
+
+export type draftsRequestDraftData = {
+    body: GenerateInput;
+    path: {
+        /**
+         * Confirmation Id
+         */
+        confirmation_id: string;
+    };
+    query?: never;
+    url: '/api/v1/drafts/confirmations/{confirmation_id}/generate';
+};
+
+export type draftsRequestDraftErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type draftsRequestDraftError = draftsRequestDraftErrors[keyof draftsRequestDraftErrors];
+
+export type draftsRequestDraftResponses = {
+    /**
+     * Successful Response
+     */
+    202: JobView;
+};
+
+export type draftsRequestDraftResponse = draftsRequestDraftResponses[keyof draftsRequestDraftResponses];
+
+export type draftsListDraftsData = {
+    body?: never;
+    path: {
+        /**
+         * Shipment Id
+         */
+        shipment_id: string;
+    };
+    query?: never;
+    url: '/api/v1/drafts/shipments/{shipment_id}';
+};
+
+export type draftsListDraftsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type draftsListDraftsError = draftsListDraftsErrors[keyof draftsListDraftsErrors];
+
+export type draftsListDraftsResponses = {
+    /**
+     * Response Drafts-List Drafts
+     *
+     * Successful Response
+     */
+    200: Array<DraftView>;
+};
+
+export type draftsListDraftsResponse = draftsListDraftsResponses[keyof draftsListDraftsResponses];
+
+export type draftsEditDraftData = {
+    body: EditInput;
+    path: {
+        /**
+         * Draft Id
+         */
+        draft_id: string;
+    };
+    query?: never;
+    url: '/api/v1/drafts/{draft_id}/edit';
+};
+
+export type draftsEditDraftErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type draftsEditDraftError = draftsEditDraftErrors[keyof draftsEditDraftErrors];
+
+export type draftsEditDraftResponses = {
+    /**
+     * Successful Response
+     */
+    200: DraftView;
+};
+
+export type draftsEditDraftResponse = draftsEditDraftResponses[keyof draftsEditDraftResponses];

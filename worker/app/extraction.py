@@ -11,6 +11,18 @@ class ExtractionFailure(Exception):
     pass
 
 
+def draft_notification(lease):
+    token = os.environ.get('WORKER_API_TOKEN')
+    if not token:
+        raise ExtractionFailure('model_unavailable')
+    with internal_client(timeout=180, follow_redirects=False, trust_env=False) as client:
+        response = client.post(f'http://api:8000/api/v1/jobs/{lease["id"]}/draft',
+            headers={'X-Worker-Token': token},
+            json={'worker_id': lease['worker_id'], 'attempt': lease['attempt']})
+    response.raise_for_status()
+    return response.json()
+
+
 def audit_fields(lease):
     token = os.environ.get('WORKER_API_TOKEN')
     if not token:

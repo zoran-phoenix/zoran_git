@@ -404,4 +404,10 @@ API：`POST /shipments/{id}/conversations` 带 request_id 创建幂等会话；G
 
 Task16 fix round1：模型最终 JSON 按 `category` 判别联合 schema：`business` 必须提供 text 和本轮当前已完成工具记录的 citations；`scope` 只接受 reason=external_action/outside_task；`clarification` 只接受 field=change_target/change_value/request。后两类由服务端输出固定范围说明或补全问题，不接收自由文本，也不需要业务引用。完整 schema 随系统 prompt 提供，不按文案关键词猜类别；非法类别或夹带字段返回 invalid_output，无证据业务事实返回 unsupported_answer。HTTP TurnView 未改变，无客户端重新生成要求。
 
+Task17 通知草稿：迁移至 `f17000000017`。在模拟轨迹下选择中文或 English，点击当前预警“确认此预警需要通知”，再点击生成；确认绑定账号、预警/轨迹版本及语言。切换语言本身不收费，首次生成另一语言须单独确认；已有确认复用历史作业，不重复收费。“显式重新生成”创建新 Job 和用量。排队/生成中锁住语言和本页面模拟推进。旧确认开始前拒绝；网络期间事实变化，结果只保留历史。编辑追加修订保留模型原文，复制只写本机剪贴板，无发送按钮或发送工具。
+
+复用 Job 的 `draft` 阶段、现有 worker 租约与固定内部 `/jobs/{id}/draft` API。worker 只有既有 job/身份/任务读取权限，无草稿业务表和预算表授权；模型密钥与付费请求仍只在 API。运行 worker 时沿用已有内部 `WORKER_API_TOKEN` 配置，不把密钥输出到日志。相同租约最多一次派发；失联按既有两分钟租约中断，禁止通用 retry 重放通知作业。用量未知保留预留，失败不显示假稿。预算暂停仍可查看编辑历史；新生成依赖真实选型、价格依据和明确授权，当前真实中英文语义验收 pending。
+
+验证仍只使用 `.env.task10` / `wm-test-task10` / 18010，PG 测试串行。`tests/integration/test_drafts.py` 和 `frontend/tests/drafts.spec.ts` 使用离线 HTTP 协议替身，浏览器通过测试专用 `tests.utils.task17_job` 驱动真实持久 Job/预算/生成服务，确认、编辑和 tracking API 为真实本地链路。该测试模块不被产品导入，不是产品 provider 开关，也不代表真实模型输出通过验收。Task16 read-drafts 已接入同 owner/任务只读草稿服务，不能确认或生成。
+
 确认成功按 ChangeResult.target_type 更新任务/任务修订/列表或当前单证/对应修订及匹配缓存，再按真实 invalidation 更新审核、报价和选择依赖的轨迹缓存；不刷新整页或所有任务。浏览器先挂载审核和单证编辑器，再依次确认重量、单证，期间不 reload，检查旧报告过期和单证版本/修订/字段同步。注入回归使用真实 XLSX 上传提取与持久化审核结果，断言攻击文本进入下一轮 prompt，跨任务预览404，confirm/send非法工具拒绝，业务行快照不变。所有模型网络均为 MockTransport，不代表真实模型安全质量验收。

@@ -90,6 +90,11 @@ from app.domain.assistant.models import (  # noqa: E402,F401
 from app.domain.audits.models import AuditRun, ExtractionRevision, ItemMatch  # noqa: E402,F401
 from app.domain.budget.models import BudgetMonth, UsageReservation  # noqa: E402,F401
 from app.domain.documents.models import Document  # noqa: E402,F401
+from app.domain.drafts.models import (  # noqa: E402,F401
+    DraftRequest,
+    NotificationConfirmation,
+    NotificationDraft,
+)
 from app.domain.imports.models import ImportPreflight  # noqa: E402,F401
 from app.domain.jobs.models import Job  # noqa: E402,F401
 from app.domain.quotes.models import (  # noqa: E402,F401

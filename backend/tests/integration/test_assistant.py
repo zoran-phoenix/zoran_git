@@ -223,8 +223,7 @@ def test_real_business_tools_and_six_round_limit(db, actor, task, monkeypatch):
         direct.calculations[0].total
     )
     assert turn.tools[1].result == {
-        "available": False,
-        "reason": "draft_service_not_provided",
+        "available": True,
         "drafts": [],
     }
     assert all(t.status == "completed" for t in turn.tools)

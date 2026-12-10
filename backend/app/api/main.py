@@ -4,6 +4,7 @@ from app.api.routes import (
     audits,
     conversations,
     documents,
+    drafts,
     imports,
     jobs,
     login,
@@ -30,3 +31,5 @@ api_router.include_router(tracking.router)
 api_router.include_router(documents.router)
 api_router.include_router(jobs.router)
 api_router.include_router(usage.router)
+
+api_router.include_router(drafts.router)

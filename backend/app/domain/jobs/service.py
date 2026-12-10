@@ -24,6 +24,14 @@ def is_current(session: Session, job: Job) -> bool:
         or shipment.version != job.input_versions["shipment"]
     ):
         return False
+    if job.stage == "draft":
+        from app.domain.drafts.models import NotificationConfirmation
+        from app.domain.drafts.service import current
+        from app.domain.tracking.models import TrackingAlert
+        confirmation = session.get(NotificationConfirmation, UUID(job.payload["confirmation_id"]), populate_existing=True)
+        alert = session.get(TrackingAlert, confirmation.alert_id, populate_existing=True)
+        if not current(session, alert, confirmation):
+            return False
     for key, version in job.input_versions.items():
         if key.startswith("document:"):
             document = session.get(
@@ -244,6 +252,8 @@ def fail_job(session, job_id, worker_id, attempt, category):
 def retry_job(session, actor, job_id) -> JobView:
     job = owned_job(session, actor, job_id, lock=True)
     expire(job, datetime.now(UTC))
+    if job.stage == "draft":
+        raise HTTPException(409, "Explicit regeneration required")
     if job.status not in ("failed", "interrupted"):
         raise HTTPException(409, "仅失败或中断作业可主动重试")
     if not is_current(session, job):

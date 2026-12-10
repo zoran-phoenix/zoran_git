@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
-Stage = Literal["ocr", "structure", "audit"]
+Stage = Literal["ocr", "structure", "audit", "draft"]
 Status = Literal["pending", "running", "succeeded", "failed", "interrupted"]
 
 

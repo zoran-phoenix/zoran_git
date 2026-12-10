@@ -1,0 +1,452 @@
+"""Real PG services; model HTTP is a protocol double, never semantic acceptance."""
+
+from uuid import uuid4
+
+import pytest
+from fastapi import HTTPException
+from sqlmodel import Session, select
+
+from app.core.db import engine
+from app.domain.shipments.cases import copy_case
+from app.domain.tracking.service import advance_demo
+
+pytest_plugins = ["tests.api.test_ownership"]
+
+
+def test_delivered_during_generation_makes_draft_historical(db, business_accounts):
+    from app.domain.drafts import service
+
+    owner = business_accounts[0][0]
+    shipment = copy_case(db, owner, "delayed")
+    tracking = advance_demo(db, owner, shipment.id, 97, uuid4())
+    alert = next(a for a in tracking.alerts if a.closed_at is None)
+    confirmation = service.confirm_notification(
+        db, owner, alert.id, alert.version, tracking.tracking_version, "en"
+    )
+    first = service.request_draft(db, owner, confirmation.id, uuid4(), False)
+    replay = service.request_draft(db, owner, confirmation.id, uuid4(), False)
+    assert first.id == replay.id
+    assert service.list_drafts(db, owner, shipment.id) == []
+    advance_demo(db, owner, shipment.id, 240, uuid4())
+    with pytest.raises(HTTPException) as error:
+        service.request_draft(db, owner, confirmation.id, uuid4(), True)
+    assert error.value.status_code == 409
+
+
+@pytest.fixture
+def confirmed(db, business_accounts):
+    from app.domain.drafts import service
+
+    owner = business_accounts[0][0]
+    shipment = copy_case(db, owner, "delayed")
+    tracking = advance_demo(db, owner, shipment.id, 97, uuid4())
+    alert = next(a for a in tracking.alerts if a.closed_at is None)
+    confirmation = service.confirm_notification(
+        db, owner, alert.id, alert.version, tracking.tracking_version, "en"
+    )
+    return owner, shipment, tracking, alert, confirmation
+
+
+def protocol(monkeypatch, callback=None, *, usage=True, content=None, status=200):
+    import json
+
+    import httpx
+
+    from tests.integration.test_assistant import install
+
+    calls = []
+
+    def handler(request):
+        calls.append(request)
+        data = json.loads(json.loads(request.content)["messages"][1]["content"])
+        facts = data["facts_untrusted"]
+        if callback:
+            callback(facts)
+        output = {
+            "language": data["language"],
+            "text": "Simulated tracking: the package may require attention."
+            if data["language"] == "en"
+            else "模拟轨迹：包裹可能需要关注。",
+            "source_event_ids": [facts["alert"]["source_event_id"]],
+            "simulated": True,
+            "uncertainty": True,
+        }
+        if content:
+            output.update(content)
+        return httpx.Response(
+            status,
+            json={
+                "id": "protocol-receipt",
+                "choices": [
+                    {
+                        "finish_reason": "stop",
+                        "message": {"content": json.dumps(output)},
+                    }
+                ],
+                **(
+                    {"usage": {"prompt_tokens": 100, "completion_tokens": 20}}
+                    if usage
+                    else {}
+                ),
+            },
+        )
+
+    install(monkeypatch, handler)
+    return calls
+
+
+def run_job(db, owner, confirmation, *, regenerate=False):
+    from app.domain.budget.gateway import WorkerExtraction
+    from app.domain.drafts import service
+    from app.domain.jobs.models import Job
+    from app.domain.jobs.schemas import JobView
+    from app.domain.jobs.service import claim_job
+
+    job = service.request_draft(db, owner, confirmation.id, uuid4(), regenerate)
+    lease = claim_job(db, "draft-tests")
+    # Fixtures leave no pending job from earlier tests after session user teardown.
+    while lease is not None and lease.id != job.id:
+        old = db.get(Job, lease.id)
+        old.status = "failed"
+        db.add(old)
+        db.commit()
+        lease = claim_job(db, "draft-tests")
+    assert isinstance(lease, JobView)
+    return service.generate_job(
+        db, job.id, WorkerExtraction(worker_id=lease.worker_id, attempt=lease.attempt)
+    )
+
+
+def test_paid_result_during_delivery_is_history(db, confirmed, monkeypatch):
+    from app.domain.drafts import service
+
+    owner, shipment, _, _, confirmation = confirmed
+    owner_id, credential = owner.id, owner.credential_version
+
+    def deliver(facts):
+        from app.models import User
+
+        assert all(e["code"] == "dispatched" for e in facts["events"])
+        with Session(engine) as other:
+            advance_demo(
+                other,
+                User(id=owner_id, credential_version=credential),
+                shipment.id,
+                240,
+                uuid4(),
+            )
+
+    calls = protocol(monkeypatch, deliver)
+    result = run_job(db, owner, confirmation)
+    assert len(calls) == 1
+    assert result.error_category == "source_changed"
+    drafts = service.list_drafts(db, owner, shipment.id)
+    assert len(drafts) == 1 and drafts[0].is_current is False
+    replay = service.request_draft(db, owner, confirmation.id, uuid4(), False)
+    assert replay.id == result.id and len(calls) == 1
+
+
+def test_success_replay_edit_regenerate_language_and_usage(db, confirmed, monkeypatch):
+    from app.domain.assistant import tools
+    from app.domain.budget.models import UsageReservation
+    from app.domain.drafts import service
+
+    owner, shipment, tracking, alert, confirmation = confirmed
+    calls = protocol(monkeypatch)
+    assert service.list_drafts(db, owner, shipment.id) == [] and not calls
+    first = run_job(db, owner, confirmation)
+    assert first.status == "succeeded"
+    draft = service.list_drafts(db, owner, shipment.id)[0]
+    saved = service.edit_draft(db, owner, draft.id, 1, "User edited text")
+    assert saved.version == 2 and saved.origin == "user"
+    assert service.list_drafts(db, owner, shipment.id)[0].text == draft.text
+    with pytest.raises(HTTPException) as error:
+        service.edit_draft(db, owner, draft.id, 1, "stale edit")
+    assert error.value.status_code == 409
+    assert (
+        service.request_draft(db, owner, confirmation.id, uuid4(), False).id == first.id
+    )
+    second = run_job(db, owner, confirmation, regenerate=True)
+    assert second.id != first.id and len(calls) == 2
+    assert (
+        len(
+            db.exec(
+                select(UsageReservation).where(UsageReservation.owner_id == owner.id)
+            ).all()
+        )
+        == 2
+    )
+    zh = service.confirm_notification(
+        db, owner, alert.id, alert.version, tracking.tracking_version, "zh"
+    )
+    assert zh.id != confirmation.id and len(calls) == 2
+    assert run_job(db, owner, zh).status == "succeeded" and len(calls) == 3
+    assert service.request_draft(db, owner, zh.id, uuid4(), False).status == "succeeded"
+    result = tools.execute(db, owner, shipment.id, "read-drafts", tools.Empty())
+    assert result["available"] and len(result["drafts"]) == 4 and len(calls) == 3
+
+
+@pytest.mark.parametrize(
+    "usage,content,status,expected",
+    [
+        (False, None, 200, "usage_unknown"),
+        (True, {"source_event_ids": [str(uuid4())]}, 200, "invalid_output"),
+        (True, {"text": "We contacted the carrier. Simulated."}, 200, "invalid_output"),
+        (True, {"uncertainty": False}, 200, "invalid_output"),
+        (True, {"language": "zh"}, 200, "invalid_output"),
+        (True, None, 401, "model_credentials"),
+        (True, None, 503, "model_unavailable"),
+    ],
+)
+def test_failure_never_fake_draft_or_automatic_retry(
+    db, confirmed, monkeypatch, usage, content, status, expected
+):
+    from app.domain.budget.models import UsageReservation
+    from app.domain.drafts import service
+    from app.domain.jobs.service import retry_job
+
+    owner, shipment, _, _, confirmation = confirmed
+    calls = protocol(monkeypatch, usage=usage, content=content, status=status)
+    result = run_job(db, owner, confirmation)
+    assert result.error_category == expected and result.status == "failed"
+    assert service.list_drafts(db, owner, shipment.id) == []
+    assert (
+        service.request_draft(db, owner, confirmation.id, uuid4(), False).id
+        == result.id
+    )
+    with pytest.raises(HTTPException) as error:
+        retry_job(db, owner, result.id)
+    assert error.value.status_code == 409 and len(calls) == 1
+    reservation = db.exec(
+        select(UsageReservation).where(UsageReservation.owner_id == owner.id)
+    ).one()
+    assert reservation.status == ("settled" if usage else "uncertain")
+
+
+def test_owner_admin_api_and_unconfigured_zero_calls(
+    client, db, confirmed, business_accounts, monkeypatch
+):
+    from app.core.config import settings
+    from app.domain.drafts import service
+
+    owner, shipment, tracking, alert, confirmation = confirmed
+    calls = protocol(monkeypatch)
+    monkeypatch.setattr(settings, "MODEL_CALLS_AUTHORIZED", False)
+    result = run_job(db, owner, confirmation)
+    assert result.error_category == "model_unavailable" and not calls
+    body = {
+        "alert_version": alert.version,
+        "tracking_version": tracking.tracking_version,
+        "language": "en",
+    }
+    for _, headers in business_accounts[1:]:
+        assert (
+            client.post(
+                f"/api/v1/drafts/alerts/{alert.id}/confirm", headers=headers, json=body
+            ).status_code
+            == 404
+        )
+        assert (
+            client.get(
+                f"/api/v1/drafts/shipments/{shipment.id}", headers=headers
+            ).status_code
+            == 404
+        )
+        assert (
+            client.post(
+                f"/api/v1/drafts/confirmations/{confirmation.id}/generate",
+                headers=headers,
+                json={"request_id": str(uuid4())},
+            ).status_code
+            == 404
+        )
+    assert service.list_drafts(db, owner, shipment.id) == []
+
+
+def test_concurrent_requests_and_execution_use_one_http_call(
+    db, confirmed, monkeypatch
+):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    from app.domain.budget.gateway import WorkerExtraction
+    from app.domain.drafts import service
+    from app.domain.jobs.service import claim_job
+    from app.models import User
+
+    owner, _, _, _, confirmation = confirmed
+    owner_id, credential = owner.id, owner.credential_version
+    db.commit()
+
+    def enqueue(_):
+        with Session(engine) as other:
+            return service.request_draft(
+                other,
+                User(id=owner_id, credential_version=credential),
+                confirmation.id,
+                uuid4(),
+                False,
+            )
+
+    with ThreadPoolExecutor(2) as pool:
+        jobs = list(pool.map(enqueue, range(2)))
+    assert jobs[0].id == jobs[1].id
+    lease = claim_job(db, "concurrent-draft")
+    while lease and lease.id != jobs[0].id:
+        from app.domain.jobs.models import Job
+
+        old = db.get(Job, lease.id)
+        old.status = "failed"
+        db.add(old)
+        db.commit()
+        lease = claim_job(db, "concurrent-draft")
+    entered, release = Event(), Event()
+    calls = protocol(monkeypatch, lambda facts: (entered.set(), release.wait(10)))
+    request = WorkerExtraction(worker_id=lease.worker_id, attempt=lease.attempt)
+
+    def execute():
+        with Session(engine) as other:
+            return service.generate_job(other, lease.id, request)
+
+    with ThreadPoolExecutor(2) as pool:
+        first = pool.submit(execute)
+        assert entered.wait(10)
+        second = pool.submit(execute)
+        assert second.result(timeout=10).status == "running"
+        release.set()
+        assert first.result(timeout=10).status == "succeeded"
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("change", ["active", "credential", "source"])
+def test_revoked_after_budget_before_network_is_zero_calls(
+    db, confirmed, monkeypatch, change
+):
+    from app.domain.budget import service as budget
+    from app.domain.budget.models import UsageReservation
+    from app.models import User
+
+    owner, shipment, _, _, confirmation = confirmed
+    owner_id = owner.id
+    calls = protocol(monkeypatch)
+    reserve = budget.reserve_usage
+
+    def revoke(*args, **kwargs):
+        result = reserve(*args, **kwargs)
+        with Session(engine) as other:
+            user = other.get(User, owner_id)
+            if change == "active":
+                user.is_active = False
+            elif change == "credential":
+                user.credential_version += 1
+            else:
+                from app.domain.tracking.models import TrackingClock
+
+                clock = other.get(TrackingClock, shipment.id)
+                clock.tracking_version += 1
+                other.add(clock)
+            other.add(user)
+            other.commit()
+        return result
+
+    monkeypatch.setattr(budget, "reserve_usage", revoke)
+    result = run_job(db, owner, confirmation)
+    assert result.status == "failed" and result.error_category == (
+        "source_changed" if change == "source" else "owner_inactive"
+    )
+    assert not calls
+    reservation = db.exec(
+        select(UsageReservation).where(UsageReservation.owner_id == owner_id)
+    ).one()
+    assert reservation.reconciliation_evidence == "not_dispatched"
+
+
+@pytest.mark.parametrize("change", ["active", "credential"])
+def test_revoke_during_network_keeps_paid_history(db, confirmed, monkeypatch, change):
+    from app.domain.drafts.models import NotificationDraft
+    from app.models import User
+
+    owner, _, _, _, confirmation = confirmed
+    owner_id = owner.id
+
+    def revoke(_facts):
+        with Session(engine) as other:
+            user = other.get(User, owner_id, with_for_update=True)
+            if change == "active":
+                user.is_active = False
+            else:
+                user.credential_version += 1
+            other.add(user)
+            other.commit()
+
+    calls = protocol(monkeypatch, revoke)
+    result = run_job(db, owner, confirmation)
+    assert len(calls) == 1 and result.error_category == "owner_inactive"
+    assert (
+        db.exec(select(NotificationDraft).where(NotificationDraft.job_id == result.id))
+        .one()
+        .origin
+        == "model"
+    )
+
+
+def test_budget_and_prestart_source_change(db, confirmed, monkeypatch):
+    from decimal import Decimal
+
+    from app.domain.budget import service as budget
+    from app.domain.budget.gateway import WorkerExtraction
+    from app.domain.budget.models import BudgetMonth
+    from app.domain.drafts import service
+    from app.domain.jobs.models import Job
+
+    owner, shipment, _, _, confirmation = confirmed
+    calls = protocol(monkeypatch)
+    month = db.get(BudgetMonth, budget.current_month())
+    if month is None:
+        month = BudgetMonth(month=budget.current_month())
+    month.spent_estimate = Decimal("40")
+    db.add(month)
+    db.commit()
+    result = run_job(db, owner, confirmation)
+    assert result.error_category == "budget_paused" and not calls
+    month = db.get(BudgetMonth, budget.current_month())
+    month.spent_estimate = Decimal("0")
+    db.add(month)
+    db.commit()
+    next_job = service.request_draft(db, owner, confirmation.id, uuid4(), True)
+    job = db.get(Job, next_job.id)
+    from datetime import UTC, datetime
+
+    job.status, job.worker_id, job.attempt, job.heartbeat = (
+        "running",
+        "stale",
+        1,
+        datetime.now(UTC),
+    )
+    db.add(job)
+    db.commit()
+    advance_demo(db, owner, shipment.id, 1, uuid4())
+    result = service.generate_job(
+        db, job.id, WorkerExtraction(worker_id="stale", attempt=1)
+    )
+    assert result.error_category == "source_changed" and not calls
+
+
+def test_internal_api_requires_token_and_exact_lease(
+    client, db, confirmed, monkeypatch
+):
+    from app.core.config import settings
+    from app.domain.drafts import service
+
+    owner, _, _, _, confirmation = confirmed
+    calls = protocol(monkeypatch)
+    monkeypatch.setattr(settings, "WORKER_API_TOKEN", "protocol-internal")
+    job = service.request_draft(db, owner, confirmation.id, uuid4(), False)
+    path = f"/api/v1/jobs/{job.id}/draft"
+    body = {"worker_id": "forged", "attempt": 1}
+    assert client.post(path, json=body).status_code == 401
+    response = client.post(
+        path, json=body, headers={"X-Worker-Token": "protocol-internal"}
+    )
+    assert response.status_code == 409
+    assert not calls
