@@ -2,7 +2,7 @@
 
 import { type Client, formDataBodySerializer, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { auditsConfirmDocumentMatchData, auditsConfirmDocumentMatchErrors, auditsConfirmDocumentMatchResponses, auditsProposeDocumentMatchData, auditsProposeDocumentMatchErrors, auditsProposeDocumentMatchResponses, auditsReadAuditsData, auditsReadAuditsErrors, auditsReadAuditsResponses, auditsReadEvidenceData, auditsReadEvidenceErrors, auditsReadEvidenceResponses, auditsReadMatchesData, auditsReadMatchesErrors, auditsReadMatchesResponses, auditsReadRevisionsData, auditsReadRevisionsErrors, auditsReadRevisionsResponses, auditsRunDocumentAuditData, auditsRunDocumentAuditErrors, auditsRunDocumentAuditResponses, auditsSaveDocumentRevisionData, auditsSaveDocumentRevisionErrors, auditsSaveDocumentRevisionResponses, auditsSuggestDocumentMatchesData, auditsSuggestDocumentMatchesErrors, auditsSuggestDocumentMatchesResponses, documentsDownloadOriginalData, documentsDownloadOriginalErrors, documentsDownloadOriginalResponses, documentsExtractionHistoryData, documentsExtractionHistoryErrors, documentsExtractionHistoryResponses, documentsGetDocumentsData, documentsGetDocumentsErrors, documentsGetDocumentsResponses, documentsUploadDocumentData, documentsUploadDocumentErrors, documentsUploadDocumentResponses, jobsReadJobData, jobsReadJobErrors, jobsReadJobResponses, jobsRetryProcessingData, jobsRetryProcessingErrors, jobsRetryProcessingResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginTestTokenData, loginTestTokenResponses, quotesCreateQuoteData, quotesCreateQuoteErrors, quotesCreateQuoteResponses, quotesGetQuotesData, quotesGetQuotesErrors, quotesGetQuotesResponses, quotesSelectQuoteData, quotesSelectQuoteErrors, quotesSelectQuoteResponses, shipmentsCopyShipmentCaseData, shipmentsCopyShipmentCaseErrors, shipmentsCopyShipmentCaseResponses, shipmentsCreateShipmentData, shipmentsCreateShipmentErrors, shipmentsCreateShipmentResponses, shipmentsGetShipmentData, shipmentsGetShipmentErrors, shipmentsGetShipmentResponses, shipmentsListShipmentsData, shipmentsListShipmentsResponses, shipmentsShipmentHistoryData, shipmentsShipmentHistoryErrors, shipmentsShipmentHistoryResponses, shipmentsUpdateShipmentData, shipmentsUpdateShipmentErrors, shipmentsUpdateShipmentResponses, trackingAdvanceDemoData, trackingAdvanceDemoErrors, trackingAdvanceDemoResponses, trackingGetTrackingData, trackingGetTrackingErrors, trackingGetTrackingResponses, usageReadReservationData, usageReadReservationErrors, usageReadReservationResponses, usageReadUsageData, usageReadUsageResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses } from './types.gen';
+import type { auditsConfirmDocumentMatchData, auditsConfirmDocumentMatchErrors, auditsConfirmDocumentMatchResponses, auditsProposeDocumentMatchData, auditsProposeDocumentMatchErrors, auditsProposeDocumentMatchResponses, auditsReadAuditsData, auditsReadAuditsErrors, auditsReadAuditsResponses, auditsReadEvidenceData, auditsReadEvidenceErrors, auditsReadEvidenceResponses, auditsReadMatchesData, auditsReadMatchesErrors, auditsReadMatchesResponses, auditsReadRevisionsData, auditsReadRevisionsErrors, auditsReadRevisionsResponses, auditsRunDocumentAuditData, auditsRunDocumentAuditErrors, auditsRunDocumentAuditResponses, auditsSaveDocumentRevisionData, auditsSaveDocumentRevisionErrors, auditsSaveDocumentRevisionResponses, auditsSuggestDocumentMatchesData, auditsSuggestDocumentMatchesErrors, auditsSuggestDocumentMatchesResponses, documentsDownloadOriginalData, documentsDownloadOriginalErrors, documentsDownloadOriginalResponses, documentsExtractionHistoryData, documentsExtractionHistoryErrors, documentsExtractionHistoryResponses, documentsGetDocumentsData, documentsGetDocumentsErrors, documentsGetDocumentsResponses, documentsUploadDocumentData, documentsUploadDocumentErrors, documentsUploadDocumentResponses, importsConfirmData, importsConfirmErrors, importsConfirmResponses, importsDownloadTemplateData, importsDownloadTemplateResponses, importsPreflightData, importsPreflightErrors, importsPreflightResponses, jobsReadJobData, jobsReadJobErrors, jobsReadJobResponses, jobsRetryProcessingData, jobsRetryProcessingErrors, jobsRetryProcessingResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginTestTokenData, loginTestTokenResponses, quotesCreateQuoteData, quotesCreateQuoteErrors, quotesCreateQuoteResponses, quotesGetQuotesData, quotesGetQuotesErrors, quotesGetQuotesResponses, quotesSelectQuoteData, quotesSelectQuoteErrors, quotesSelectQuoteResponses, shipmentsCopyShipmentCaseData, shipmentsCopyShipmentCaseErrors, shipmentsCopyShipmentCaseResponses, shipmentsCreateShipmentData, shipmentsCreateShipmentErrors, shipmentsCreateShipmentResponses, shipmentsGetShipmentData, shipmentsGetShipmentErrors, shipmentsGetShipmentResponses, shipmentsListShipmentsData, shipmentsListShipmentsResponses, shipmentsShipmentHistoryData, shipmentsShipmentHistoryErrors, shipmentsShipmentHistoryResponses, shipmentsUpdateShipmentData, shipmentsUpdateShipmentErrors, shipmentsUpdateShipmentResponses, trackingAdvanceDemoData, trackingAdvanceDemoErrors, trackingAdvanceDemoResponses, trackingGetTrackingData, trackingGetTrackingErrors, trackingGetTrackingResponses, usageReadReservationData, usageReadReservationErrors, usageReadReservationResponses, usageReadUsageData, usageReadUsageResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -140,6 +140,53 @@ export class AuditsService {
             security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/audits/documents/{document_id}/evidence',
             ...options
+        });
+    }
+}
+
+export class ImportsService {
+    /**
+     * Download Template
+     */
+    public static downloadTemplate<ThrowOnError extends boolean = true>(options?: Options<importsDownloadTemplateData, ThrowOnError>) {
+        return (options?.client ?? client).get<importsDownloadTemplateResponses, unknown, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/imports/template',
+            ...options
+        });
+    }
+
+    /**
+     * Preflight
+     */
+    public static preflight<ThrowOnError extends boolean = true>(options: Options<importsPreflightData, ThrowOnError>) {
+        return (options.client ?? client).post<importsPreflightResponses, importsPreflightErrors, ThrowOnError>({
+            ...formDataBodySerializer,
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/imports/preflight',
+            ...options,
+            headers: {
+                'Content-Type': null,
+                ...options.headers
+            }
+        });
+    }
+
+    /**
+     * Confirm
+     */
+    public static confirm<ThrowOnError extends boolean = true>(options: Options<importsConfirmData, ThrowOnError>) {
+        return (options.client ?? client).post<importsConfirmResponses, importsConfirmErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/imports/confirm',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
         });
     }
 }

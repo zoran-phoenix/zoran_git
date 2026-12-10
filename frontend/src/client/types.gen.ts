@@ -221,6 +221,16 @@ export type Body_documents_upload_document = {
 };
 
 /**
+ * Body_imports-preflight
+ */
+export type Body_imports_preflight = {
+    /**
+     * File
+     */
+    file: Blob | File;
+};
+
+/**
  * Body_login-login_access_token
  */
 export type Body_login_login_access_token = {
@@ -266,6 +276,16 @@ export type CellEvidence = {
      * Cell
      */
     cell: string;
+};
+
+/**
+ * ConfirmInput
+ */
+export type ConfirmInput = {
+    /**
+     * Preflight Id
+     */
+    preflight_id: string;
 };
 
 /**
@@ -451,6 +471,60 @@ export type HTTPValidationError = {
      * Detail
      */
     detail?: Array<ValidationError>;
+};
+
+/**
+ * ImportErrorView
+ */
+export type ImportErrorView = {
+    /**
+     * Sheet
+     */
+    sheet: string;
+    /**
+     * Row
+     */
+    row: number;
+    /**
+     * Field
+     */
+    field: string;
+    /**
+     * Message
+     */
+    message: string;
+};
+
+/**
+ * ImportPreview
+ */
+export type ImportPreview = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * File Hash
+     */
+    file_hash: string;
+    /**
+     * Order Count
+     */
+    order_count: number;
+    /**
+     * Errors
+     */
+    errors: Array<ImportErrorView>;
+};
+
+/**
+ * ImportResult
+ */
+export type ImportResult = {
+    /**
+     * Shipment Ids
+     */
+    shipment_ids: Array<string>;
 };
 
 /**
@@ -1923,6 +1997,70 @@ export type auditsReadEvidenceResponses = {
      */
     200: unknown;
 };
+
+export type importsDownloadTemplateData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/imports/template';
+};
+
+export type importsDownloadTemplateResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type importsPreflightData = {
+    body: Body_imports_preflight;
+    path?: never;
+    query?: never;
+    url: '/api/v1/imports/preflight';
+};
+
+export type importsPreflightErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type importsPreflightError = importsPreflightErrors[keyof importsPreflightErrors];
+
+export type importsPreflightResponses = {
+    /**
+     * Successful Response
+     */
+    200: ImportPreview;
+};
+
+export type importsPreflightResponse = importsPreflightResponses[keyof importsPreflightResponses];
+
+export type importsConfirmData = {
+    body: ConfirmInput;
+    path?: never;
+    query?: never;
+    url: '/api/v1/imports/confirm';
+};
+
+export type importsConfirmErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type importsConfirmError = importsConfirmErrors[keyof importsConfirmErrors];
+
+export type importsConfirmResponses = {
+    /**
+     * Successful Response
+     */
+    200: ImportResult;
+};
+
+export type importsConfirmResponse = importsConfirmResponses[keyof importsConfirmResponses];
 
 export type loginLoginAccessTokenData = {
     body: Body_login_login_access_token;

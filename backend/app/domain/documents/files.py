@@ -78,6 +78,7 @@ class WorkbookXML:
     """DefusedXMLParser target: validate callbacks without building an XML tree."""
 
     def __init__(self, document_type, *, frozen_template=False):
+        self.order_import = document_type == "shipment"
         self.frozen_template = frozen_template
         self.expected = f"wm-document-{document_type}-v1"
         if frozen_template:
@@ -120,7 +121,7 @@ class WorkbookXML:
                 if attrs.get("ContentType") != WORKBOOK_CONTENT_TYPE:
                     reject("XLSX 工作簿内容类型无效")
                 self.workbook_declared = True
-        if local in {"f", "externalReference", "definedName"}:
+        if local in {"externalReference", "definedName"} or (local == "f" and not self.order_import):
             reject("不支持公式、外部引用或定义名称")
         if local == "Relationship":
             target = attrs.get("Target", "")
@@ -196,7 +197,7 @@ class WorkbookXML:
         if local == "row" and self.name.startswith("xl/worksheets/") and self.row_data:
             if self.header:
                 self.data_rows += 1
-                if self.data_rows > MAX_ROWS:
+                if self.data_rows > MAX_ROWS + (3 if self.order_import else 0):
                     reject("Excel 总数据行超过 5000", 413)
             self.header = True
         self.stack.pop()
@@ -205,6 +206,8 @@ class WorkbookXML:
         return None
 
     def validate_template(self):
+        if self.order_import:
+            return  # The fixed three-sheet parser validates markers and cell locations.
         if self.frozen_template and set(self.sheets) != {"单证"}:
             reject("冻结评测工作表无效")
         relation = self.sheets.get("单证" if self.frozen_template else "_template")
@@ -224,6 +227,9 @@ def reject(message="文件结构或真实格式无效", status=422):
 
 
 def check_xlsx(path: Path, document_type: str):
+    if document_type == "shipment":
+        check_xlsx_archive(path, document_type)
+        return
     # Only the server's hash-pinned development v2 files may use this legacy layout.
     anchor = json.loads((FROZEN_ROOT / "eval/manifest.json").read_text(encoding="utf-8"))
     data = (FROZEN_ROOT / "samples/development/manifest.json").read_bytes()
@@ -236,6 +242,10 @@ def check_xlsx(path: Path, document_type: str):
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
     frozen_template = any(entry["format"] == "xlsx" and entry["document_type"] == document_type
         and entry["sha256"] == digest for entry in manifest["files"])
+    check_xlsx_archive(path, document_type, frozen_template=frozen_template)
+
+
+def check_xlsx_archive(path: Path, document_type: str, *, frozen_template=False):
     with ZipFile(path) as archive:
         entries = archive.infolist()
         names = [i.filename for i in entries]
@@ -270,7 +280,7 @@ def check_xlsx(path: Path, document_type: str):
         if not {"[Content_Types].xml", "xl/workbook.xml"} <= set(names):
             reject("不是 XLSX 工作簿")
         # Central-directory totals are checked before opening any member.
-        if document_type not in ("invoice", "packing_list"):
+        if document_type not in ("invoice", "packing_list", "shipment"):
             reject("XLSX 仅支持发票或装箱单")
         target = WorkbookXML(document_type, frozen_template=frozen_template)
         actual_total = 0

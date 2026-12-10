@@ -155,6 +155,7 @@
 .tracking-surface, .tracking-result, .tracking-result article { animation: identity-enter 200ms ease-out; min-width: 0; }
 .document-surface, .document-status, .document-original { animation: identity-enter 200ms ease-out; min-width: 0; }
 .document-surface select { min-width: 44px; }
+.import-surface, .import-status, .import-surface p { animation: identity-enter 200ms ease-out; min-width: 0; }
 @media (prefers-reduced-motion: reduce) {
   .shipment-surface, .shipment-surface * { animation: none !important; transition: none !important; }
 }

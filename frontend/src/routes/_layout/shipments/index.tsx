@@ -3,6 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { ShipmentsService } from "@/client"
+import { ImportPanel } from "@/components/Imports/ImportPanel"
 import { CasePicker } from "@/components/Shipments/CasePicker"
 import { exitShipment, ShipmentForm } from "@/components/Shipments/ShipmentForm"
 import { Button } from "@/components/ui/button"
@@ -47,6 +48,7 @@ function Shipments() {
               创建任务
             </Button>
           </div>
+          <ImportPanel />
           <CasePicker
             onCopyingChange={setCopying}
             onCopied={(saved) => {

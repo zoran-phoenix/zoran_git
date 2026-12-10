@@ -4,6 +4,7 @@ from app.api.routes import (
     audits,
     documents,
     jobs,
+    imports,
     login,
     quotes,
     shipments,
@@ -15,6 +16,7 @@ from app.api.routes import (
 
 api_router = APIRouter()
 api_router.include_router(audits.router)
+api_router.include_router(imports.router)
 api_router.include_router(login.router)
 api_router.include_router(users.router)
 api_router.include_router(utils.router)

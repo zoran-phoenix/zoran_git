@@ -348,3 +348,15 @@ Task11 fix round3：预算暂停只阻止新增发送。已有 run 的恢复仍�
 PDF 使用 pdfjs-dist 5.4.449 页 canvas 与 OCR viewBox 区域叠加，原件仍走鉴权 blob；nginx 必须给 `.mjs` 返回 JavaScript MIME，部署须重新构建并启动 frontend 镜像，不能只 reload 旧容器。问题证据按钮按 document_id/field_path 定位；编辑提交原值及单位，由服务 normalize，字段非法返回 422。人工关联确认摘要从已保存的 item_id 展示目标商品，切换下拉框不改变待确认目标。最终验证结果与剩余门槛以根报告顶部为准。
 
 所有验证继续使用 `.env.task10`、`wm-test-task10`、18010，backend/worker/browser 共享库测试串行；pytest 会清理用户，browser 前运行 initial_data。真实模型授权、有效配置、独立冻结集 ≥95%/差异全检出/正常零误报仍未满足，不修改 8.5 真门槛。
+
+## Task13 固定 Excel 订单导入
+
+先执行 `docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml run --rm api uv run alembic upgrade head`，迁移至 `d13000000013`。重启 API，使常驻服务加载最新路由；重新 `build frontend` 并 `up -d --no-deps frontend`，不能只刷新旧镜像。
+
+发货任务列表的“Excel 订单导入”提供模板下载、文件选择、上传预检和确认。三表字段及合成示例见 `samples/templates/README.md`。预检返回服务器编号、SHA256、订单数及 sheet/row/field 错误；有任何错误不显示确认按钮。修改文件立即废弃页面旧预检，需再次上传；上传及确认 pending 禁止更换文件。确认仅提交 preflight_id，不接受客户端解析结果或 owner。
+
+`GET /api/v1/imports/template`、`POST /api/v1/imports/preflight`（multipart `file`）、`POST /api/v1/imports/confirm`（JSON `preflight_id`）均要求有效登录及完成首改，管理员没有 owner 旁路。401 登录失效，403 未首改，404 非 owner/不存在，409 文件或快照变化/订单竞争，422 无效输入/预检错误，413 文件或解压等资源超限。
+
+预检原件位于 UPLOAD_DIR/imports 的随机服务器文件名；不要修改原件或预检记录。保存文件 hash、解析快照 hash、错误及成功 shipment_ids；确认重验原件及快照，按 owner→preflight 取得写锁，复用 create_shipment(commit_now=False) 并在同一 PG 事务提交所有任务和重放结果。不同预检竞争同 owner 订单时后者 409；同预检重放返回相同 IDs。无自动覆盖、自动重试或部分成功。备份时同时包含数据库和 uploads；本任务未加入清理策略，预检原件随持久化卷保留。
+
+验证仍先串行后端数据库测试，结束后 `exec -T api uv run python app/initial_data.py` 初始化管理员，再运行 `frontend/tests/imports.spec.ts`。本机无 Bun，正式 frontend Dockerfile 内运行 bun run build。worker 未变不重跑；全程禁止真实模型调用。Task13 仅完成 source 9.1/9.2 和 9.4 的订单 UI 子集，9.4 完整 Excel 单证及真实独立集验收不勾选。
