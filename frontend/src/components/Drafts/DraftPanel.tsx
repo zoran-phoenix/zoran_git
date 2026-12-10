@@ -9,15 +9,16 @@ import { Button } from "@/components/ui/button"
 function Editor({ draft, latest, refresh }: { draft: DraftView; latest: boolean; refresh: () => Promise<void> }) {
   const [text, setText] = useState(draft.text)
   const [copied, setCopied] = useState(false)
+  const displayedText = latest ? text : draft.text
   const edit = useMutation({
     mutationFn: () => DraftsService.editDraft({ path: { draft_id: draft.id }, body: { expected_version: draft.version, text } }),
     onSuccess: refresh,
   })
-  const copy = useMutation({ mutationFn: () => navigator.clipboard.writeText(text), onSuccess: () => setCopied(true) })
+  const copy = useMutation({ mutationFn: () => navigator.clipboard.writeText(displayedText), onSuccess: () => setCopied(true) })
   return <article className="assistant-card space-y-2 rounded border p-3">
     <p>{draft.is_current ? "当前草稿" : "历史草稿 · 来源已过期"} · {draft.language} · 预警版本 {draft.alert_version} · 轨迹版本 {draft.tracking_version}</p>
     <p>{draft.origin === "user" ? "用户编辑" : "模型原文"} · 版本 {draft.version}</p>
-    <textarea aria-label="草稿文本" className="min-h-32 w-full rounded border p-2 text-base" value={text} readOnly={!latest} onChange={e => { setText(e.target.value); setCopied(false) }} />
+    <textarea aria-label="草稿文本" className="min-h-32 w-full rounded border p-2 text-base" value={displayedText} readOnly={!latest} onChange={e => { setText(e.target.value); setCopied(false) }} />
     <div className="flex flex-wrap gap-2">
       <Button disabled={!latest || edit.isPending || !text.trim() || text === draft.text} onClick={() => edit.mutate()}><FilePenLine />保存编辑</Button>
       <Button onClick={() => copy.mutate()}><Copy />复制草稿</Button>
@@ -48,7 +49,12 @@ export function DraftPanel({ shipmentId, tracking, onPendingChange }: { shipment
   const request = useRef<{ request_id: string; regenerate: boolean } | null>(null)
   const key = ["drafts", shipmentId, tracking.tracking_version]
   const drafts = useQuery({ queryKey: key, queryFn: () => DraftsService.listDrafts({ path: { shipment_id: shipmentId } }) })
-  const refresh = async () => { await cache.invalidateQueries({ queryKey: ["drafts", shipmentId] }) }
+  const refresh = async () => {
+    await Promise.all([
+      cache.invalidateQueries({ queryKey: ["drafts", shipmentId] }),
+      cache.invalidateQueries({ queryKey: ["tracking", shipmentId] }),
+    ])
+  }
   const job = useQuery({ queryKey: ["draft-job", jobId], enabled: !!jobId,
     queryFn: () => JobsService.readJob({ path: { job_id: jobId! } }),
     refetchInterval: q => q.state.data?.data && ["succeeded", "failed", "interrupted"].includes(q.state.data.data.status) ? false : 1000,
@@ -58,7 +64,7 @@ export function DraftPanel({ shipmentId, tracking, onPendingChange }: { shipment
   useEffect(() => { if (status && !["pending", "running"].includes(status.status)) void cache.invalidateQueries({ queryKey: ["drafts", shipmentId] }) }, [status?.status, cache, shipmentId])
   const confirm = useMutation({
     mutationFn: (alert: TrackingView["alerts"][number]) => DraftsService.confirmNotification({ path: { alert_id: alert.id }, body: { alert_version: alert.version, tracking_version: tracking.tracking_version, language } }),
-    onSuccess: r => { setConfirmation(r.data); setJobId(null); request.current = null },
+    onSuccess: r => { setConfirmation(r.data); setJobId(null); request.current = null; generate.reset() },
   })
   const generate = useMutation({
     mutationFn: (regenerate: boolean) => {
@@ -66,9 +72,14 @@ export function DraftPanel({ shipmentId, tracking, onPendingChange }: { shipment
       return DraftsService.requestDraft({ path: { confirmation_id: confirmation!.id }, body: request.current })
     },
     onSuccess: r => { setJobId(r.data.id); request.current = null },
+    onError: error => {
+      if (error instanceof AxiosError && error.response && error.response.status >= 400 && error.response.status < 500 && error.response.status !== 408) {
+        request.current = null
+      }
+    },
   })
   const locked = pending || confirm.isPending || generate.isPending || request.current !== null
-  useEffect(() => { onPendingChange(pending || generate.isPending); return () => onPendingChange(false) }, [pending, generate.isPending, onPendingChange])
+  useEffect(() => { onPendingChange(locked); return () => onPendingChange(false) }, [locked, onPendingChange])
   const valid = confirmation && confirmation.tracking_version === tracking.tracking_version && confirmation.language === language
   const error = confirm.error || generate.error
   const message = error instanceof AxiosError && typeof error.response?.data?.detail === "string" ? error.response.data.detail : "请求失败，请刷新当前状态或重试相同操作"

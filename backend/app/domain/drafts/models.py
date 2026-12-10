@@ -8,7 +8,8 @@ from sqlmodel import Field, SQLModel
 class NotificationConfirmation(SQLModel, table=True):
     __table_args__ = (
         UniqueConstraint(
-            "owner_id", "alert_id", "alert_version", "tracking_version", "language"
+            "owner_id", "alert_id", "alert_version", "tracking_version", "language",
+            "credential_version", name="uq_notification_confirmation_credential",
         ),
     )
     id: UUID = Field(default_factory=uuid4, primary_key=True)

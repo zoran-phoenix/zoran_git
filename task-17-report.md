@@ -1,5 +1,24 @@
 # Task17 确认预警中英文通知草稿
 
+## Task17fixround1（2026-12-11）
+
+本轮 BASE `af6ac03663f69cc6bdf2745f513b14ea8eb662cd`，独立执行，无子代理。只修复 `.superpowers/sdd/2026-12-08-build-logistics-agent-demo/task-17-review-result.md` 三项 Important。初次根目录/默认 rg 搜索未包含忽略的隐藏目录，随后显式列出该 SDD 目录找到并完整读取 review，未读巨型日志。GitHub 参考重新读取 `https://raw.githubusercontent.com/riverqueue/river/master/example_unique_job_test.go`（ByArgs 唯一作业），复用现有 SQLModel/Job，不加依赖。
+
+修复：确认查询及唯一键包含 credential_version，新增 `f17100000017` 仅替换唯一约束，不改旧确认或 Job。改密、登录后必须明确重新确认得到新 ID，恢复首次生成和 regen；旧确认仍不能授权新派发，原来历史重放分支不变。历史卡 textarea/copy 使用持久 draft.text，最新编辑卡保留实际输入。明确4xx（408除外）释放请求锁，重新确认清除旧请求错误；网络未知/408/5xx保留 request ID，禁止切语言、换确认和 regen，允许相同操作重放。“刷新草稿”同时刷新 tracking，不依赖 reload 恢复。API schema 不变，无需生成 client。
+
+以下 `C` 精确展开为 `docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml`，命令从根执行（browser 除外）。共享 PG 测试串行；只有该项目测试容器及18010，不操作其他容器、卷或秘密。模型调用始终 MockTransport，真实调用 **0**。
+
+- RED `C run --rm api uv run pytest tests/integration/test_drafts.py -k password_change_requires_new_confirmation -q --tb=short` → **2 failed,19 deselected,1 warning/1.30s**：改密重新确认仍是旧 ID，覆盖生成前/生成后两种状态。GREEN `C run --rm api uv run pytest tests/integration/test_drafts.py -q --tb=short` → **21 passed,1 warning/8.56s**。真实PG、改密API、旧token401、新token登录/确认、新确认幂等及生成/regen均验证；旧记录credential未改、原文变历史，HTTP协议调用数2/3。
+- `C run --rm api uv run alembic upgrade head` → **f17000000017 → f17100000017** 成功。`C run --rm api uv run python -c 'from alembic.migration import MigrationContext; from alembic.autogenerate import compare_metadata; from app.core.db import engine; from app.models import SQLModel; c=engine.connect(); diff=compare_metadata(MigrationContext.configure(c, opts={"include_object": lambda obj,name,type_,reflected,compare_to: name == "notificationconfirmation" if type_ == "table" else True}), SQLModel.metadata); assert not diff, diff; print("Confirmation metadata: no differences"); c.close()'` → **Confirmation metadata: no differences**。没有执行有数据降级；降级遇到跨凭证重复来源由PG原子拒绝，不删除/合并历史，runbook写明。
+- 相关回归 `C run --rm api uv run pytest tests/integration/test_drafts.py tests/integration/test_assistant.py tests/integration/test_budget.py tests/api/test_identity.py tests/api/test_credential_lock_order.py -q --tb=short` → **113 passed,1 warning/21.33s**。
+- 本轮仅一次完整backend：`C run --rm api uv run pytest -q --tb=short` → **768 passed,1 warning/123.43s**。warning为既有anyio CallSpec2弃用；其后只修改frontend/docs及迁移import排序，无后端逻辑修改。完成后 `C run --rm api uv run python -m app.initial_data` → **Initial data created**，再串行browser。
+- browser RED：在下述最终命令增加 `-g 桌面`，原文断言 **1 failed**（Expected原文、Received编辑文本）；再增加恢复断言 **1 failed**（409后语言disabled）。修复后扩展422用例，桌面/手机 **2 failed** 暴露重新确认后旧错误仍显示，补 generate.reset；没有同一阻塞连续三次失败。unknown/422部分首跑不是独立RED，不虚称所有断言逐项RED。
+- 正式 `C build frontend` 两次均 **bun run build（tsc + Vite）成功，2617 modules**；第二次含重新确认清旧错误。每次 `C up -d --no-deps frontend` 只更新本测试前端。
+- 最终 browser，frontend目录执行：`$env:PLAYWRIGHT_BASE_URL='http://127.0.0.1:18010'; $env:PLAYWRIGHT_EXECUTABLE_PATH='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'; node ../node_modules/@playwright/test/cli.js test tests/drafts.spec.ts --project=chromium --no-deps --workers=1 --reporter=line` → **2 passed/17.3s**。真实source advance导致409，语言解锁；刷新后旧确认失效，切语言/重新确认无需reload。422为边界替身，确认可恢复且旧错误清除。unknown由route.fetch真实提交Job后abort响应；按钮保持保护，重放body完全相同、Job ID相同。真实离线worker执行成功后保存编辑，原文/编辑版实际textarea及copy参数分别断言，API持久值分别正确；送达变历史，另保留既有reload持久历史检查。手机44px/16px/reduced-motion/无横向溢出通过。既有NO_COLOR/FORCE_COLOR warning；clipboard替身不证明系统权限。
+- `C run --rm -v "${PWD}/backend:/edit" api uv run ruff check /edit/app/domain/drafts/models.py /edit/app/domain/drafts/service.py /edit/tests/integration/test_drafts.py /edit/app/alembic/versions/f17100000017_confirmation_credential.py` 首次迁移import排序1错，修正后 **All checks passed**。`git diff --check` 通过（Windows LF/CRLF提示）。
+
+自审范围：三项review → confirm查询/唯一约束迁移 → owner锁及旧credential/Job边界 → Editor状态/版本 → 4xx/unknown请求锁 → tracking刷新 → 对应API及浏览器断言。保留原历史重放语义，未放宽执行授权；未知响应未新发request ID；未增加模型/发送能力。worker无改动，本轮未重复worker套件；本轮没有独立浏览器408/5xx用例。后续控制器须 scoped review BASE→本轮提交及上述文件。**真实中英语义/模型选型与授权、11.1–11.3验收仍 pending，原任务未勾，不宣布Task17阶段验收通过。**
+
 BASE `03b1a8400dfaa3aa824aba355ecc3406c828e880`。独立实施，无子代理。实际真实 model calls **0**。真实模型选型、DeepSeek 授权及真实中英安全语义验收 **pending**；source tasks 11.1–11.3 原有未勾状态保持，不把协议替身当真实验收。控制器独立 review 待执行。
 
 ## 来源与实现裁定

@@ -13,6 +13,53 @@ from app.domain.tracking.service import advance_demo
 pytest_plugins = ["tests.api.test_ownership"]
 
 
+@pytest.mark.parametrize("generated", [False, True])
+def test_password_change_requires_new_confirmation(client, db, monkeypatch, generated):
+    from app import crud
+    from app.domain.drafts import service
+    from app.domain.drafts.models import NotificationConfirmation
+    from app.models import UserCreate
+    from tests.api.test_identity import login
+
+    email, password, changed = f"{uuid4()}@example.com", str(uuid4()), str(uuid4())
+    owner = crud.create_user(session=db, user_create=UserCreate(email=email, password=password))
+    owner.must_change_password = False
+    db.add(owner)
+    db.commit()
+    headers = login(client, email, password)
+    shipment = copy_case(db, owner, "delayed")
+    tracking = advance_demo(db, owner, shipment.id, 97, uuid4())
+    alert = next(a for a in tracking.alerts if a.closed_at is None)
+    path = f"/api/v1/drafts/alerts/{alert.id}/confirm"
+    body = {"alert_version": alert.version, "tracking_version": tracking.tracking_version, "language": "en"}
+    old = client.post(path, headers=headers, json=body).json()
+    calls = protocol(monkeypatch)
+    first = run_job(db, owner, service.NotificationConfirmationView.model_validate(old)) if generated else None
+    old_credential = owner.credential_version
+    assert client.patch("/api/v1/users/me/password", headers=headers, json={"current_password": password, "new_password": changed}).status_code == 200
+    assert client.post(path, headers=headers, json=body).status_code == 401
+    fresh = login(client, email, changed)
+    old_generate = f"/api/v1/drafts/confirmations/{old['id']}/generate"
+    assert client.post(old_generate, headers=fresh, json={"request_id": str(uuid4()), "regenerate": True}).status_code == 409
+    renewed = client.post(path, headers=fresh, json=body)
+    assert renewed.status_code == 200
+    assert renewed.json()["id"] != old["id"]
+    assert client.post(path, headers=fresh, json=body).json()["id"] == renewed.json()["id"]
+    from uuid import UUID
+    db.expire_all()
+    assert db.get(NotificationConfirmation, UUID(old["id"])).credential_version == old_credential
+    db.refresh(owner)
+    new_confirmation = service.NotificationConfirmationView.model_validate(renewed.json())
+    result = run_job(db, owner, new_confirmation)
+    assert result.status == "succeeded"
+    if first:
+        assert result.id != first.id
+        assert not service.list_drafts(db, owner, shipment.id)[0].is_current
+    assert service.request_draft(db, owner, new_confirmation.id, uuid4(), False).id == result.id
+    assert run_job(db, owner, new_confirmation, regenerate=True).status == "succeeded"
+    assert len(calls) == (3 if generated else 2)
+
+
 def test_delivered_during_generation_makes_draft_historical(db, business_accounts):
     from app.domain.drafts import service
 

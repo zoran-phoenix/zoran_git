@@ -88,6 +88,7 @@ def confirm_notification(
             NotificationConfirmation.alert_version == alert_version,
             NotificationConfirmation.tracking_version == tracking_version,
             NotificationConfirmation.language == language,
+            NotificationConfirmation.credential_version == actor.credential_version,
         )
     ).first()
     if row is None:
