@@ -224,7 +224,8 @@ def test_draft_change_invalidates_assistant_evidence(db, confirmed, monkeypatch,
 def test_draft_change_rechecked_during_assistant_turn(db, confirmed, monkeypatch, boundary):
     import json
 
-    from app.domain.assistant import service as assistant, tools
+    from app.domain.assistant import service as assistant
+    from app.domain.assistant import tools
     from app.domain.drafts import service
     from tests.integration.test_assistant import install, reply
 
@@ -242,7 +243,7 @@ def test_draft_change_rechecked_during_assistant_turn(db, confirmed, monkeypatch
         return result
     if boundary == "tool":
         monkeypatch.setattr(tools, "execute", changed_tool)
-    def handler(request):
+    def handler(_request):
         if boundary == "model":
             edit()
             return reply(content=json.dumps({"category": "clarification", "field": "change_target"}))
