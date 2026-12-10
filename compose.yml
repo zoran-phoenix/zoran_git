@@ -28,6 +28,13 @@ services:
       MODEL_OUTPUT_CNY_PER_MILLION: ${MODEL_OUTPUT_CNY_PER_MILLION:-}
       MODEL_MAX_OUTPUT_TOKENS: ${MODEL_MAX_OUTPUT_TOKENS:-4096}
       MODEL_TIMEOUT_SECONDS: ${MODEL_TIMEOUT_SECONDS:-60}
+      MODEL_SELECTION_VERIFIED: ${MODEL_SELECTION_VERIFIED:-false}
+      MODEL_CALLS_AUTHORIZED: ${MODEL_CALLS_AUTHORIZED:-false}
+      MODEL_PRICE_SOURCE: ${MODEL_PRICE_SOURCE:-}
+      MODEL_PRICE_VERIFIED_ON: ${MODEL_PRICE_VERIFIED_ON:-}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      WORKER_API_TOKEN: ${WORKER_API_TOKEN:-}
     depends_on:
       db:
         condition: service_healthy
@@ -44,6 +51,7 @@ services:
       dockerfile: worker/Dockerfile
     environment:
       DATABASE_URL: postgresql://ocr_worker:${WORKER_DB_PASSWORD:?Set WORKER_DB_PASSWORD}@db:5432/app
+      WORKER_API_TOKEN: ${WORKER_API_TOKEN:-}
     depends_on:
       db:
         condition: service_healthy

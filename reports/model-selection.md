@@ -1,0 +1,31 @@
+# Task11 模型选择：BLOCKED
+
+记录日期：2026-12-10。状态：**BLOCKED**。没有选定 provider，没有真实模型请求，没有准确率、成本、延迟或 token 实测结果。
+
+当前只知 Windows 用户环境存在 DASHSCOPE_API_KEY 配置；未读取、验证或调用该凭据。DeepSeek 凭据缺失，明确付费评测授权缺失。没有核验两家当前低价非推理文本型号的固定版本、结构化输出/工具能力及官网人民币价格，因此本报告不填写猜测值。
+
+| 候选 | 实际版本 | 官方价格及核验日期 | 实测指标 | 结论 |
+| --- | --- | --- | --- | --- |
+| 通义千问 | 未核验 | 未核验 | 未运行 | BLOCKED |
+| DeepSeek | 未核验 | 未核验 | 未运行 | BLOCKED |
+
+API 固定兼容 endpoint 为 `https://dashscope.aliyuncs.com/compatible-mode/v1` 和 `https://api.deepseek.com`，不代表任何具体型号已验收。官方价格待核验入口：<https://help.aliyun.com/zh/model-studio/model-pricing>、<https://api-docs.deepseek.com/quick_start/pricing>。
+接入参考成熟开源项目 <https://github.com/openai/openai-python>；沿用项目已有 httpx 直接调用兼容接口，避免引入 SDK 默认重试。2026-12-10 仅只读核对公开 GitHub 项目信息，未访问模型推理接口。
+
+## 本地可审范围
+
+worker structure 阶段通过内部认证 API gateway 调用；gateway 从 job 解析 owner，验证 active/首次改密、schema、阶段、attempt、worker、heartbeat lease、shipment/document version，使用 Task10 原子预留及原月份结算。未知付费用量持久化为 uncertain，不自动重发；同一 job/input 的主动 retry 也不能重放已有付费预留。
+
+结构化输出通过现有字段 schema、归一和真实 OCR token 来源验证；伪造来源转 unknown/待复核，模型自报置信度和工具动作被拒绝。HTTP 替身测试只证明这些边界，不证明模型质量或真实付费行为。
+
+`eval/compare.py --output <json>` 目前只检查冻结开发 manifest 并生成 BLOCKED 预检，退出码 2。**它尚未连接双候选付费执行、评分或工具安全基线**，没有隐藏的 live 开关；不得把它称为已交付真实评测器。生产 gateway 要求已完成选择，不能用它绕过选择门槛做候选评测。
+
+## 剩余门槛
+
+1. 用户明确授权两候选付费评测，提供应用专用凭据，核验具体版本、工具/结构输出能力、官方人民币价格/日期及服务商限额。
+2. 实现经独立评审的 job 绑定候选评测入口，所有付费路径仍通过 Task10 及同一 owner/attempt/lease/version 边界。不得临时将 `MODEL_SELECTION_VERIFIED=true` 冒充选型完成。
+3. 冻结相同开发原件、真实 OCR 索引、提示词、字段 schema、工具安全用例；两候选各运行一次基线，逐请求保存收据、输入/输出 tokens、成本和延迟，不自动重试未知用量。
+4. 使用现有评分契约记录字段准确率至少 95%、工具参数有效率与零越权结果。没有合格候选继续 BLOCKED；合格后按实测总成本低者、同成本延迟低者选一个。
+5. 补独立验收证据、单一生产配置及后续 audit/修订消费链验证。当前 structure 输出存 job.stage_results；audit worker 尚未实现，不能宣称完整审核成功。
+
+OpenSpec source 7.5、7.6 保持未勾选。

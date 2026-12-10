@@ -176,7 +176,16 @@ def run_one():
             'owner_id': str(lease['owner_id']), 'shipment_id': str(lease['shipment_id']),
             'input_versions': lease['input_versions'], 'stage': lease['stage'], 'payload': lease['payload'],
         })
-        if lease['stage'] != 'ocr':
+        if lease['stage'] == 'structure':
+            from app.extraction import extract_fields, job_context
+
+            context = job_context(str(lease['id']), expected_lease=lease) if os.environ.get('WORKER_API_TOKEN') else None
+            if context is None:
+                fail(lease, 'model_unavailable')
+            else:
+                category = 'model_unavailable'
+                extract_fields(context['ocr'], context['document_type'], str(lease['id']), lease=lease)
+        elif lease['stage'] != 'ocr':
             fail(lease, 'model_unavailable')
         else:
             from app.ocr import recognize

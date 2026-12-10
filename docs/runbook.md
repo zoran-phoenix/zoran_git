@@ -259,3 +259,32 @@ Python3.11 worker 后续通过受保护边界消费这些服务，不能绕过�
 `docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml run --rm api uv run pytest tests/integration/test_budget.py -v`。
 `.env.task10` 为忽略的本机配置，TEST_FRONTEND_PORT=18010；本任务没有新页面，也无需启动 frontend。
 不得删除其他项目卷，不打印 env/compose 展开配置中的秘密。
+
+## Task11 提取网关与阻塞门槛
+
+真实选型仍 BLOCKED，详见 `reports/model-selection.md`；source 7.5/7.6 未完成。
+`eval/compare.py --output blocked.json` 仅离线检查冻结开发 manifest 并输出受阻 JSON，退出 2；尚无真实双候选执行器。
+不能把设置开关当作模型已验收的证据，更不能使用 Codex provider 凭据。
+
+生产配置在 API 注入：`MODEL_PROVIDER`、固定实际版本的 `MODEL_NAME`、正数人民币/百万 tokens 的两项价格、`MODEL_MAX_OUTPUT_TOKENS`、`MODEL_TIMEOUT_SECONDS`；所选 provider 对应的 `DASHSCOPE_API_KEY` 或 `DEEPSEEK_API_KEY`。
+只有报告真实通过且付费获授权后，才设置 `MODEL_SELECTION_VERIFIED=true`、`MODEL_CALLS_AUTHORIZED=true`。
+`MODEL_PRICE_SOURCE` 必须是对应官方文档域名下的价格来源，`MODEL_PRICE_VERIFIED_ON` 为不晚于上海当天的 ISO 日期；运维负责重新核验价格，系统不会自动验证页面内容或价格时效。
+未设置这些条件，structure 明确 failed/model_unavailable，保留原文件及 OCR。
+
+另生成随机内部 `WORKER_API_TOKEN`，仅 API/worker 共享，勿传给前端或报告。worker 不接收模型密钥。
+worker 通过 Compose 内网 `http://api:8000/api/v1/jobs/{job_id}/extract` 传 worker_id/attempt；不允许自选 owner、provider 或 reservation，更无任意预留结算接口。该路由不公开于 OpenAPI，但仍必须由内部 token 认证；不要将 token 当用户登录凭据。
+Compose 首次启用 worker 前，按 Task8 初始化本项目受限数据库角色。测试环境默认不注入模型配置/凭据；专项测试全部使用显式 HTTP 替身。
+
+一次 gateway 调用先持久化预算预留与 uncertain 发送标记，再进行一次 HTTP 请求；禁用重定向、环境代理和自动重试。已知 usage/收据按预留月份结算；超时、凭据失败、缺 usage/receipt 等保留 uncertain 和额度，不自动退款。
+同一 job/input 已有预留时，手动 retry 也不重发；先由可信操作员依据真实服务商收据核对，不可猜零用量。只有明确的新作业才能形成新付费请求，旧未知预留继续保留。
+worker 接口成功输出存 `job.stage_results.structure` 并进入 pending/audit；当前 audit 执行器尚未接通，下一阶段仍会明确 model_unavailable，不能当完整审核成功。
+
+隔离回归按顺序执行，禁止 backend 与 worker 数据库测试并发，backend 会清理用户：
+
+```powershell
+docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml run --rm --no-deps api uv run --frozen pytest -q --tb=short
+docker compose --env-file .env.task10 -p wm-test-task10 -f compose.test.yml run --rm --no-deps worker-tests
+```
+
+运行前停本测试项目常驻 worker，完成后只恢复原来运行的服务；不操作其他项目、容器或卷。无 UI 改动无需重复前端构建。
+首次空模型卷若 root 测试服务因继承 `cap_drop: ALL` 无法写 UID10001 的缓存目录，仅对一次性 `worker-tests` 使用 `run --rm --no-deps --cap-add DAC_OVERRIDE worker-tests` 完成初始化/回归；不改变常驻 worker 权限。初始化会从官方站点下载并按已锁定 hash 校验真实 OCR 模型，不涉及云模型付费请求。

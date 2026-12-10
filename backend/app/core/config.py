@@ -3,6 +3,7 @@ from typing import Self
 
 from pydantic import (
     EmailStr,
+    Field,
     HttpUrl,
     PostgresDsn,
     field_validator,
@@ -32,6 +33,13 @@ class Settings(BaseSettings):
     MODEL_OUTPUT_CNY_PER_MILLION: Decimal | None = None
     MODEL_MAX_OUTPUT_TOKENS: int = 4096
     MODEL_TIMEOUT_SECONDS: int = 60
+    MODEL_SELECTION_VERIFIED: bool = False
+    MODEL_CALLS_AUTHORIZED: bool = False
+    MODEL_PRICE_SOURCE: str | None = None
+    MODEL_PRICE_VERIFIED_ON: str | None = None
+    DASHSCOPE_API_KEY: str | None = Field(default=None, repr=False)
+    DEEPSEEK_API_KEY: str | None = Field(default=None, repr=False)
+    WORKER_API_TOKEN: str | None = Field(default=None, repr=False)
     SENTRY_DSN: HttpUrl | None = None
     DATABASE_URL: PostgresDsn
 
