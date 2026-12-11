@@ -1,6 +1,7 @@
 """Single paid-call gateway. Commit reservations before network I/O; never auto-retry."""
 
 import logging
+import re
 from datetime import UTC, datetime
 from decimal import Decimal, localcontext
 from uuid import UUID
@@ -40,6 +41,7 @@ def estimate_input_tokens(serialized_input: str) -> int:
 
 
 def model_configuration(configuration=settings) -> tuple:
+    model_endpoint(configuration)
     prices = (
         configuration.MODEL_INPUT_CNY_PER_MILLION,
         configuration.MODEL_OUTPUT_CNY_PER_MILLION,
@@ -63,6 +65,18 @@ def model_configuration(configuration=settings) -> tuple:
     ):
         raise HTTPException(503, "模型或人民币价格未配置或无效")
     return configuration.MODEL_PROVIDER, configuration.MODEL_NAME, *prices
+
+
+def model_endpoint(configuration=settings) -> str:
+    provider = configuration.MODEL_PROVIDER
+    if provider not in ENDPOINTS:
+        raise HTTPException(503, "模型或人民币价格未配置或无效")
+    workspace = configuration.BAILIAN_WORKSPACE_ID
+    if provider == "qwen" and workspace not in (None, ""):
+        if not isinstance(workspace, str) or not re.fullmatch(r"ws-[a-z0-9]{1,60}", workspace):
+            raise HTTPException(503, "百炼工作空间 ID 无效")
+        return f"https://{workspace}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
+    return ENDPOINTS[provider]
 
 
 def cost(
@@ -162,7 +176,7 @@ def reserve_usage(
         max_output_tokens=max_output_tokens,
         provider=provider,
         model=model,
-        endpoint=ENDPOINTS[provider],
+        endpoint=model_endpoint(configuration),
         timeout_seconds=configuration.MODEL_TIMEOUT_SECONDS,
         input_price=input_price,
         output_price=output_price,

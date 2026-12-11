@@ -24,3 +24,12 @@ class BailianConfiguration(unittest.TestCase):
         self.assertTrue(config["volumes"]["db-data"]["external"])
         self.assertEqual(config["volumes"]["db-data"]["name"], "wm-bailian-real-db-data")
         self.assertNotIn("test-db-data", config["volumes"])
+
+
+    def test_workspace_routing_is_wired_without_arbitrary_url(self):
+        base = (ROOT / "compose.yml").read_text(encoding="utf-8")
+        bailian = (ROOT / "compose.bailian.yml").read_text(encoding="utf-8")
+        example = (ROOT / ".env.example").read_text(encoding="utf-8")
+        self.assertIn("BAILIAN_WORKSPACE_ID: ${BAILIAN_WORKSPACE_ID:-}", base)
+        self.assertIn("BAILIAN_WORKSPACE_ID: ${BAILIAN_WORKSPACE_ID:-ws-vojr9kcccllpqein}", bailian)
+        self.assertIn("BAILIAN_WORKSPACE_ID=", example)

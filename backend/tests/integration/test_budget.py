@@ -15,6 +15,46 @@ from tests.domain.test_shipments import actor as actor_fixture
 actor = actor_fixture
 
 
+@pytest.mark.parametrize("workspace", [
+    "https://evil.test", "ws-a.evil.test", "ws-a/path", "ws-a?x", "ws-a@evil",
+    "ws-A", "ws-a\n", "ws-", "ws-" + "a" * 61, " ",
+])
+def test_malformed_workspace_rejected_before_reservation(db, actor, budget, monkeypatch, workspace):
+    from sqlmodel import select
+
+    from app.domain.budget.models import UsageReservation
+
+    monkeypatch.setattr(settings, "MODEL_PROVIDER", "qwen")
+    monkeypatch.setattr(settings, "BAILIAN_WORKSPACE_ID", workspace, raising=False)
+    with pytest.raises(HTTPException) as error:
+        budget.model_configuration()
+    assert error.value.status_code == 503
+    with pytest.raises(HTTPException):
+        budget.reserve_usage(db, actor, uuid4(), 1, 1)
+    assert not db.exec(select(UsageReservation)).all()
+
+
+@pytest.mark.parametrize("provider,workspace,endpoint", [
+    ("qwen", "ws-vojr9kcccllpqein", "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"),
+    ("qwen", None, "https://dashscope.aliyuncs.com/compatible-mode/v1"),
+    ("qwen", "", "https://dashscope.aliyuncs.com/compatible-mode/v1"),
+    ("deepseek", "ws-vojr9kcccllpqein", "https://api.deepseek.com"),
+])
+def test_endpoint_price_snapshot(db, actor, budget, monkeypatch, provider, workspace, endpoint):
+    from app.domain.budget.models import UsageReservation
+
+    monkeypatch.setattr(settings, "MODEL_PROVIDER", provider)
+    monkeypatch.setattr(settings, "BAILIAN_WORKSPACE_ID", workspace, raising=False)
+    result = budget.reserve_usage(db, actor, uuid4(), 1, 1)
+    row = db.get(UsageReservation, result.id)
+    assert row.endpoint == endpoint
+    assert row.input_price == settings.MODEL_INPUT_CNY_PER_MILLION
+    monkeypatch.setattr(settings, "BAILIAN_WORKSPACE_ID", "ws-other", raising=False)
+    budget.settle_usage(db, result.id, 1, 1)
+    db.refresh(row)
+    assert row.endpoint == endpoint
+
+
 @pytest.fixture
 def budget(db, monkeypatch):
     from app.domain.budget import service

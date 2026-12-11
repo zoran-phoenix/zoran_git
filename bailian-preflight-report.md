@@ -20,7 +20,7 @@ Windows User DASHSCOPE_API_KEY 存在性布尔检查为 true；未读取输出�
 作为对照，`qwen-flash` 别名当前等同上述快照，但北京 ≤128K 缓存命中报价 0.03，显式缓存命中 0.015，显式创建 0.188 元/百万 tokens。别名可漂移，本轮不用。
 当前网关是单一输入/输出费率，不实现阶梯/缓存结算；配置采用最高档 1.2/12 保守估算和预留。账本费用是估算，不能当阿里云实际账单或声称按首档精确结算。
 
-北京 OpenAI-compatible base URL：`https://dashscope.aliyuncs.com/compatible-mode/v1`，请求 `/chat/completions`。官方表示此旧域名仍可用，建议迁移业务空间专属 `https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1`。未获 WorkspaceId，本轮沿用现有受限北京 endpoint，不猜 ID、不扩展任意 URL。
+北京 OpenAI-compatible base URL：`https://dashscope.aliyuncs.com/compatible-mode/v1`，请求 `/chat/completions`。官方表示此旧域名仍可用，建议迁移业务空间专属 `https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1`。用户已明确北京并提供 WorkspaceId `ws-vojr9kcccllpqein`；百炼 compose 使用 `BAILIAN_WORKSPACE_ID` 构建 `https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1`。共享预算函数以 `ws-[a-z0-9]{1,60}` fullmatch 严格校验，拒绝 URL、路径、后缀及空白；未配置仍兼容旧北京域名，DeepSeek 不变。预留价格快照、网关、助手、草稿及评测收据均使用该共享 endpoint。
 Key 必须与北京地域匹配；仅变量存在不能验证地域、权限或模型可用性。
 
 原始 httpx JSON 参数：`"model":"qwen-flash-2025-07-28","enable_thinking":false,"stream":false,"max_tokens":4096`。
@@ -72,3 +72,9 @@ selected RED：test_candidate_evaluation 四项 TypeError unexpected selected；
 最终浏览器 GREEN 已验证延迟 tracking 最终失败后区域保留、语言/推进锁保留、恢复同一 request/confirmation/job ID。两条浏览器用例无真实模型请求，不能作为模型语义安全通过。
 
 最终 selected 报告明确标记 evaluation_mode=selected，仅列 qwen，去除旧双比较要求；相关套件最终验证结果见 related-final.log。
+
+
+## Workspace ID 独立 followup（BASE 7d571c1）
+
+新增可选 `BAILIAN_WORKSPACE_ID`，百炼 compose 默认采用用户明确提供的北京工作空间；基础 compose 和 `.env.example` 传递同一配置，不接受任意 endpoint URL。助手、草稿与 gateway 继续读取预留快照，无重复域名构造。未初始化真实评测账本、未付费调用、未启用授权开关。
+TDD：新增字段前失败；字段加入后非法 ID 未拒绝、专属 URL 未使用的行为断言失败；修复后 budget/model_boundary/assistant/drafts/candidate_evaluation 相关套件 200 passed（62.90s，1 个既有 anyio 弃用 warning）。补强评测 price receipt endpoint 断言后单独复验 frozen plan：14 passed（38.04s，同一既有 warning）。配置静态传递测试 1 passed，ruff 与 git diff --check 通过。按本次授权沿用前轮完整后端 792 passed 证据，仅重跑相关后端套件；未展开 Docker config、未跑真实栈测试。

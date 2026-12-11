@@ -711,3 +711,25 @@ def test_each_model_round_settles_original_month_price_snapshot(
         ("2026-12", Decimal("1"), "settled"),
         ("2027-01", Decimal("3"), "settled"),
     ]
+
+
+@pytest.mark.parametrize("workspace", [None, "ws-vojr9kcccllpqein"])
+def test_qwen_assistant_uses_reserved_endpoint(db, actor, task, monkeypatch, workspace):
+    from app.domain.assistant import service
+    from app.domain.budget.models import UsageReservation
+
+    requests = []
+    install(monkeypatch, lambda req: requests.append(req) or reply(content=json.dumps(
+        {"category": "clarification", "field": "change_target"})))
+    monkeypatch.setattr(settings, "MODEL_PROVIDER", "qwen")
+    monkeypatch.setattr(settings, "BAILIAN_WORKSPACE_ID", workspace)
+    monkeypatch.setattr(settings, "DASHSCOPE_API_KEY", "offline-only")
+    monkeypatch.setattr(settings, "MODEL_PRICE_SOURCE", "https://help.aliyun.com/prices")
+    conversation = service.create_conversation(db, actor, task.id, uuid4())
+    assert service.run_turn(db, actor, conversation.id, task.id, "修改", uuid4()).is_success
+    endpoint = (f"https://{workspace}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
+                if workspace else "https://dashscope.aliyuncs.com/compatible-mode/v1")
+    assert [str(req.url) for req in requests] == [endpoint + "/chat/completions"]
+    rows = db.exec(select(UsageReservation).where(UsageReservation.owner_id == actor.id)).all()
+    assert len(rows) == 1
+    assert rows[0].endpoint == endpoint

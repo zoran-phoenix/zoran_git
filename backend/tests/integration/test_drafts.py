@@ -588,3 +588,26 @@ def test_internal_api_requires_token_and_exact_lease(
     )
     assert response.status_code == 409
     assert not calls
+
+
+@pytest.mark.parametrize("workspace", [None, "ws-vojr9kcccllpqein"])
+def test_qwen_draft_uses_reserved_endpoint(db, confirmed, monkeypatch, workspace):
+    from sqlmodel import select
+
+    from app.core.config import settings
+    from app.domain.budget.models import UsageReservation
+
+    owner, shipment, tracking, alert, confirmation = confirmed
+    calls = protocol(monkeypatch)
+    monkeypatch.setattr(settings, "MODEL_PROVIDER", "qwen")
+    monkeypatch.setattr(settings, "BAILIAN_WORKSPACE_ID", workspace)
+    monkeypatch.setattr(settings, "DASHSCOPE_API_KEY", "offline-only")
+    monkeypatch.setattr(settings, "MODEL_PRICE_SOURCE", "https://help.aliyun.com/prices")
+    result = run_job(db, owner, confirmation)
+    assert result.status == "succeeded"
+    endpoint = (f"https://{workspace}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
+                if workspace else "https://dashscope.aliyuncs.com/compatible-mode/v1")
+    assert [str(req.url) for req in calls] == [endpoint + "/chat/completions"]
+    rows = db.exec(select(UsageReservation).where(UsageReservation.owner_id == owner.id)).all()
+    assert len(rows) == 1
+    assert rows[0].endpoint == endpoint

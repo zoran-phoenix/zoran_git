@@ -304,7 +304,9 @@ def test_unverified_configuration_never_dispatches(
     assert not db.exec(select(UsageReservation)).all()
 
 
-def test_qwen_endpoint_and_successful_evidence(client, model_job, monkeypatch):
+@pytest.mark.parametrize("workspace", [None, "ws-vojr9kcccllpqein"])
+def test_qwen_endpoint_and_successful_evidence(client, model_job, monkeypatch, workspace):
+    monkeypatch.setattr(settings, "BAILIAN_WORKSPACE_ID", workspace, raising=False)
     monkeypatch.setattr(settings, "MODEL_PROVIDER", "qwen")
     monkeypatch.setattr(
         settings,
@@ -316,7 +318,8 @@ def test_qwen_endpoint_and_successful_evidence(client, model_job, monkeypatch):
     def transport(request):
         assert (
             str(request.url)
-            == "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
+            == (f"https://{workspace}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions"
+                if workspace else "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions")
         )
         assert request.headers["Authorization"] == "Bearer offline-qwen-key"
         return response()
@@ -637,6 +640,8 @@ def test_eval_cli_executes_full_frozen_plan_with_pg_doubles(db, client, model_jo
     from pathlib import Path
 
     from eval import compare
+    workspace = "ws-vojr9kcccllpqein" if selected == "qwen" else None
+    monkeypatch.setattr(settings, "BAILIAN_WORKSPACE_ID", workspace)
     monkeypatch.setattr(settings, "MODEL_EVALUATION_AUTHORIZED", True)
     monkeypatch.setattr(settings, "MODEL_SELECTION_VERIFIED", False)
     monkeypatch.setattr(settings, "DASHSCOPE_API_KEY", "offline-qwen")
@@ -689,7 +694,7 @@ def test_eval_cli_executes_full_frozen_plan_with_pg_doubles(db, client, model_jo
         db.commit()
     bodies = {"qwen": [], "deepseek": []}
     def transport(req):
-        provider = "qwen" if req.url.host == "dashscope.aliyuncs.com" else "deepseek"
+        provider = "deepseek" if req.url.host == "api.deepseek.com" else "qwen"
         body = json.loads(req.content)
         bodies[provider].append(body)
         if provider == "qwen" and len(bodies[provider]) == 1:
@@ -754,6 +759,12 @@ def test_eval_cli_executes_full_frozen_plan_with_pg_doubles(db, client, model_jo
     assert report["real_model_calls"] == len(rows)
     assert Decimal(report["metrics"]["qwen"]["cost"]) == sum(r.spent_estimate for r in rows if r.provider == "qwen")
     assert len(report["metrics"]["qwen"]["receipts"]) >= len(bodies["qwen"])
+    expected_endpoint = (f"https://{workspace}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
+                         if workspace else "https://dashscope.aliyuncs.com/compatible-mode/v1")
+    for receipt in report["metrics"]["qwen"]["receipts"]:
+        if receipt.get("reservation_id") is not None:
+            assert receipt["endpoint"] == expected_endpoint
+
     if failure in {"unknown", "exception"}:
         assert rows[0].status == "uncertain" or any(r.status == "uncertain" for r in rows)
         assert Decimal(report["metrics"]["qwen"]["reserved"]) > 0

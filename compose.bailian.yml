@@ -4,6 +4,7 @@ services:
   api:
     environment:
       MODEL_PROVIDER: qwen
+      BAILIAN_WORKSPACE_ID: ${BAILIAN_WORKSPACE_ID:-ws-vojr9kcccllpqein}
       MODEL_NAME: qwen-flash-2025-07-28
       # Conservative upper-tier estimate; no cache discount is assumed.
       MODEL_INPUT_CNY_PER_MILLION: "1.2"
