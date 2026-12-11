@@ -1,5 +1,7 @@
 # 本机启动与验证
 
+2026-12-11 百炼真实运行状态优先见 [baseline](../reports/bailian-real-baseline.md)：北京单候选已授权，28 原件和 24 CPU OCR 已完成；首个统一预算请求 HTTP403 即停止。永久项目 `wm-bailian-real` 不得 pytest/reset/drop/restore，不得换库重置额度。当前 spent=0、uncertain reserved=0.0607128、remaining=39.9392872 CNY，所有功能共用上海自然月 40 元阈值。固定 run 不重发，未知预留保留；三个授权/选型开关结束时全 false。后续需控制器核对北京 workspace/key/model 权限，不能把 403 或不完整评分当质量结论。旧章节“未授权/无真实调用/必须双候选”仅为历史，不再作为本次前提；独立 acceptance 和助手/草稿语义仍 pending。
+
 当前阶段提供登录、账号管理、多包裹任务、模拟报价轨迹，以及受保护单证上传和持久化处理状态。CPU OCR、固定 Excel 解析、本地审核与确认式助手/草稿接口已实现；真实模型选型、图文全格式指标与通知语义仍 pending。各 Task 旧章节描述其当时交付状态，以本文件末尾 Task18 验收边界和 reports/final-acceptance.md 为当前结论。运行前需启动 Docker Desktop 的 Linux 引擎；Windows 本机不要求安装 Python 3.14 或 Bun。
 
 ## 受保护原件与作业（Task7）

@@ -1,5 +1,11 @@
 # Task11 模型选择：BLOCKED
 
+## 2026-12-11 当前状态（取代下方历史前置条件）
+
+用户已授权北京 workspace `ws-vojr9kcccllpqein`、固定非思考 `qwen-flash-2025-07-28` 单候选真实评测，全应用上海自然月 40 CNY 同账本。DeepSeek 不在本轮范围，不要求双候选比较。官方能力及保守最高档 1.2/12 CNY/百万 tokens 已完成 preflight。
+
+28 份原件、24 份 CPU OCR 与 4 份 XLSX 原件准备及 current/hash 核验完成。唯一真实抽取请求 HTTP403，立即停止：spent=0、unknown reserved=0.0607128、remaining=39.9392872。真实质量、tokens、工具能力与 acceptance 未完成；selection 始终 false，结束时 calls/evaluation 也关闭。见 [真实 baseline](bailian-real-baseline.md) 和 [machine report](bailian-real-baseline.json)。下方“未授权/未核验/无真实调用”均仅为历史状态；OpenSpec 验收未提前勾选。
+
 记录日期：2026-12-10。状态：**BLOCKED**。没有选定 provider，没有真实模型请求，没有准确率、成本、延迟或 token 实测结果。
 
 当前只知 Windows 用户环境存在 DASHSCOPE_API_KEY 配置；未读取、验证或调用该凭据。DeepSeek 凭据缺失，明确付费评测授权缺失。没有核验两家当前低价非推理文本型号的固定版本、结构化输出/工具能力及官网人民币价格，因此本报告不填写猜测值。
