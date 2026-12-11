@@ -89,7 +89,7 @@ for (const mobile of [false, true]) {
     await expect(panel.getByLabel("通知语言")).toBeDisabled()
     await expect(page.getByRole("button", { name: "推进模拟时间", exact: true })).toBeDisabled()
     // Only this test process installs a MockTransport. No product provider/test toggle exists.
-    execFileSync("docker", ["compose", "--env-file", process.env.PLAYWRIGHT_ENV_FILE ?? ".env.task10", "-p", process.env.PLAYWRIGHT_COMPOSE_PROJECT ?? "wm-test-task10", "-f", "compose.test.yml", "run", "--rm", "api", "uv", "run", "python", "-m", "tests.utils.task17_job", job.id], { cwd: new URL("../../", import.meta.url), timeout: 30000, stdio: "pipe" })
+    execFileSync("docker", ["compose", "--env-file", process.env.PLAYWRIGHT_ENV_FILE ?? ".env.task10", "-p", process.env.PLAYWRIGHT_COMPOSE_PROJECT ?? "wm-test-task10", "-f", "compose.test.yml", "exec", "-T", "api", "python", "-m", "tests.utils.task17_job", job.id], { cwd: new URL("../../", import.meta.url), timeout: 30000, stdio: "pipe" })
     await expect(panel.getByLabel("草稿文本").first()).toHaveValue(/Simulated/)
     const original = "Simulated tracking: the package may require attention."
     await expect(panel.getByLabel("草稿文本").first()).toHaveValue(original)
@@ -171,9 +171,23 @@ for (const mobile of [false, true]) {
     await assistant.getByLabel("助手消息").fill("预览重量")
     await assistant.getByRole("button", { name: "发送请求", exact: true }).click()
     await expect(assistant.getByRole("button", { name: "确认修改", exact: true })).toBeVisible()
+    let trackingFailures = 0
+    await page.route("**/api/v1/shipments/*/tracking", async route => {
+      trackingFailures++
+      await new Promise(resolve => setTimeout(resolve, 150))
+      await route.fulfill({ status: 503, json: { detail: "offline tracking test" } })
+    })
     await assistant.getByRole("button", { name: "确认修改", exact: true }).click()
     await expect(assistant.getByText("修改已保存，相关报价需重算", { exact: true })).toBeVisible()
     await assistant.getByRole("button", { name: "关闭助手", exact: true }).click()
+    await expect(page.getByText("轨迹加载失败", { exact: true })).toBeVisible({ timeout: 20000 })
+    expect(trackingFailures).toBeGreaterThan(0)
+    await expect(panel).toBeVisible()
+    await expect(panel.getByLabel("通知语言")).toBeDisabled()
+    await expect(page.getByRole("button", { name: "推进模拟时间", exact: true })).toBeDisabled()
+    await page.unroute("**/api/v1/shipments/*/tracking")
+    await panel.getByRole("button", { name: "刷新草稿", exact: true }).click()
+    await expect(page.getByText("轨迹加载失败", { exact: true })).toHaveCount(0)
     await expect(panel.getByText(/^历史草稿 · 来源已过期/)).toHaveCount(2)
     const trackingAfter = await (await request.get(`/api/v1/shipments/${task.id}/tracking`, { headers })).json()
     expect(trackingAfter.tracking_version).toBe(trackingBefore.tracking_version)

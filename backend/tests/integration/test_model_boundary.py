@@ -631,7 +631,8 @@ def test_history_consumption_is_owner_bound(db, client, model_job, monkeypatch):
 
 
 @pytest.mark.parametrize("failure", [None, "invalid", "unknown", "budget", "budget_denied", "exception", "recovery_pause"])
-def test_eval_cli_executes_full_frozen_plan_with_pg_doubles(db, client, model_job, monkeypatch, tmp_path, failure):
+@pytest.mark.parametrize("selected", [None, "qwen"])
+def test_eval_cli_executes_full_frozen_plan_with_pg_doubles(db, client, model_job, monkeypatch, tmp_path, failure, selected):
     import sys
     from pathlib import Path
 
@@ -717,11 +718,12 @@ def test_eval_cli_executes_full_frozen_plan_with_pg_doubles(db, client, model_jo
         return response({"fields": {}, "details": []})
     install_transport(monkeypatch, transport)
     plan, output = tmp_path / "plan.json", tmp_path / "out.json"
-    plan.write_text(json.dumps({"run_id": "double-cli", "items": items}))
+    plan.write_text(json.dumps({"run_id": "double-cli", "items": items, "selected": selected}))
     monkeypatch.setattr(sys, "argv", ["compare", "--plan", str(plan), "--output", str(output)])
     assert compare.main() == 2  # Executed, but empty model outputs fail the quality gate.
     report = json.loads(output.read_text())
     assert report["status"] == "BLOCKED" and report["winner"] is None
+    assert settings.MODEL_SELECTION_VERIFIED is False
     if failure == "budget_denied":
         assert not bodies["qwen"] and not bodies["deepseek"]
         assert report["paused"] is True
@@ -729,10 +731,13 @@ def test_eval_cli_executes_full_frozen_plan_with_pg_doubles(db, client, model_jo
         assert len(bodies["qwen"]) == 1 and not bodies["deepseek"]
         assert report["paused"] is True
     else:
-        assert len(bodies["qwen"]) == len(bodies["deepseek"]) == 56
-        assert report["metrics"]["deepseek"]["quality"]["by_format"]["xlsx"]["denominator"] > 0
-        if failure is None:
-            assert bodies["qwen"] == bodies["deepseek"]
+        assert len(bodies["qwen"]) == 56
+        assert len(bodies["deepseek"]) == (56 if selected is None else 0)
+        assert set(report["metrics"]) == ({"qwen", "deepseek"} if selected is None else {"qwen"})
+        assert report["metrics"]["qwen"]["quality"]["by_format"]["xlsx"]["denominator"] > 0
+        if failure is None and selected is None:
+            assert [{k: v for k, v in body.items() if k != "enable_thinking"} for body in bodies["qwen"]] == bodies["deepseek"]
+            assert all(body["enable_thinking"] is False for body in bodies["qwen"])
             for provider in ("qwen", "deepseek"):
                 cell_requests = [json.loads(b["messages"][1]["content"]) for b in bodies[provider] if "tools" not in b]
                 assert sum("cells" in request for request in cell_requests) == 4
@@ -775,7 +780,7 @@ def test_eval_cli_executes_full_frozen_plan_with_pg_doubles(db, client, model_jo
     assert {p: len(b) for p, b in bodies.items()} == counts
     recovered = json.loads(output.read_text())
     assert recovered["real_model_calls"] == len(rows)
-    for provider in ("qwen", "deepseek"):
+    for provider in report["metrics"]:
         financial = recovered["metrics"][provider]
         provider_rows = [r for r in rows if r.provider == provider]
         assert Decimal(financial["cost"]) == sum(r.spent_estimate for r in provider_rows)
@@ -1064,3 +1069,14 @@ def test_match_suggestion_unconfigured_does_not_block_manual(db, actor, monkeypa
         ),
     )
     assert service.confirm_match(db, actor, proposal.id, 1).confirmed
+
+
+@pytest.mark.parametrize("provider", ["qwen", "deepseek"])
+def test_non_reasoning_request_is_explicit_for_bailian(provider, monkeypatch):
+    from app.domain.budget.gateway import build_request
+    monkeypatch.setattr(settings, "MODEL_PROVIDER", provider)
+    body = build_request(OCR, "invoice")
+    if provider == "qwen":
+        assert body["enable_thinking"] is False
+    else:
+        assert "enable_thinking" not in body

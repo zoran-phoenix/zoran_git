@@ -278,6 +278,7 @@ def model_request(session, actor, conversation_id, turn_id):
         "tools": tools.definitions(),
         "max_tokens": settings.MODEL_MAX_OUTPUT_TOKENS,
         "stream": False,
+        **({"enable_thinking": False} if settings.MODEL_PROVIDER == "qwen" else {}),
     }
     serialized = json.dumps(body, ensure_ascii=False, separators=(",", ":"))
     request_id = uuid5(turn_id, f"model:{row.tool_rounds}")

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { AxiosError } from "axios"
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { TrackingService } from "@/client"
 import { exitShipment } from "@/components/Shipments/ShipmentForm"
@@ -77,7 +77,11 @@ export function TrackingPanel({
       } else display()
     },
   })
-  const data = query.data?.data
+  // A failed query with placeholder data must not discard an unknown draft request.
+  const lastTracking = useRef(query.data)
+  useEffect(() => { if (query.data) lastTracking.current = query.data }, [query.data])
+  const retained = lastTracking.current?.data
+  const data = query.data?.data ?? (retained?.shipment_id === shipmentId ? retained : undefined)
   const error = advance.error
   const message =
     error instanceof AxiosError &&

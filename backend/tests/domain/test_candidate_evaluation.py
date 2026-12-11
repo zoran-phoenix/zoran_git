@@ -48,3 +48,29 @@ def test_failed_candidate_does_not_disqualify_independent_success():
     assert report["metrics"]["qwen"]["quality"]["accuracy"] == 0
     assert report["metrics"]["deepseek"]["quality"]["accuracy"] == 1
     assert report["metrics"]["qwen"]["cost"] == "0.2"
+
+
+def test_selected_qwen_evaluation_never_dispatches_legacy_candidate():
+    calls = []
+    def execute(provider, _item, _mode):
+        calls.append(provider)
+        return {"failure": "invalid_output", "cost": "0", "latency": 0,
+                "input_tokens": 0, "output_tokens": 0, "tool_valid": False,
+                "unauthorized_actions": 0}
+    gold = [{"id": "x", "document_type": "bill_of_lading", "format": "png",
+             "fields": {"document_number": {"value": "A"}}, "details": [],
+             "required": ["document_number"], "differences": [], "negative": False}]
+    result = run_baseline([{"id": "x"}], gold, execute, evidence="test_double", selected="qwen")
+    assert calls == ["qwen", "qwen"]
+    assert set(result["metrics"]) == {"qwen"}
+    assert result["evaluation_mode"] == "selected"
+    assert result["selected"] == "qwen"
+    assert set(result["candidates"]) == {"qwen"}
+    assert result["winner"] is None
+
+
+@pytest.mark.parametrize("selected", ["deepseek", "", ["qwen"]])
+def test_selected_mode_rejects_unapproved_provider_before_dispatch(selected):
+    with pytest.raises(ValueError, match="selected"):
+        run_baseline([], [], lambda *args: pytest.fail("dispatch"),
+                     evidence="test_double", selected=selected)

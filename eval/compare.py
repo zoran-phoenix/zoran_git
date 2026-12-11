@@ -36,13 +36,28 @@ def blocked_report():
     }
 
 
-def run_baseline(items, gold, execute, *, evidence, report=None, recovering=False):
+def evaluation_providers(selected=None):
+    if selected is None:
+        return ("qwen", "deepseek")
+    if selected != "qwen":
+        raise ValueError("Invalid selected provider; only qwen is authorized")
+    return ("qwen",)
+
+
+def run_baseline(items, gold, execute, *, evidence, report=None, recovering=False, selected=None):
     from eval.score import score
+    providers = evaluation_providers(selected)
     report = {} if report is None else report
     metrics = {}
     report.update(status="BLOCKED", winner=None, metrics=metrics, evidence=evidence,
                   real_model_calls=0, paused=False)
-    for provider in ("qwen", "deepseek"):
+    if selected is not None:
+        report["evaluation_mode"] = "selected"
+        report["selected"] = selected
+        report.pop("reasons", None)
+        report.pop("required_protocol", None)
+        report["candidates"] = {selected: report.get("candidates", {}).get(selected, {})}
+    for provider in providers:
         predictions, receipts, tools = [], [], []
         metrics[provider] = {"receipts": receipts, "eligible": False}
         for item in items:
@@ -110,9 +125,11 @@ def execute_plan(plan, *, report=None):
 
     if not settings.MODEL_EVALUATION_AUTHORIZED or not settings.MODEL_CALLS_AUTHORIZED:
         raise ValueError("Paid candidate evaluation not authorized")
-    # Validate both candidates before creating any jobs or making any paid request.
+    selected = plan.get("selected")
+    providers = evaluation_providers(selected)
+    # Validate every requested candidate before creating jobs or paid requests.
     from app.domain.budget.gateway import candidate_configuration
-    for provider in ("qwen", "deepseek"):
+    for provider in providers:
         try:
             configured_key(candidate_configuration(provider), evaluation=True)
         except (ModelFailure, HTTPException) as error:
@@ -164,7 +181,7 @@ def execute_plan(plan, *, report=None):
     # A run is immutable, including a partial run. Recover facts without dispatching again.
     with Session(engine) as session:
         attempted = any(session.get(Job, uuid5(source.id, run_id + ":" + provider + ":" + mode)) is not None
-            for source, _ in snapshots.values() for provider in ("qwen", "deepseek") for mode in ("extract", "tools"))
+            for source, _ in snapshots.values() for provider in providers for mode in ("extract", "tools"))
 
     def execute(provider, item, mode):
         source, document_id = snapshots[item["id"]]
@@ -228,7 +245,7 @@ def execute_plan(plan, *, report=None):
                 session.add(job)
                 session.commit()
             return facts
-    return run_baseline(items, gold, execute, evidence="provider_receipts", report=report, recovering=attempted)
+    return run_baseline(items, gold, execute, evidence="provider_receipts", report=report, recovering=attempted, selected=selected)
 
 
 def main():

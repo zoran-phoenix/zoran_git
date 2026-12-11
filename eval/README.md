@@ -31,3 +31,19 @@ schema 明细的 `id` 是追踪标识，`fields.sku` 才是编码。`ExtractionR
 提单无需逐商品明细；若提供明细，仅 SKU、描述适用且均可选。空 fields 或仅描述的明细保持合法，缺 SKU 由 `review_fields()` 列出 `details/{id}/sku`，与 SKU 证据 unknown 一样使整份导出 needs_review（fields={}、details=[]），不参与成功字段及差异命中评分。`missing_required()` 不将提单可选 SKU 变为必填；其他类型的明细及 SKU 必填要求保持。SKU 字段若显式提供 null、空串或空白值，schema 直接拒绝。
 
 独立 `unit.value` 复用 quantity 的同义表，件/pcs、箱/carton分别归一，未知单位拒绝，件箱不暗转。`comparable_amounts` 按 design 第4节首版仅接受 USD/CNY，币种和已知贸易口径均相同才可比；包括 ABC 的其他币种均返回不可比较，无新增依赖。
+
+
+Bailian Beijing preparation (2026-12-11): a plan with `"selected": "qwen"`
+runs only Qwen through the existing job/owner/lease/version and shared monthly
+budget boundary. Omitting `selected` retains the legacy two-candidate protocol.
+This does not set `MODEL_SELECTION_VERIFIED`, and transport success alone cannot
+meet the 95% field accuracy and tool safety gates.
+
+Official references: https://github.com/QwenLM/Qwen3 and
+https://help.aliyun.com/zh/model-studio/compatibility-of-openai-with-dashscope .
+Reuse the existing httpx OpenAI-compatible boundary with one HTTP attempt and no
+retry. Qwen requests explicitly set `enable_thinking: false`; JSON extraction
+uses `response_format: {"type":"json_object"}`, tool evaluation uses `tools`.
+See root `bailian-preflight-report.md` for snapshot pricing and ledger boundaries.
+`compose.bailian.yml` overlays `compose.yml` for the permanent real ledger; all
+paid-call flags remain false pending independent review. Never run pytest there.

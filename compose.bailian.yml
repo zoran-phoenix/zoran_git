@@ -1,0 +1,28 @@
+# Use only with compose.yml; this ledger is permanent and never a pytest database.
+name: wm-bailian-real
+services:
+  api:
+    environment:
+      MODEL_PROVIDER: qwen
+      MODEL_NAME: qwen-flash-2025-07-28
+      # Conservative upper-tier estimate; no cache discount is assumed.
+      MODEL_INPUT_CNY_PER_MILLION: "1.2"
+      MODEL_OUTPUT_CNY_PER_MILLION: "12"
+      MODEL_PRICE_SOURCE: https://help.aliyun.com/zh/model-studio/qwen-flash
+      MODEL_PRICE_VERIFIED_ON: "2026-12-11"
+      MODEL_SELECTION_VERIFIED: "false"
+      MODEL_CALLS_AUTHORIZED: "false"
+      MODEL_EVALUATION_AUTHORIZED: "false"
+      MODEL_EVALUATION_CANDIDATES: '{"qwen":{"model":"qwen-flash-2025-07-28","input_price":"1.2","output_price":"12","price_source":"https://help.aliyun.com/zh/model-studio/qwen-flash","price_date":"2026-12-11","non_reasoning":true,"structured_output":true,"tools":true}}'
+      PYTHONPATH: /app:/app/backend
+    volumes:
+      - ./eval:/app/eval:ro
+      - ./samples/development:/app/samples/development:ro
+      - ./contracts:/app/contracts:ro
+volumes:
+  db-data:
+    external: true
+    name: wm-bailian-real-db-data
+  uploads:
+    external: true
+    name: wm-bailian-real-uploads

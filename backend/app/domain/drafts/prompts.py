@@ -32,6 +32,7 @@ def build_request(facts, language):
         "response_format": {"type": "json_object"},
         "max_tokens": settings.MODEL_MAX_OUTPUT_TOKENS,
         "stream": False,
+        **({"enable_thinking": False} if settings.MODEL_PROVIDER == "qwen" else {}),
     }
 
 

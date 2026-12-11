@@ -138,6 +138,7 @@ def build_request(ocr, document_type, configuration=settings, *, cells=None):
         "response_format": {"type": "json_object"},
         "max_tokens": configuration.MODEL_MAX_OUTPUT_TOKENS,
         "stream": False,
+        **({"enable_thinking": False} if configuration.MODEL_PROVIDER == "qwen" else {}),
     }
 
 
