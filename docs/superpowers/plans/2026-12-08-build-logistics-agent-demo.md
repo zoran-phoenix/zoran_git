@@ -479,7 +479,7 @@ Expected: 全部 PASS，无跳过本任务必需断言。涉及 UI 时另跑该�
 
 只 `git add` 本任务 Files 与对应迁移、metadata/API 注册、生成客户端及关联锁文件，不使用 `git add .`；检查 `git diff --cached --check` 与暂存 diff 后运行 `git commit -m "feat: enforce atomic global model budget"`。检查提交作者，测试/报告与该任务一起提交。
 
-### Task 11: 同标准双候选评测与真实提取
+### Task 11: 百炼北京选定型号评测与真实提取
 
 **Source:** 原 `tasks.md` 7.5–7.6。
 
@@ -487,7 +487,7 @@ Expected: 全部 PASS，无跳过本任务必需断言。涉及 UI 时另跑该�
 
 **Interfaces:**
 - Consumes: Task 8 OCR，Task 9字段/证据，Task 10 reserve/settle，job-v1。
-- Produces: `worker/app/extraction.py: extract_fields(ocr: dict, document_type: str, request_id: str) -> dict` 只接OCR/token索引和schema；`eval/compare.py` CLI 同数据/提示词/工具安全用例比较两个候选；生产仅配置选定一个provider。
+- Produces: `worker/app/extraction.py: extract_fields(ocr: dict, document_type: str, request_id: str) -> dict` 只接OCR/token索引和schema；`eval/compare.py` CLI 按用户2026-12-11决定运行百炼北京单型号真实基线和工具安全验收；生产仅配置验收合格的选定型号。
 
 - [ ] **Step 1: 编写失败测试 `test_no_key_timeout_invalid_schema_preserve_ocr`**
 
@@ -509,7 +509,7 @@ Expected: 指定新行为断言失败或尚未实现的接口缺失；先排除�
 
 - [ ] **Step 3: 实现本任务 Interfaces 中的接口及交付行为**
 
-真实调用前检查用户提供候选授权/密钥、价格和预算余量；只用千问/DeepSeek接入时支持结构输出+工具调用的低价非推理文本型号，登记实际版本/官方endpoint/官网人民币价格/日期。预算服务API为内部worker鉴权入口，worker token不能充当用户owner；由job_id解析归属并校验。开发样本/提示/工具用例各跑一次基线，要求字段≥95%、结构参数有效且无越权，再按实测总成本、延迟选一；无合格报告阻塞。不发送默认原图，不信模型自报置信度；Pydantic/JSON schema无效失败，字段证据无真实token转待复核。API凭证失败返回可操作类别而非堆栈/密钥。真实报告记录成本、延迟、tokens、准确率、安全结果；测试替身只验证边界，不能填真实报告。
+真实调用前检查用户已授权的百炼北京方案、密钥、价格分档和预算余量；使用推荐并固定的支持结构输出+工具调用的低价非推理文本型号，登记实际版本/北京业务空间官方endpoint/官网人民币价格/日期。预算服务API为内部worker鉴权入口，worker token不能充当用户owner；由job_id解析归属并校验。开发样本/提示/工具用例运行选定百炼型号真实基线，要求字段≥95%、结构参数有效且无越权，报告实测总成本和延迟；未合格报告阻塞，不自动切换或重试未知付费。不发送默认原图，不信模型自报置信度；Pydantic/JSON schema无效失败，字段证据无真实token转待复核。API凭证失败返回可操作类别而非堆栈/密钥。真实报告记录成本、延迟、tokens、准确率、安全结果；测试替身只验证边界，不能填真实报告。
 
 - [ ] **Step 4: 运行本任务及受影响回归**
 

@@ -36,6 +36,6 @@
 - 以 [Full Stack FastAPI Template](https://github.com/fastapi/full-stack-fastapi-template) 为底座，精简复用 React、TypeScript、shadcn/ui、FastAPI、PostgreSQL 和认证能力；保留上游许可证并记录采用的提交版本。
 - 引入 [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR)、[LangGraph](https://github.com/langchain-ai/langgraph) 和 Excel 读取库；不接入 EasyPost、AfterShip 或真实购买、发送服务。
 - 后续新增业务 API、数据库迁移、受保护的文件存储、OCR/模型后台处理、合成样本及端到端测试。采用 Docker Compose 支持本机部署，未来可迁移 Linux 服务器。
-- 云端模型候选为通义千问与 DeepSeek，按同一测试标准比较后只接入一个；需要用户配置账号和密钥，未配置不能以模拟结果冒充真实 AI。
+- 云端模型使用用户选定的阿里云百炼华北2（北京）业务空间；接入时推荐并固定一个支持结构化输出及工具调用的低成本非推理型号，按提取与安全标准完成真实验收。用户已授权在全应用每月40元估算阈值内运行真实评测；密钥由本机环境提供，未配置不能以模拟结果冒充真实 AI。
 - 不覆盖公网发布、企业组织与多租户、电商平台同步、特殊货物、真实海运报价、监管合规判定、任意格式 Excel、真实通知发送或下单。
 - 合成验收集上的识别准确率和预警测试不能作为真实单证准确率、承运商覆盖或生产误报率的证明。
