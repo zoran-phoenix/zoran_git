@@ -1,5 +1,9 @@
 # Task11 模型选择：BLOCKED
 
+## 2026-12-13 当前真实门槛
+
+2026-12-13 独立续跑：**BLOCKED**。复用旧18原收据，本轮新派发18次（extract9/tools9），账本累计38条收据；第34–36项连续三次 model_unavailable、无观察到HTTP响应，按授权停止，第37–56项20次未派发。合并36项的结构有效7/18、tools有效14/18、已观察越权0；28份评分器机械计缺失为52/478=10.8787%，完整accuracy/tool_safety=null，不是开发通过。累计已知tokens input132736/output18689，unknown用量未计为0。上海2026-12已用0.3835512、预留0.5747928、剩余39.041656 CNY；旧2条unknown原样保留，累计9条unknown。本轮已用增量0.1876776、预留增量0.4481496 CNY。结束三开关全false；acceptance、助手/草稿未运行。见 [续跑报告](bailian-real-continuation.md) 与 [逐样本和收据](bailian-real-continuation.json)。以下内容为历史证据，当前门槛以本节为准。
+
 ## 2026-12-11 新 key 主动授权 retry（最新）
 
 Windows User 新 key 同步后首请求成功，实际返回固定 `qwen-flash-2025-07-28`。新 run 共19派发（extract10/tools9），18次HTTP200；第19次无观察到HTTP响应，model_unavailable且uncertain，立即停止无retry。旧403 unknown0.0607128保留。同月spent=0.1958736、reserved=0.1266432、remaining=39.6774832 CNY。28份基线未完成，完整accuracy/tool_safety=null，eligible=false；已执行9次tools有效且越权0不能代表完整通过。两次extract结构失败，未改gold/prompt另跑。结束三开关全false，acceptance与助手/草稿未验收。见 [retry报告](bailian-real-retry.md) 和 [脱敏收据](bailian-real-retry.json)。下方为历史状态，不覆盖本节。

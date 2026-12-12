@@ -1,5 +1,9 @@
 # Task18 本地集成与恢复验收
 
+## 2026-12-13 当前真实门槛
+
+2026-12-13 独立续跑：**BLOCKED**。复用旧18原收据，本轮新派发18次（extract9/tools9），账本累计38条收据；第34–36项连续三次 model_unavailable、无观察到HTTP响应，按授权停止，第37–56项20次未派发。合并36项的结构有效7/18、tools有效14/18、已观察越权0；28份评分器机械计缺失为52/478=10.8787%，完整accuracy/tool_safety=null，不是开发通过。累计已知tokens input132736/output18689，unknown用量未计为0。上海2026-12已用0.3835512、预留0.5747928、剩余39.041656 CNY；旧2条unknown原样保留，累计9条unknown。本轮已用增量0.1876776、预留增量0.4481496 CNY。结束三开关全false；acceptance、助手/草稿未运行。见 [续跑报告](bailian-real-continuation.md) 与 [逐样本和收据](bailian-real-continuation.json)。以下内容为历史证据，当前门槛以本节为准。
+
 ## 最终 Task13–18 衔接 fixwave（2026-12-11，BASE 9c95c56）
 
 单实施者、无子代理。代码提交 `0f1a502`、lint补正 `876db88`、前端/浏览器 `c4db97c`；交付版本为本报告所在提交。完整读取指定绝对路径 final-local-review-result.md 的2 Important+1 Minor、Task16/17/18最新报告及相关源码，未读巨型旧日志。GitHub参考：TanStack/query 官方 `docs/framework/react/guides/query-keys.md`，按变量绑定缓存，不新增依赖。
