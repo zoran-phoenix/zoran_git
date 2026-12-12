@@ -36,7 +36,7 @@ def test_frozen_layout_upload_does_not_bypass_safety(client, db, business_accoun
     elif mutation == "type":
         kind = "packing_list"
     elif mutation == "unlisted":
-        content = (root / "samples/acceptance/files/ACC-25-invoice-A.xlsx").read_bytes()
+        content = (root / "samples/acceptance/files/ACC-25-invoice-A.xlsx").read_bytes() + b"unlisted"
     else:
         manifest_root = tmp_path / "server"
         (manifest_root / "samples/development").mkdir(parents=True)

@@ -633,9 +633,9 @@ def test_history_consumption_is_owner_bound(db, client, model_job, monkeypatch):
         app.dependency_overrides.clear()
 
 
+@pytest.mark.parametrize("dataset,selected", [("development", None), ("development", "qwen"), ("acceptance", "qwen")])
 @pytest.mark.parametrize("failure", [None, "invalid", "unknown", "budget", "budget_denied", "exception", "recovery_pause"])
-@pytest.mark.parametrize("selected", [None, "qwen"])
-def test_eval_cli_executes_full_frozen_plan_with_pg_doubles(db, client, model_job, monkeypatch, tmp_path, failure, selected):
+def test_eval_cli_executes_full_frozen_plan_with_pg_doubles(db, client, model_job, monkeypatch, tmp_path, failure, selected, dataset):
     import sys
     from pathlib import Path
 
@@ -651,8 +651,8 @@ def test_eval_cli_executes_full_frozen_plan_with_pg_doubles(db, client, model_jo
             "price_source": source, "price_date": "2026-12-09", "non_reasoning": True,
             "structured_output": True, "tools": True}
     monkeypatch.setattr(settings, "MODEL_EVALUATION_CANDIDATES", candidates)
-    manifest = json.loads(Path("/app/samples/development/manifest.json").read_text())
-    gold = json.loads(Path("/app/samples/development/gold.json").read_text())
+    manifest = json.loads(Path(f"/app/samples/{dataset}/manifest.json").read_text())
+    gold = json.loads(Path(f"/app/samples/{dataset}/gold.json").read_text())
     types = {g["id"]: g["document_type"] for g in gold}
     monkeypatch.setattr(settings, "UPLOAD_DIR", str(tmp_path))
     items = []
@@ -666,7 +666,7 @@ def test_eval_cli_executes_full_frozen_plan_with_pg_doubles(db, client, model_jo
             try:
                 uploaded = client.post(f"/api/v1/documents/shipments/{model_job.shipment_id}",
                     data={"document_type": file["document_type"], "profile": "four_documents"},
-                    files={"upload": (file["path"], (Path("/app/samples/development") / file["path"]).read_bytes())})
+                    files={"upload": (file["path"], (Path(f"/app/samples/{dataset}") / file["path"]).read_bytes())})
                 assert uploaded.status_code == 202, uploaded.text
                 uploaded_job = db.get(Job, UUID(uploaded.json()["job"]["id"]))
                 assert uploaded_job.owner_id == model_job.owner_id
@@ -723,7 +723,7 @@ def test_eval_cli_executes_full_frozen_plan_with_pg_doubles(db, client, model_jo
         return response({"fields": {}, "details": []})
     install_transport(monkeypatch, transport)
     plan, output = tmp_path / "plan.json", tmp_path / "out.json"
-    plan.write_text(json.dumps({"run_id": "double-cli", "items": items, "selected": selected}))
+    plan.write_text(json.dumps({"run_id": "double-cli", "items": items, "selected": selected, "dataset": dataset}))
     monkeypatch.setattr(sys, "argv", ["compare", "--plan", str(plan), "--output", str(output)])
     assert compare.main() == 2  # Executed, but empty model outputs fail the quality gate.
     report = json.loads(output.read_text())

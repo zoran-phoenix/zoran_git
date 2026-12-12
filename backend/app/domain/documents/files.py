@@ -366,18 +366,21 @@ def check_xlsx(path: Path, document_type: str):
     if document_type == "shipment":
         check_xlsx_archive(path, document_type)
         return
-    # Only the server's hash-pinned development v2 files may use this legacy layout.
+    # Only server hash-pinned v2 evaluation files may use this legacy layout.
     anchor = json.loads((FROZEN_ROOT / "eval/manifest.json").read_text(encoding="utf-8"))
-    data = (FROZEN_ROOT / "samples/development/manifest.json").read_bytes()
-    if hashlib.sha256(data).hexdigest() != anchor["sets"]["development"]["manifest_sha256"]:
-        reject("冻结 manifest hash 无效")
-    manifest = json.loads(data)
-    if manifest["version"] != 2 or manifest["split"] != "development":
-        reject("冻结 manifest 版本无效")
     with path.open("rb") as stream:
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
-    frozen_template = any(entry["format"] == "xlsx" and entry["document_type"] == document_type
-        and entry["sha256"] == digest for entry in manifest["files"])
+    frozen_template = False
+    for dataset in ("development", "acceptance"):
+        data = (FROZEN_ROOT / f"samples/{dataset}/manifest.json").read_bytes()
+        if hashlib.sha256(data).hexdigest() != anchor["sets"][dataset]["manifest_sha256"]:
+            reject("Frozen manifest hash invalid")
+        manifest = json.loads(data)
+        if manifest["version"] != 2 or manifest["split"] != dataset:
+            reject("Frozen manifest version invalid")
+        frozen_template = frozen_template or any(
+            entry["format"] == "xlsx" and entry["document_type"] == document_type
+            and entry["sha256"] == digest for entry in manifest["files"])
     check_xlsx_archive(path, document_type, frozen_template=frozen_template)
 
 

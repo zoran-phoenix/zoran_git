@@ -134,14 +134,20 @@ def execute_plan(plan, *, report=None):
             configured_key(candidate_configuration(provider), evaluation=True)
         except (ModelFailure, HTTPException) as error:
             raise ValueError("Candidate configuration unavailable") from error
-    gold = verify_manifest(ROOT / "samples/development/manifest.json")
+    dataset = plan.get("dataset", "development")
+    if dataset not in {"development", "acceptance"}:
+        raise ValueError("Invalid evaluation dataset")
+    if dataset == "acceptance" and selected != "qwen":
+        raise ValueError("Acceptance requires selected evaluation")
+    manifest_path = ROOT / f"samples/{dataset}/manifest.json"
+    gold = verify_manifest(manifest_path)
     items = plan["items"]
     if len(items) != len(gold) or {i["id"] for i in items} != {g["id"] for g in gold}:
-        raise ValueError("Exactly the frozen development set is required")
+        raise ValueError("Exactly the frozen evaluation set is required")
     run_id = plan["run_id"]
     if not isinstance(run_id, str) or not run_id or len(run_id) > 128:
         raise ValueError("Invalid evaluation run id")
-    frozen = json.loads((ROOT / "samples/development/manifest.json").read_text(encoding="utf-8"))
+    frozen = json.loads(manifest_path.read_text(encoding="utf-8"))
     hashes = {f["id"]: f["sha256"] for f in frozen["files"]}
     # A plan binds existing real OCR jobs, never gold-derived OCR or model answers.
     with Session(engine) as session:
@@ -156,7 +162,7 @@ def execute_plan(plan, *, report=None):
                 raise ValueError("Source OCR unavailable or stale")
             document = session.exec(select(Document).where(Document.job_id == source.id)).one()
             if document.sha256 != hashes[item["id"]]:
-                raise ValueError("Source is not the frozen development file")
+                raise ValueError("Source is not the frozen evaluation file")
             snapshot = source.model_copy(deep=True)
             if Path(document.original_name).suffix.lower() == ".xlsx":
                 from openpyxl import load_workbook
