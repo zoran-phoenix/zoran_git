@@ -129,3 +129,58 @@ def test_only_unambiguous_table_text_becomes_missing_cell_evidence(monkeypatch, 
     assert page['tokens'] == expected
     assert page['tables'][0]['token_ids'] == [t['id'] for t in expected]
     assert [c['text'] for c in page['tables'][0]['cells']] == ['old', 'pcs' if recover else '']
+
+
+@pytest.mark.parametrize('original,crop,conflict,expected', [
+    ('BlueBay Ltd', 'Blue Bay Ltd', None, 'Blue Bay Ltd'),
+    ('\u88c5\u7bb1RedBox', '\u88c5\u7bb1 Red Box', None, '\u88c5\u7bb1 Red Box'),
+    ('Blue Bay', 'BlueBay', None, 'Blue Bay'),  # Never drop an existing boundary.
+    ('Blue Bay', 'Bl ueB ay', None, 'Blue Bay'),  # More, but shifted.
+    ('BlueBay', 'Blue Boy', None, 'BlueBay'),
+    ('BlueBay', 'blue Bay', None, 'BlueBay'),
+    ('1250', '12 50', None, '1250'),
+    ('BlueBay', 'Blue Bay', 'second_reading', 'BlueBay'),
+    ('BlueBay', 'Blue Bay', 'second_token', 'BlueBay'),
+    ('BlueBay', 'Blue Bay', 'other_table', 'BlueBay'),
+    ('BlueBay', 'Blue Bay', 'crossing', 'BlueBay'),
+    ('BlueBay', 'Blue Bay', 'sliver', 'BlueBay'),
+    ('BlueBay', 'Blue Bay', 'other_cell', 'BlueBay'),
+])
+def test_table_spacing_keeps_page_geometry_and_requires_unique_same_cell(monkeypatch, original, crop,
+                                                                       conflict, expected):
+    from types import SimpleNamespace
+
+    import numpy as np
+    from app import ocr
+
+    source = [([25, 40, 55, 60], ('Label', 1)), ([65, 40, 110, 60], (original, 1))]
+    if conflict == 'second_token':
+        source.append(([100, 42, 115, 59], ('extra', 1)))
+    text = SimpleNamespace(ocr=lambda *_a, **_k: [source])
+    grid = [{'bbox': [20, 20, 120, 100], 'text': ' '.join(t[1][0] for t in source)},
+            {'bbox': [120, 20, 200, 100], 'text': ''}]
+    monkeypatch.setattr(ocr, 'ruled_cells', lambda *_: grid)
+    bounds = [64, 39, 111, 61]
+    if conflict == 'crossing':
+        bounds[2] = 125
+    if conflict == 'sliver':
+        bounds = [109, 39, 118, 61]
+    if conflict == 'other_cell':
+        bounds = [130, 40, 160, 60]
+        grid[1]['text'] = 'occupied'
+    parts = [(bounds, crop)]
+    if conflict == 'second_reading':
+        parts.append(([63, 39, 70, 60], 'other'))
+    table = {'type': 'table', 'bbox': [0, 0, 200, 110], 'res': {
+        'html': '<table/>', 'boxes': [b for b, _ in parts], 'rec_res': [(t, 1) for _, t in parts]}}
+    tables = [table, table] if conflict == 'other_table' else [table]
+    monkeypatch.setattr(ocr, 'engines', lambda: (text, lambda *_a, **_k: tables))
+
+    page = ocr.page_result(np.zeros((140, 240, 3), dtype=np.uint8), 1)
+    ocr.validate_ocr({'schema_version': 1, 'pages': [page]})
+    assert len(page['tokens']) == len(source)
+    assert page['tokens'][1] == {'id': 'p1-t2', 'text': expected, 'bbox': [65, 40, 110, 60]}
+    result = page['tables'][0]
+    assert result['token_ids'] == [t['id'] for t in page['tokens']]
+    assert result['text_regions'][0] == {'bbox': bounds, 'text': crop}
+    assert result['cells'][0]['text'] == 'Label ' + expected + (' extra' if conflict == 'second_token' else '')

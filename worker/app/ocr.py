@@ -3,6 +3,7 @@ import logging
 import hashlib
 import json
 from functools import lru_cache
+from itertools import accumulate
 from pathlib import Path
 from threading import Lock
 from time import monotonic
@@ -65,6 +66,17 @@ def box(points, width, height):
             min(width, float(values[:, 0].max())), min(height, float(values[:, 1].max()))]
 
 
+def contains_center(bounds, box):
+    a, b, c, d = box
+    return bounds[0] < (a + c) / 2 < bounds[2] and bounds[1] < (b + d) / 2 < bounds[3]
+
+
+def cell_text(bounds, tokens):
+    content = sorted((t for t in tokens if contains_center(bounds, t['bbox'])),
+                     key=lambda t: (t['bbox'][1], t['bbox'][0]))
+    return ' '.join(t['text'] for t in content)
+
+
 def ruled_cells(image, tokens):
     # OpenCV 4.11 morph_lines_detection: directional opening removes text.
     gray = cv2.bitwise_not(cv2.cvtColor(image, cv2.COLOR_BGR2GRAY))
@@ -84,17 +96,48 @@ def ruled_cells(image, tokens):
         if relation[3] < 0:
             continue  # Only enclosed holes in the ruled-line mask are cells.
         x, y, w, h = cv2.boundingRect(contour)
-        content = sorted((t for t in tokens
-                          if x < (t['bbox'][0] + t['bbox'][2]) / 2 < x + w
-                          and y < (t['bbox'][1] + t['bbox'][3]) / 2 < y + h),
-                         key=lambda t: (t['bbox'][1], t['bbox'][0]))
-        cells.append({'bbox': [x, y, x + w, y + h],
-                      'text': ' '.join(t['text'] for t in content)})
+        bounds = [x, y, x + w, y + h]
+        cells.append({'bbox': bounds, 'text': cell_text(bounds, tokens)})
     return sorted(cells, key=lambda c: (c['bbox'][1], c['bbox'][0]))
 
 
 def overlaps(a, b):
     return a[0] < b[2] and a[2] > b[0] and a[1] < b[3] and a[3] > b[1]
+
+
+def restore_table_spacing(grid, tokens, tables):
+    """Keep page references; only a matching table crop may add word boundaries."""
+    regions = [(table, r) for table in tables for r in table['text_regions']]
+    for table, region in regions:
+        spaced = region['text'].strip()
+        if ' ' not in spaced or '  ' in spaced or not any(c.isalpha() for c in spaced):
+            continue
+        box = region['bbox']
+        matches = [t for t in tokens if overlaps(box, t['bbox'])]
+        if len(matches) != 1:
+            continue
+        token = matches[0]
+        old = token['text']
+        if old != old.strip() or '  ' in old or old.replace(' ', '') != spaced.replace(' ', ''):
+            continue
+        # Positions in the unspaced string: no existing separator may shift or disappear.
+        previous = set(accumulate(map(len, old.split(' '))))
+        if not previous < set(accumulate(map(len, spaced.split(' ')))):
+            continue
+        bounds = token['bbox']
+        if not (contains_center(box, bounds) and contains_center(bounds, box)):
+            continue
+        if sum(overlaps(bounds, r['bbox']) for _, r in regions) != 1:
+            continue
+        cells = [c for c in grid if overlaps(c['bbox'], bounds) or overlaps(c['bbox'], box)]
+        if len(cells) != 1 or cells[0] not in table['cells'] or token['id'] not in table['token_ids']:
+            continue
+        cell = cells[0]
+        left, top, right, bottom = cell['bbox']
+        if not all(left <= a < c <= right and top <= b < d <= bottom for a, b, c, d in (box, bounds)):
+            continue
+        token['text'] = spaced
+        cell['text'] = cell_text(cell['bbox'], tokens)
 
 
 def page_result(image, number):
@@ -124,6 +167,7 @@ def page_result(image, number):
                      and y1 <= (c['bbox'][1] + c['bbox'][3]) / 2 <= y2]
             tables.append({'bbox': [x1, y1, x2, y2], 'html': region['res']['html'],
                            'token_ids': refs, 'cells': cells, 'text_regions': text_regions})
+    restore_table_spacing(grid, tokens, tables)
     # Only an unambiguous table-crop reading can supply missing page-token evidence.
     for cell in grid:
         if cell['text']:
@@ -137,8 +181,7 @@ def page_result(image, number):
         if len(readings) != 1:
             continue
         reading = readings[0]
-        a, b, c, d = reading['bbox']
-        if not (bounds[0] < (a + c) / 2 < bounds[2] and bounds[1] < (b + d) / 2 < bounds[3]):
+        if not contains_center(bounds, reading['bbox']):
             continue
         if any(overlaps(reading['bbox'], other['bbox']) for other in grid if other is not cell):
             continue
