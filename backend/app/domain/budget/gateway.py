@@ -166,6 +166,11 @@ def validated_structure(content, document, ocr, cells=None, *, raw_v2=False):
             field.evidence = UnknownEvidence(
                 kind="unknown", reason="not_supported_by_ocr"
             )
+    unit_links = []
+    if raw_v2 and revision.document_type == "packing_list":
+        from app.domain.documents.packing_units import bind_packing_units
+
+        unit_links = bind_packing_units(revision, ocr)
     result = {
         "schema_version": 1,
         "document_id": str(document.id),
@@ -179,6 +184,7 @@ def validated_structure(content, document, ocr, cells=None, *, raw_v2=False):
     if raw_v2:
         # Score the same validated revision; never re-derive canonical values.
         result["prediction"] = revision.to_evaluation(str(document.id), [])
+        result["unit_links"] = unit_links
     return result
 
 
@@ -447,7 +453,7 @@ def save_evaluation(session, job_id, request, binding, document, ocr, envelope, 
             raise ModelFailure("invalid_output")
         if binding.get("ocr_contract") == "raw-v2":
             parsed = validated_structure(choice["message"]["content"], document, ocr, raw_v2=True)
-            result.update(ocr_contract="raw-v2", prediction=parsed["prediction"])
+            result.update(ocr_contract="raw-v2", prediction=parsed["prediction"], unit_links=parsed["unit_links"])
         else:
             parsed = validated_structure(choice["message"]["content"], document, ocr, cells)
             revision = ExtractionRevisionView(id=uuid5(row.id, "evaluation"), document_id=document.id,
