@@ -37,7 +37,6 @@ for (const mobile of [false, true]) {
     await page.goto("/shipments")
     await page.getByRole("button", { name: "复制正常运输案例", exact: true }).click()
     await page.waitForURL(/\/shipments\/[a-f0-9-]+$/)
-    const shipmentId = page.url().split("/").at(-1)!
     const uploadPanel = page.getByRole("region", { name: "单证上传与处理" })
     const auditPanel = page.getByRole("region", { name: "完整性与一致性审核" })
     const downloadEvent = page.waitForEvent("download")

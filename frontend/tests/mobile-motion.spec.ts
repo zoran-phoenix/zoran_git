@@ -66,7 +66,7 @@ for (const reduced of [false, true]) {
     // Observe closed styles before Radix unmounts, including reduced motion.
     const exit = await page.locator(".assistant-surface").evaluate(el => new Promise<{
       name: string; duration: string; transition: string;
-      animations: { duration: number | string; properties: string[] }[];
+      animations: { duration: EffectTiming["duration"]; properties: string[] }[];
     }>(resolve => {
       const setAttribute = el.setAttribute.bind(el)
       el.setAttribute = (name, value) => {

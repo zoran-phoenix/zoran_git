@@ -37,7 +37,7 @@ for (const mobile of [false, true]) {
     await page.goto("/shipments")
     await page.getByRole("button", { name: "复制正常运输案例", exact: true }).click()
     await page.waitForURL(/\/shipments\/[a-f0-9-]+$/)
-    const shipmentId = page.url().split("/").at(-1)!
+    const shipmentId = page.url().split("/").pop()!
     const png = readFileSync(new URL("../../samples/development/ocr-smoke/invoice.png", import.meta.url))
     const uploaded = await request.post(`/api/v1/documents/shipments/${shipmentId}`, { headers, multipart: { document_type: "invoice", profile: "small_parcel", upload: { name: "invoice.png", mimeType: "image/png", buffer: png } } })
     expect(uploaded.status()).toBe(202)
@@ -120,7 +120,7 @@ with Session(engine) as session:
           canvas.getContext("2d")!.fillRect(0, 0, 80, 60)
           return canvas.toDataURL("image/png").split(",")[1]
         }), "base64")
-        : Buffer.from(pdf.toString("latin1").replaceAll("/MediaBox[0 0 700 900]", "/MediaBox[0 0 600 900]"), "latin1")
+        : Buffer.from(pdf.toString("latin1").split("/MediaBox[0 0 700 900]").join("/MediaBox[0 0 600 900]"), "latin1")
       const uploadB = await request.post(`/api/v1/documents/shipments/${shipmentId}`, { headers, multipart: { document_type: "invoice", profile: "small_parcel", upload: { name: `identity-B.${kind === "image" ? "png" : "pdf"}`, mimeType: kind === "image" ? "image/png" : "application/pdf", buffer } } })
       expect(uploadB.status()).toBe(202)
       const originalB = await uploadB.json()
