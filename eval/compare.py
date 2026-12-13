@@ -97,6 +97,15 @@ def run_baseline(items, gold, execute, *, evidence, report=None, recovering=Fals
     return report
 
 
+def extraction_contract(plan):
+    if "ocr_contract" not in plan:
+        return None
+    if (plan["ocr_contract"] != "raw-v2" or plan.get("dataset") != "development"
+            or plan.get("selected") != "qwen"):
+        raise ValueError("raw-v2 requires an explicit selected qwen development plan")
+    return "raw-v2"
+
+
 def execute_plan(plan, *, report=None):
     from datetime import UTC, datetime
     from io import BytesIO
@@ -125,6 +134,10 @@ def execute_plan(plan, *, report=None):
 
     if not settings.MODEL_EVALUATION_AUTHORIZED or not settings.MODEL_CALLS_AUTHORIZED:
         raise ValueError("Paid candidate evaluation not authorized")
+    contract = extraction_contract(plan)
+    if contract:
+        report = {} if report is None else report
+        report["ocr_contract"] = contract
     selected = plan.get("selected")
     providers = evaluation_providers(selected)
     # Validate every requested candidate before creating jobs or paid requests.
@@ -193,6 +206,8 @@ def execute_plan(plan, *, report=None):
         source, document_id = snapshots[item["id"]]
         job_id = uuid5(source.id, run_id + ":" + provider + ":" + mode)
         binding = {"provider": provider, "run_id": run_id, "mode": mode}
+        if contract and mode == "extract" and "ocr" in source.stage_results:
+            binding.update(dataset="development", ocr_contract=contract)
         started = monotonic()
         result, failure = None, None
         with Session(engine) as session:

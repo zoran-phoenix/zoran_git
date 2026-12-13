@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, model_validator
 
 from app.domain.jobs.schemas import JobView
 
@@ -68,11 +68,30 @@ class UnknownEvidence(StrictView):
     reason: str = Field(min_length=1)
 
 
+Evidence = Annotated[TokenEvidence | CellEvidence | UnknownEvidence, Field(discriminator="kind")]
+
+
+class RawField(StrictView):
+    raw_value: str = Field(min_length=1)
+    unit: str | None
+    evidence: Evidence
+
+
+class RawDetail(StrictView):
+    id: str = Field(min_length=1)
+    fields: dict[str, RawField]
+
+
+class RawStructure(StrictView):
+    fields: dict[str, RawField]
+    details: list[RawDetail]
+
+
 class ExtractedField(StrictView):
     raw_value: str = Field(min_length=1)
     normalized_value: str = Field(min_length=1)
     unit: str | None
-    evidence: Annotated[TokenEvidence | CellEvidence | UnknownEvidence, Field(discriminator="kind")]
+    evidence: Evidence
     # 当前没有可校准置信度来源，明确未知，禁止接受模型自报分数。
     confidence: None = None
 
@@ -94,8 +113,22 @@ class ExtractionRevisionView(BaseModel):
     fields: dict[str, ExtractedField]
     details: list[ExtractedDetail]
 
+    @model_validator(mode="before")
+    @classmethod
+    def derive_raw_values(cls, payload, info: ValidationInfo):
+        if info.context is RawStructure:
+            from app.domain.documents.normalization import normalize_value
+
+            groups = [payload["fields"], *(row["fields"] for row in payload["details"])]
+            for fields in groups:
+                for name, field in fields.items():
+                    if "normalized_value" in field:
+                        raise ValueError("Raw values only")
+                    field["normalized_value"] = normalize_value(name, field["raw_value"], field["unit"])
+        return payload
+
     @model_validator(mode="after")
-    def validate_fields(self):
+    def validate_fields(self, info: ValidationInfo):
         from app.domain.documents.normalization import normalize_value
 
         profile = FIELD_PROFILES[self.document_type]
@@ -108,6 +141,8 @@ class ExtractionRevisionView(BaseModel):
         for fields, applicable in groups:
             if fields.keys() - applicable:
                 raise ValueError("Field not applicable to document type")
+            if info.context is RawStructure:
+                continue  # Already derived from the strict source-only contract above.
             for name, field in fields.items():
                 if normalize_value(name, field.raw_value, field.unit) != field.normalized_value:
                     raise ValueError("Normalized value does not match raw value")
