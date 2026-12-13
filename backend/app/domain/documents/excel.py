@@ -38,8 +38,8 @@ def template_bytes(document_type: str) -> bytes:
     sheet.freeze_panes = "A10"
     for column in "ABCDEFGHI":
         sheet.column_dimensions[column].width = 24
-    for row in sheet.iter_rows(min_row=10, max_row=109, max_col=len(DETAILS[document_type])):
-        for cell in row:
+    for cells in sheet.iter_rows(min_row=10, max_row=109, max_col=len(DETAILS[document_type])):
+        for cell in cells:
             cell.number_format = "@"
     book.create_sheet("_template")["A1"] = f"wm-document-{document_type}-v1"
     stream = BytesIO()
@@ -51,7 +51,7 @@ def template_bytes(document_type: str) -> bytes:
 def parse_document_workbook(path: Path, document_type: str) -> ExtractionRevisionView:
     if document_type not in HEADERS:
         reject("Excel 仅支持 invoice-v1 / packing-list-v1")
-    validate_file(path, ".xlsx", document_type)
+    validate_file(path, ".xlsx", document_type, fixed_excel=True)
     with path.open("rb") as stream:
         book = load_workbook(stream, read_only=True, data_only=False, keep_links=False)
         try:
@@ -70,7 +70,7 @@ def parse_document_workbook(path: Path, document_type: str) -> ExtractionRevisio
             if any(cells.get(cell) != value for cell, value in expected.items()):
                 reject("模板版本、字段名或列顺序不匹配")
             header_cells = {f"B{row}": name for row, name in enumerate(HEADERS[document_type], 2)}
-            detail_cells = {}
+            detail_cells: dict[int, dict[str, str]] = {}
             for cell in cells.keys() - expected.keys() - header_cells.keys():
                 from openpyxl.utils.cell import coordinate_from_string
 

@@ -12,6 +12,14 @@ from tests.domain.test_shipments import shipment_input
 business_accounts = _accounts
 
 
+@pytest.fixture(autouse=True)
+def no_evaluation_manifests(monkeypatch):
+    from app.domain.documents import files
+
+    # Public uploads and evidence must not consult a frozen evaluation dataset.
+    monkeypatch.delattr(files, "FROZEN_ROOT")
+
+
 def workbook(kind="invoice", changes=None):
     from app.domain.documents.excel import template_bytes
 
@@ -48,6 +56,10 @@ def test_excel_evidence_without_model_or_ocr(tmp_path, monkeypatch, kind):
     assert quantity.evidence.sheet == "单证"
     assert quantity.raw_value == quantity.normalized_value == "10"
     assert parsed.fields["document_number"].raw_value == "00001"
+    if kind == "invoice":
+        assert parsed.fields["total_amount"].raw_value == "10.05"
+        assert parsed.details[0].fields["unit_price"].raw_value == "1.005"
+        assert parsed.details[0].fields["line_amount"].raw_value == "10.05"
     assert parsed.origin == "automatic"
     assert not parsed.missing_required()
 

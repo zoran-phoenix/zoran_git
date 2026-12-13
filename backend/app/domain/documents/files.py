@@ -461,7 +461,9 @@ def check_xlsx_archive(path: Path, document_type: str, *, frozen_template=False)
             raise CellFormatError(sheet, row, column)
 
 
-def validate_file(path: Path, suffix: str, document_type: str) -> str:
+def validate_file(
+    path: Path, suffix: str, document_type: str, *, fixed_excel: bool = False
+) -> str:
     try:
         with path.open("rb") as stream:
             magic = stream.read(8)
@@ -493,7 +495,11 @@ def validate_file(path: Path, suffix: str, document_type: str) -> str:
         elif suffix == ".xlsx":
             if magic[:4] != b"PK\x03\x04":
                 reject()
-            check_xlsx(path, document_type)
+            if fixed_excel:
+                # Public v1 has its own strict marker and never needs frozen datasets.
+                check_xlsx_archive(path, document_type)
+            else:
+                check_xlsx(path, document_type)
         else:
             reject("仅支持 PDF、JPEG、PNG、XLSX")
     except Image.DecompressionBombError, Image.DecompressionBombWarning:
@@ -567,12 +573,14 @@ def store_document(
                 target.write(chunk)
         if not size:
             reject("文件为空")
-        media = validate_file(path, suffix, document_type)
         parsed = None
         if fixed_excel:
             from app.domain.documents.excel import parse_document_workbook
 
             parsed = parse_document_workbook(path, document_type)
+            media = MEDIA[suffix]
+        else:
+            media = validate_file(path, suffix, document_type)
         source = owned_shipment(session, actor, shipment_id, lock=True)
         if actor.credential_version != credential_version:
             raise HTTPException(401, "登录已失效，请重新登录")

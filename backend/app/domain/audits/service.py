@@ -217,7 +217,12 @@ def evidence(session, actor, document_id):
         from app.domain.documents.files import validate_file
 
         path = Path(settings.UPLOAD_DIR) / document.storage_key
-        validate_file(path, ".xlsx", document.document_type)
+        # Only fixed v1 records structure without a model reservation.
+        fixed_excel = any(
+            entry["reservation_id"] is None
+            for entry in job.payload.get("_structure_history", [])
+        )
+        validate_file(path, ".xlsx", document.document_type, fixed_excel=fixed_excel)
         with path.open("rb") as stream:
             book = load_workbook(
                 stream, read_only=True, data_only=False, keep_links=False
