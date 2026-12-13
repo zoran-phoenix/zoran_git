@@ -93,6 +93,10 @@ def ruled_cells(image, tokens):
     return sorted(cells, key=lambda c: (c['bbox'][1], c['bbox'][0]))
 
 
+def overlaps(a, b):
+    return a[0] < b[2] and a[2] > b[0] and a[1] < b[3] and a[3] > b[1]
+
+
 def page_result(image, number):
     text, structure = engines()
     height, width = image.shape[:2]
@@ -120,6 +124,30 @@ def page_result(image, number):
                      and y1 <= (c['bbox'][1] + c['bbox'][3]) / 2 <= y2]
             tables.append({'bbox': [x1, y1, x2, y2], 'html': region['res']['html'],
                            'token_ids': refs, 'cells': cells, 'text_regions': text_regions})
+    # Only an unambiguous table-crop reading can supply missing page-token evidence.
+    for cell in grid:
+        if cell['text']:
+            continue
+        owners = [table for table in tables if cell in table['cells']]
+        if len(owners) != 1:
+            continue
+        table = owners[0]
+        bounds = cell['bbox']
+        readings = [r for r in table['text_regions'] if r['text'].strip() and overlaps(bounds, r['bbox'])]
+        if len(readings) != 1:
+            continue
+        reading = readings[0]
+        a, b, c, d = reading['bbox']
+        if not (bounds[0] < (a + c) / 2 < bounds[2] and bounds[1] < (b + d) / 2 < bounds[3]):
+            continue
+        if any(overlaps(reading['bbox'], other['bbox']) for other in grid if other is not cell):
+            continue
+        if any(overlaps(reading['bbox'], token['bbox']) for token in tokens):
+            continue
+        token_id = f'p{number}-t{len(tokens) + 1}'
+        tokens.append({'id': token_id, **reading})
+        table['token_ids'].append(token_id)
+        cell['text'] = reading['text']
     return {'page': number, 'width': width, 'height': height, 'tokens': tokens, 'tables': tables}
 
 

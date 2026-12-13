@@ -98,3 +98,34 @@ def test_grid_comes_from_borders_and_combines_tokens(scale):
     assert len(cells) == 4
     assert [cell['text'] for cell in cells] == ['part one', '', '', 'two']
     assert all(cell['bbox'][2] - cell['bbox'][0] > 200 * scale for cell in cells)
+
+
+@pytest.mark.parametrize('regions,recover', [
+    ([(99, 40, 130, 60, 'pcs')], True),  # Touches the border, not the next cell.
+    ([(95, 40, 130, 60, 'pcs')], False),  # Crosses the border.
+    ([(110, 40, 130, 60, 'a'), (150, 40, 170, 60, 'b')], False),
+    ([(110, 40, 130, 60, ' ')], False),
+])
+def test_only_unambiguous_table_text_becomes_missing_cell_evidence(monkeypatch, regions, recover):
+    from types import SimpleNamespace
+
+    import numpy as np
+    from app import ocr
+
+    text = SimpleNamespace(ocr=lambda *_a, **_k: [[([30, 40, 60, 60], ('old', 1))]])
+    grid = [{'bbox': [20, 20, 99, 120], 'text': 'old'}, {'bbox': [100, 20, 200, 120], 'text': ''}]
+    monkeypatch.setattr(ocr, 'ruled_cells', lambda *_: grid)
+    readings = [(30, 40, 60, 60, 'conflict'), *regions]
+    table = {'type': 'table', 'bbox': [20, 20, 200, 120], 'res': {
+        'html': '<table/>', 'boxes': [[a - 20, b - 20, c - 20, d - 20] for a, b, c, d, _ in readings],
+        'rec_res': [(r[-1], 1) for r in readings]}}
+    monkeypatch.setattr(ocr, 'engines', lambda: (text, lambda *_a, **_k: [table]))
+
+    page = ocr.page_result(np.zeros((160, 240, 3), dtype=np.uint8), 2)
+    ocr.validate_ocr({'schema_version': 1, 'pages': [page]})
+    expected = [{'id': 'p2-t1', 'text': 'old', 'bbox': [30, 40, 60, 60]}]
+    if recover:
+        expected.append({'id': 'p2-t2', 'text': 'pcs', 'bbox': [99, 40, 130, 60]})
+    assert page['tokens'] == expected
+    assert page['tables'][0]['token_ids'] == [t['id'] for t in expected]
+    assert [c['text'] for c in page['tables'][0]['cells']] == ['old', 'pcs' if recover else '']
