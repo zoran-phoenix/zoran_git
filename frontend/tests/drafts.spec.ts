@@ -218,6 +218,11 @@ for (const mobile of [false, true]) {
     await page.reload()
     await expect(panel.getByText("用户编辑 · 版本 2", { exact: true })).toBeVisible()
     await expect(panel.getByRole("button", { name: /发送|send/i })).toHaveCount(0)
+    // Measure settled controls, not fractional rectangles during the entry transform.
+    await panel.evaluate(async element => {
+      const entering = element.getAnimations({ subtree: true }).filter(a => a instanceof CSSAnimation && a.animationName === "identity-enter")
+      await Promise.all(entering.map(a => a.finished))
+    })
     for (const target of await panel.locator("button,select,textarea").all()) {
       const box = await target.boundingBox()
       expect(box!.height).toBeGreaterThanOrEqual(44)
