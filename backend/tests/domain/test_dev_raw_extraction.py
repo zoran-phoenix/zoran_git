@@ -501,3 +501,30 @@ def test_development_candidate_boundary(db, model_job, monkeypatch, tmp_path, mu
     with pytest.raises(HTTPException):
         gateway.evaluate_job(db, job.id, request, "qwen", "unit-test", mode)
     assert calls == [1]
+
+def test_dev_observer_explains_raw_evidence_without_leaking_source(packing_grid):
+    from eval.dev_diagnostics import observe_dev_extract
+
+    page, data = packing_grid
+    fields = data["details"][0]["fields"]
+    data["details"][0]["id"] = "secret/customer SKU"
+    fields["description"]["evidence"]["token_ids"].append("secret-invented-reference")
+    fields["package_number"]["evidence"] = {"kind": "unknown", "reason": "secret-model-reason"}
+    page["tokens"].append({"id": "t99", "text": "secret-source-text", "bbox": [52, 22, 64, 27]})
+    fields["sku"].update(raw_value="secret-source-text", evidence={"kind": "tokens", "page": 1, "token_ids": ["t99"]})
+    ocr = {"pages": [page]}
+    content = json.dumps(data)
+    expected = gateway.validated_structure(content, DOC, ocr, raw_v2=True)
+    with observe_dev_extract({"dataset": "development"}, gateway, normalizer=normalization) as facts:
+        result = gateway.validated_structure(content, DOC, ocr, raw_v2=True)
+    assert result == expected
+    rows = {item["path"]: item for item in facts["fields"]}
+    assert rows["details/1/description"]["status"] == "unresolvable_token"
+    assert rows["details/1/description"]["unknown_references"] == 1
+    assert rows["details/1/package_number"]["status"] == "model_marked_unknown"
+    assert rows["details/1/packing_quantity"]["status"] == "unresolved_packing_unit"
+    assert rows["details/1/sku"]["references"] == [
+        {"token": "t99", "cells": [[1, 3, 5]]}
+    ]
+    assert "secret" not in repr(facts)
+    assert result["prediction"]["status"] == "needs_review"

@@ -8,6 +8,8 @@ For a plan explicitly specifying dataset=development, inside bounded_execute:
 
 Do not wrap tools, cached results or concurrent calls. No dispatch or scoring here.
 """
+import json
+import re
 from contextlib import contextmanager, nullcontext
 from unittest.mock import patch
 
@@ -27,6 +29,76 @@ _NORMALIZATION_REASONS = {
     "Ambiguous date": "date",
     "Missing value": "missing_value",
 }
+
+
+def _raw_field_facts(content, document_type, ocr, result):
+    from app.domain.documents.schemas import FIELD_PROFILES
+
+    # The strict raw-v2 validator already accepted the shape. Use the original
+    # references because validation replaces rejected ones with UnknownEvidence.
+    raw = json.loads(content)
+    pages = {page["page"]: page for page in (ocr or {}).get("pages", [])}
+    tokens = {(page["page"], token["id"]): token for page in pages.values() for token in page["tokens"]}
+    profile = FIELD_PROFILES[document_type]
+    groups = [("fields", raw["fields"], result["fields"], profile["required"])]
+    groups += [
+        (f"details/{index}", source["fields"], row["fields"],
+         profile["detail_required"] | {"sku"})
+        for index, (source, row) in enumerate(zip(raw["details"], result["details"], strict=True), 1)
+    ]
+    reports = []
+    if profile["detail_required"] and not result["details"]:
+        reports.append({"path": "details", "status": "model_omitted_required"})
+    for prefix, original, final, required in groups:
+        for name in sorted(final.keys() | required):
+            row = {"path": f"{prefix}/{name}"}
+            reports.append(row)
+            if name not in final:
+                row["status"] = "model_omitted_required"
+                continue
+            before = original[name]["evidence"]
+            after = final[name]["evidence"]
+            if before["kind"] == "tokens":
+                page_number = before["page"]
+                ids = before["token_ids"]
+                missing = 0
+                refs = []
+                for token_id in ids:
+                    token = tokens.get((page_number, token_id))
+                    if token is None or len(token["bbox"]) != 4:
+                        missing += 1
+                        continue
+                    x, y, right, bottom = token["bbox"]
+                    cells = []
+                    for number, table in enumerate(pages[page_number]["tables"], 1):
+                        boxes = [cell["bbox"] for cell in table["cells"]]
+                        rows = sorted({b[1] for b in boxes})
+                        columns = sorted({b[0] for b in boxes})
+                        cells.extend([number, rows.index(top) + 1, columns.index(left) + 1]
+                                     for left, top, end, base in boxes
+                                     if x < end and right > left and y < base and bottom > top)
+                    # Only share worker-style identifiers from actual OCR, not model strings.
+                    ref = {"cells": cells}
+                    if re.fullmatch(r"t[0-9]{1,8}", token_id):
+                        ref["token"] = token_id
+                    refs.append(ref)
+                row.update(page=page_number if page_number in pages else None,
+                           references=refs, unknown_references=missing)
+            if after["kind"] != "unknown":
+                row["status"] = "validated"
+            elif before["kind"] == "unknown":
+                row["status"] = "model_marked_unknown"
+            elif after["reason"] in {"unresolved_packing_unit", "conflicting_amount_currency"}:
+                row["status"] = after["reason"]
+            elif before["kind"] != "tokens":
+                row["status"] = "unsupported_evidence_kind"
+            elif row["unknown_references"]:
+                row["status"] = "unresolvable_token"
+            elif len(set(ids)) < len(ids):
+                row["status"] = "repeated_token_reference"
+            else:
+                row["status"] = "ocr_source_rejected"
+    return reports
 
 
 @contextmanager
@@ -57,6 +129,9 @@ def observe_dev_extract(plan, gateway, *, normalizer=None):
                      unknown_evidence=sum(field["evidence"]["kind"] == "unknown"
                                           for group in groups for field in group.values()),
                      needs_review=len(result["needs_review"]))
+        if kwargs.get("raw_v2"):
+            content, document, ocr = args[:3]
+            facts["fields"] = _raw_field_facts(content, document.document_type, ocr, result)
         return result
 
     def observe_save(session, job_id, request, binding, document, ocr, envelope, *args, **kwargs):
