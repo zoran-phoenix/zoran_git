@@ -18,7 +18,7 @@ from eval.score import score, verify_manifest
 
 def parse_frozen(path, kind):
     # The shared boundary accepts this legacy layout only for hash-pinned development files.
-    validate_file(path, ".xlsx", kind)
+    validate_file(path, ".xlsx", kind, development_only=True)
     labels = {"document_number": "单号 Document No", "date": "日期 Date", "seller": "卖方 Seller",
               "buyer": "买方 Buyer", "shipper": "发货人 Shipper", "consignee": "收货人 Consignee",
               "currency": "币种 Currency", "trade_basis": "贸易口径 Basis", "total_amount": "总额 Total",

@@ -72,6 +72,25 @@ class DevDiagnostics(unittest.TestCase):
         self.assertEqual(result["missing_required"], ["private"])
         self.assertEqual(self.calls, 1)
 
+    def test_optional_normalizer_reports_only_known_field_and_category(self):
+        for name, message, expected in (
+            ("gross_weight", "Unknown weight unit", {"field": "gross_weight", "category": "unit"}),
+            ("line_amount", "Expected explicit finite decimal string", {"field": "line_amount", "category": "numeric"}),
+            ("private-field", "private error text", {"field": "other", "category": "other"}),
+        ):
+            with self.subTest(field=name):
+                def original(_name, _value, _unit):
+                    raise ValueError(message)
+
+                normalizer = SimpleNamespace(normalize_value=original)
+                self.gateway.validated_structure = lambda _: normalizer.normalize_value(name, "private-value", None)
+                with observe_dev_extract(self.plan, self.gateway, normalizer=normalizer) as facts:
+                    with self.assertRaisesRegex(ValueError, message):
+                        self.extract("{}")
+                self.assertEqual(facts["normalization_error"], expected)
+                self.assertEqual(vars(normalizer), {"normalize_value": original})
+                self.assertNotIn("private", repr(facts))
+
     def test_requires_explicit_development(self):
         for plan in ({}, {"dataset": "other"}):
             with self.assertRaises(ValueError):

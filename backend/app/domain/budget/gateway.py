@@ -166,11 +166,26 @@ def validated_structure(content, document, ocr, cells=None, *, raw_v2=False):
             field.evidence = UnknownEvidence(
                 kind="unknown", reason="not_supported_by_ocr"
             )
+    if raw_v2 and (currency := revision.fields.get("currency")) and currency.evidence.kind == "tokens":
+        code = currency.normalized_value.upper()
+        if code in {"USD", "CNY"}:
+            for path, field in revision._field_paths():
+                if path.rsplit("/", 1)[-1] not in {"total_amount", "line_amount", "unit_price"} or field.unit is None:
+                    continue
+                if field.unit.strip().upper() == code:
+                    # The document currency is stored on the header, not as an amount unit.
+                    field.unit = None
+                elif field.evidence.kind != "unknown":
+                    field.evidence = UnknownEvidence(kind="unknown", reason="conflicting_amount_currency")
     unit_links = []
     if raw_v2 and revision.document_type == "packing_list":
         from app.domain.documents.packing_units import bind_packing_units
 
         unit_links = bind_packing_units(revision, ocr)
+    elif raw_v2 and ocr is not None and revision.document_type in {"invoice", "bill_of_lading", "customs_declaration"}:
+        from app.domain.documents.packing_units import bind_missing_trade_units
+
+        unit_links = bind_missing_trade_units(revision, ocr)
     result = {
         "schema_version": 1,
         "document_id": str(document.id),

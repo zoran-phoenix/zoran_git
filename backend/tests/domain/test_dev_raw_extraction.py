@@ -113,6 +113,35 @@ def test_raw_details_are_canonical_and_retain_source_units():
     assert result["prediction"]["fields"]["gross_weight"] == {"value": "1250", "unit": "g"}
 
 
+@pytest.mark.parametrize(("amount_unit", "raw_v2", "expected_unit", "review"), [
+    ("USD", True, None, []),
+    ("CNY", True, "CNY", ["total_amount", "details/item/line_amount", "details/item/unit_price"]),
+    (None, True, None, []),
+    ("USD", False, "USD", []),
+])
+def test_raw_amount_currency_uses_evidenced_header(amount_unit, raw_v2, expected_unit, review):
+    doc = SimpleNamespace(id=uuid4(), document_type="invoice", version=1)
+    ocr, payload = sample("12", amount_unit, "total_amount")
+    ocr["pages"][0]["tokens"].append({"id": "currency", "text": "USD", "bbox": [14, 0, 27, 12]})
+    payload["fields"]["currency"] = {"raw_value": "USD", "unit": None,
+                                     "evidence": {"kind": "tokens", "page": 1, "token_ids": ["currency"]}}
+    amount = payload["fields"]["total_amount"]
+    ocr["pages"][0]["tokens"].append({"id": "sku", "text": "ITEM-1", "bbox": [30, 0, 50, 12]})
+    sku = {"raw_value": "ITEM-1", "unit": None, "evidence": {"kind": "tokens", "page": 1, "token_ids": ["sku"]}}
+    payload["details"] = [{"id": "item", "fields": {"sku": sku, "line_amount": dict(amount), "unit_price": dict(amount)}}]
+    if not raw_v2:
+        for fields in [payload["fields"], payload["details"][0]["fields"]]:
+            for field in fields.values():
+                field["normalized_value"] = field["raw_value"]
+    result = gateway.validated_structure(json.dumps(payload), doc, ocr, raw_v2=raw_v2)
+    assert set(result["needs_review"]) == set(review)
+    assert result["fields"]["currency"]["raw_value"] == "USD"
+    details = result["details"][0]["fields"]
+    for field in (result["fields"]["total_amount"], details["line_amount"], details["unit_price"]):
+        assert field["unit"] == expected_unit and field["raw_value"] == field["normalized_value"] == "12"
+        assert field["evidence"]["kind"] == ("unknown" if review else "tokens")
+
+
 @pytest.fixture
 def packing_grid():
     tokens, cells = [], []
@@ -135,7 +164,9 @@ def packing_grid():
         fields[key] = read(key, value, x, 20, "pcs" if key == "quantity" else None)
         cells.extend([{"bbox": [x, 10, x + 10, 20], "text": heading},
                       {"bbox": [x, 20, x + 10, 30], "text": value}])
+    read("hsku", "商品编码 SKU", 50, 10)
     fields["sku"] = read("sku", "A", 50, 20)
+    cells.extend([{"bbox": [50, 10, 60, 20], "text": "商品编码 SKU"}, {"bbox": [50, 20, 60, 30], "text": "A"}])
     fields["description"] = read("description", "Item", 60, 20)
     header = {"package_count": count, "document_number": read("document_number", "PL-1", 50, 0),
               "date": read("date", "2026-03-05", 60, 0), "shipper": read("shipper", "S", 70, 0),
@@ -146,6 +177,51 @@ def packing_grid():
     table = {"token_ids": [t["id"] for t in tokens], "cells": cells}
     page = {"page": 1, "tables": [table], "tokens": tokens}
     return page, {"fields": header, "details": [{"id": "item", "fields": fields}]}
+
+
+@pytest.mark.parametrize("ambiguous", [False, True])
+def test_raw_bill_of_lading_cartons_need_unique_label(packing_grid, ambiguous):
+    page, data = packing_grid
+    if ambiguous:
+        page["tokens"].append({"id": "another-count", "text": "3", "bbox": [30, 1, 38, 8]})
+    doc = SimpleNamespace(id=uuid4(), document_type="bill_of_lading", version=1)
+    result = gateway.validated_structure(json.dumps({
+        "fields": {"package_count": data["fields"]["package_count"]}, "details": []
+    }), doc, {"pages": [page]}, raw_v2=True)
+    count = result["fields"]["package_count"]
+    assert count["raw_value"] == "3" and count["evidence"]["token_ids"] == ["count"]
+    assert count["unit"] == (None if ambiguous else "carton")
+    assert result["unit_links"] == ([] if ambiguous else [
+        {"page": 1, "value_token": "count", "unit_token": "label"}])
+
+
+@pytest.mark.parametrize("document_type", ["invoice", "customs_declaration"])
+@pytest.mark.parametrize("layout", ["same_row", "other_row", "straddles", "other_page", "explicit"])
+def test_raw_missing_quantity_unit_needs_verified_same_row(packing_grid, layout, document_type):
+    page, data = packing_grid
+    fields = data["details"][0]["fields"]
+    quantity = fields["quantity"]
+    quantity["unit"] = "carton" if layout == "explicit" else None
+    pages = [page]
+    if layout == "other_row":
+        fields["unit"]["evidence"]["token_ids"] = ["other"]
+    elif layout == "straddles":
+        next(t for t in page["tokens"] if t["id"] == "unit")["bbox"] = [8, 21, 19, 29]
+    elif layout == "other_page":
+        fields["unit"]["evidence"]["page"] = 2
+        pages.append({"page": 2, "tokens": [{"id": "unit", "text": fields["unit"]["raw_value"],
+                                              "bbox": [11, 21, 18, 28]}], "tables": []})
+    doc = SimpleNamespace(id=uuid4(), document_type=document_type, version=1)
+    payload = {"fields": {}, "details": [{"id": "item", "fields": {
+        k: fields[k] for k in ("sku", "description", "quantity", "unit")
+    }}]}
+    result = gateway.validated_structure(json.dumps(payload), doc, {"pages": pages}, raw_v2=True)
+    recovered = result["details"][0]["fields"]["quantity"]
+    assert recovered["raw_value"] == "12" and recovered["evidence"]["token_ids"] == ["quantity"]
+    expected = {"same_row": "pcs", "explicit": "carton"}.get(layout)
+    assert recovered["unit"] == expected
+    assert result["unit_links"] == ([{"page": 1, "value_token": "quantity", "unit_token": "unit"}]
+                                     if layout == "same_row" else [])
 
 
 def test_raw_units_use_number_location_and_keep_both_citations(packing_grid):
@@ -164,6 +240,33 @@ def test_raw_units_use_number_location_and_keep_both_citations(packing_grid):
     assert result["prediction"]["details"][0]["fields"]["packing_quantity"] == {"value": "12", "unit": "pcs"}
 
 
+@pytest.mark.parametrize(("count_box", "explicit_unit", "accepted"), [
+    ([2, 6, 10, 9], None, True),
+    ([2, 6, 10, 9], "carton", True),
+    ([30, 6, 38, 9], None, False),  # No horizontal overlap.
+    ([2, 0, 10, 1], None, False),  # Number is above the label.
+    ([2, 3, 10, 8], None, False),  # Boxes overlap vertically.
+    ([10, 6, 45, 9], "carton", False),  # Number straddles a neighboring cell.
+])
+def test_stacked_carton_count_requires_same_cell(packing_grid, count_box, explicit_unit, accepted):
+    page, data = packing_grid
+    page["tokens"][0]["bbox"] = [2, 1, 25, 4]
+    page["tokens"][1]["bbox"] = count_box
+    page["tables"][0]["cells"].append({"bbox": [41, 0, 49, 10], "text": "Other"})
+    data["fields"]["package_count"]["unit"] = explicit_unit
+    result = gateway.validated_structure(json.dumps(data), DOC, {"pages": [page]}, raw_v2=True)
+    links = [link for link in result["unit_links"] if link["value_token"] == "count"]
+    if accepted:
+        count = result["fields"]["package_count"]
+        assert count["raw_value"] == "3" and count["unit"] == "carton"
+        assert count["evidence"]["token_ids"] == ["count"]
+        assert result["needs_review"] == []
+        assert links == [{"page": 1, "value_token": "count", "unit_token": "label"}]
+    else:
+        assert result["needs_review"] == ["package_count"]
+        assert links == []
+
+
 def test_unrelated_table_does_not_change_explicit_units(packing_grid):
     page, data = packing_grid
     page["tables"][0]["token_ids"] = ["other"]
@@ -173,6 +276,37 @@ def test_unrelated_table_does_not_change_explicit_units(packing_grid):
     assert result["prediction"]["status"] == "succeeded" and result["unit_links"] == []
     assert result["fields"]["package_count"]["unit"] == "箱"
     assert result["details"][0]["fields"]["packing_quantity"]["unit"] == "件"
+
+
+@pytest.mark.parametrize("layout", ["footer", "unrelated_table", "same_cell"])
+def test_explicit_carton_count_with_evidence_on_another_page(packing_grid, layout):
+    page, data = packing_grid
+    next_page = {"page": 2, "tokens": [{"id": "page2-count", "text": "3", "bbox": [21, 1, 28, 8]}], "tables": []}
+    if layout == "unrelated_table":
+        page["tokens"][0]["text"] = "Other label"
+    elif layout == "same_cell":
+        label = {**page["tokens"][0], "id": "page2-label"}
+        next_page["tokens"].append(label)
+        next_page["tables"].append({"token_ids": ["page2-label", "page2-count"],
+                                    "cells": [page["tables"][0]["cells"][0]]})
+    count = data["fields"]["package_count"]
+    count["unit"] = "carton"
+    count["evidence"] = {"kind": "tokens", "page": 2, "token_ids": ["page2-count"]}
+    result = gateway.validated_structure(json.dumps(data), DOC, {"pages": [page, next_page]}, raw_v2=True)
+    recovered = result["fields"]["package_count"]
+    links = [link for link in result["unit_links"] if link["value_token"] == "page2-count"]
+    assert recovered["raw_value"] == "3" and recovered["unit"] == "carton"
+    if layout == "footer":
+        assert result["needs_review"] == ["package_count"]
+        assert recovered["evidence"]["kind"] == "unknown"
+        assert result["prediction"]["status"] == "needs_review"
+        assert links == []
+    else:
+        assert result["needs_review"] == []
+        assert recovered["evidence"] == count["evidence"]
+        assert result["prediction"]["status"] == "succeeded"
+        assert links == ([{"page": 2, "value_token": "page2-count", "unit_token": "page2-label"}]
+                         if layout == "same_cell" else [])
 
 
 def test_explicit_v1_does_not_infer_packing_units(packing_grid):
@@ -208,7 +342,7 @@ def test_raw_units_without_unique_support_require_review(packing_grid, case):
     elif case == "wrong_column":
         fields["packing_quantity"]["evidence"]["token_ids"] = ["quantity"]
     elif case == "wrong_header":
-        table["cells"][-3]["text"] = "毛重 kg"
+        next(c for c in table["cells"] if c["text"] == "装箱数 Packed")["text"] = "毛重 kg"
     elif case == "two_units":
         page["tokens"].append({"id": "extra", "text": "箱", "bbox": [11, 21, 19, 29]})
         table["token_ids"].append("extra")
@@ -238,6 +372,47 @@ def test_raw_units_without_unique_support_require_review(packing_grid, case):
         assert result["details"][0]["fields"]["packing_quantity"]["unit"] == fields["packing_quantity"]["unit"]
     assert result["prediction"]["status"] == "needs_review"
     assert len(result["unit_links"]) == 1
+
+
+@pytest.mark.parametrize("case", ["outside_conflict", "outside_matching", "external_count", "shift_group",
+                                   "sku", "package_number", "straddles", "width_conflict", "other_page"])
+def test_unit_links_need_whole_cells_and_matching_trade_row(packing_grid, case):
+    page, data = packing_grid
+    table = page["tables"][0]
+    fields = data["details"][0]["fields"]
+    packed = fields["packing_quantity"]
+    pages = [page]
+    if case == "other_page":
+        packed["unit"] = "箱"
+        pages.append({"page": 2, "tokens": [{"id": "footer", "text": "12", "bbox": [0, 0, 10, 10]}], "tables": []})
+        packed["evidence"] = {"kind": "tokens", "page": 2, "token_ids": ["footer"]}
+    elif case in {"outside_conflict", "outside_matching", "external_count"}:
+        field = data["fields"]["package_count"] if case == "external_count" else packed
+        field["unit"] = "箱" if case == "outside_conflict" else "pcs"
+        page["tokens"].append({"id": "footer", "text": field["raw_value"], "bbox": [1, 60, 8, 68]})
+        field["evidence"]["token_ids"] = ["footer"]
+    elif case == "straddles":
+        next(t for t in page["tokens"] if t["id"] == "unit")["bbox"] = [8, 21, 19, 29]
+    elif case == "width_conflict":
+        page["tokens"].append({"id": "wide", "text": "ｃａｒｔｏｎ", "bbox": [41, 21, 49, 29]})
+        table["token_ids"].append("wide")
+        table["cells"].append({"text": "ｃａｒｔｏｎ", "bbox": [40, 20, 50, 30]})
+    else:
+        moved = {"quantity", "unit", "packing_quantity"} if case == "shift_group" else {case}
+        for name, x in [("sku", 50), ("quantity", 0), ("package_number", 20), ("packing_quantity", 30)]:
+            text = fields[name]["raw_value"]
+            page["tokens"].append({"id": name + "2", "text": text, "bbox": [x + 1, 31, x + 8, 38]})
+            table["token_ids"].append(name + "2")
+            table["cells"].append({"bbox": [x, 30, x + 10, 40], "text": text})
+        for name in moved:
+            fields[name]["evidence"]["token_ids"] = ["other" if name == "unit" else name + "2"]
+    result = gateway.validated_structure(json.dumps(data), DOC, {"pages": pages}, raw_v2=True)
+    path = "package_count" if case == "external_count" else "details/item/packing_quantity"
+    assert result["needs_review"] == [path] and len(result["unit_links"]) == 1
+    assert result["prediction"]["status"] == "needs_review" and not result["prediction"]["fields"]
+    assert result["details"][0]["fields"]["packing_quantity"]["unit"] == (
+        "pcs" if case == "external_count" else packed["unit"]
+    )
 
 
 def test_raw_plan_scoped_to_explicit_development():

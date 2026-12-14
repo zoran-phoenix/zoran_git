@@ -362,7 +362,7 @@ def reject(message="文件结构或真实格式无效", status=422):
     raise HTTPException(status, message)
 
 
-def check_xlsx(path: Path, document_type: str):
+def check_xlsx(path: Path, document_type: str, *, development_only: bool = False):
     if document_type == "shipment":
         check_xlsx_archive(path, document_type)
         return
@@ -371,7 +371,8 @@ def check_xlsx(path: Path, document_type: str):
     with path.open("rb") as stream:
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
     frozen_template = False
-    for dataset in ("development", "acceptance"):
+    datasets = ("development",) if development_only else ("development", "acceptance")
+    for dataset in datasets:
         data = (FROZEN_ROOT / f"samples/{dataset}/manifest.json").read_bytes()
         if hashlib.sha256(data).hexdigest() != anchor["sets"][dataset]["manifest_sha256"]:
             reject("Frozen manifest hash invalid")
@@ -462,7 +463,7 @@ def check_xlsx_archive(path: Path, document_type: str, *, frozen_template=False)
 
 
 def validate_file(
-    path: Path, suffix: str, document_type: str, *, fixed_excel: bool = False
+    path: Path, suffix: str, document_type: str, *, fixed_excel: bool = False, development_only: bool = False
 ) -> str:
     try:
         with path.open("rb") as stream:
@@ -499,7 +500,7 @@ def validate_file(
                 # Public v1 has its own strict marker and never needs frozen datasets.
                 check_xlsx_archive(path, document_type)
             else:
-                check_xlsx(path, document_type)
+                check_xlsx(path, document_type, development_only=development_only)
         else:
             reject("仅支持 PDF、JPEG、PNG、XLSX")
     except Image.DecompressionBombError, Image.DecompressionBombWarning:

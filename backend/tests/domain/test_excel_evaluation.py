@@ -1,7 +1,15 @@
 from pathlib import Path
 
 
-def test_frozen_excel_real_offline_score():
+def test_frozen_excel_real_offline_score(monkeypatch, tmp_path):
+    from app.domain.documents import files
+
+    # The development runner only mounts its own manifest and the common hash anchor.
+    for relative in ("eval/manifest.json", "samples/development/manifest.json"):
+        dest = tmp_path / relative
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes((Path("/app") / relative).read_bytes())
+    monkeypatch.setattr(files, "FROZEN_ROOT", tmp_path)
     from eval.excel import evaluate_excel
 
     report = evaluate_excel(Path("/app/samples/development/manifest.json"))

@@ -2,20 +2,35 @@
 
 For a plan explicitly specifying dataset=development, inside bounded_execute:
 
-    with observe_dev_extract(plan, gateway) as facts:
+    with observe_dev_extract(plan, gateway, normalizer=normalization) as facts:
         result = execute(provider, item, "extract")
     # Store facts separately from the result; an empty dict means unobserved.
 
 Do not wrap tools, cached results or concurrent calls. No dispatch or scoring here.
 """
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from unittest.mock import patch
 
 from pydantic import ValidationError
 
+_NORMALIZATION_FIELDS = frozenset({
+    "date", "unit", "quantity", "package_count", "unit_price", "line_amount", "total_amount",
+    "gross_weight", "net_weight", "length", "width", "height", "packing_quantity",
+})
+_NORMALIZATION_REASONS = {
+    "Unknown quantity unit": "unit",
+    "Unknown weight unit": "unit",
+    "Unknown dimension unit": "unit",
+    "Expected explicit finite decimal string": "numeric",
+    "Invalid decimal": "numeric",
+    "Non-finite decimal": "numeric",
+    "Ambiguous date": "date",
+    "Missing value": "missing_value",
+}
+
 
 @contextmanager
-def observe_dev_extract(plan, gateway):
+def observe_dev_extract(plan, gateway, *, normalizer=None):
     if plan.get("dataset") != "development":
         raise ValueError("Explicit development plan required")
     facts = {}
@@ -58,6 +73,22 @@ def observe_dev_extract(plan, gateway):
                 facts["reason"] = "response_shape"
         return save(session, job_id, request, binding, document, ocr, envelope, *args, **kwargs)
 
+    normalization_hook = nullcontext()
+    if normalizer is not None:
+        normalize = normalizer.normalize_value
+
+        def observe_normalization(name, value, unit):
+            try:
+                return normalize(name, value, unit)
+            except ValueError as error:
+                facts["normalization_error"] = {
+                    "field": name if name in _NORMALIZATION_FIELDS else "other",
+                    "category": _NORMALIZATION_REASONS.get(str(error), "date" if name == "date" else "other"),
+                }
+                raise
+
+        normalization_hook = patch.object(normalizer, "normalize_value", observe_normalization)
+
     with patch.object(gateway, "save_evaluation", observe_save), \
-            patch.object(gateway, "validated_structure", observe_validation):
+            patch.object(gateway, "validated_structure", observe_validation), normalization_hook:
         yield facts
