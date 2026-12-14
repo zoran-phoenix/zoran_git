@@ -140,7 +140,63 @@ def restore_table_spacing(grid, tokens, tables):
         cell['text'] = cell_text(cell['bbox'], tokens)
 
 
-def page_result(image, number):
+
+def refine_boundary_cells(image, page, read):
+    """Check only crossed Unit/Packed boxes; change location, never the OCR text or reference."""
+    headings = {'单位', 'unit', '单位unit', '装箱数', 'packed', '装箱数packed'}
+    tokens = page['tokens']
+    tables = page['tables']
+    cells = [c for table in tables for c in table['cells']]
+    changed = []
+    for token in tokens:
+        bounds = token['bbox']
+        crossed = [c for c in cells if overlaps(c['bbox'], bounds)]
+        owners = [c for c in crossed if contains_center(c['bbox'], bounds)]
+        if len(crossed) < 2 or len(owners) != 1:
+            continue
+        cell = owners[0]
+        if not token['text'].strip() or cell['text'].strip() != token['text'].strip():
+            continue
+        if any(other is not token and contains_center(cell['bbox'], other['bbox']) for other in tokens):
+            continue
+        table, = (t for t in tables if any(c is cell for c in t['cells']))
+        left, top, right, bottom = cell['bbox']
+        matching_headers = [c for c in table['cells']
+                            if c['bbox'][::2] == cell['bbox'][::2] and c['bbox'][3] <= top
+                            and ''.join(c['text'].split()).casefold() in headings]
+        if len(matching_headers) != 1 or token['id'] not in table['token_ids'] or min(right-left, bottom-top) < 16:
+            continue
+        readings = []
+        for margin in (2, 4):
+            x, y = int(left) + margin, int(top) + margin
+            crop = image[y:int(bottom)-margin, x:int(right)-margin]
+            result = read(np.ascontiguousarray(crop), cls=False)
+            if not result or not result[0] or len(result[0]) != 1:
+                break
+            points, (value, confidence) = result[0][0]
+            if value.strip().casefold() != token['text'].strip().casefold() or confidence < 0.9:
+                break
+            a, b, c, d = box(points, crop.shape[1], crop.shape[0])
+            if not (a < c and b < d):
+                break
+            if not (0 < a < c < crop.shape[1] and 0 < b < d < crop.shape[0]):
+                # The tight confirmation crop may hit detector padding, not actual ink.
+                # Never use a clipped box as the replacement.
+                edge = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
+                if not readings or min(edge[0].min(), edge[-1].min(), edge[:, 0].min(), edge[:, -1].min()) < 128:
+                    break
+            readings.append([a+x, b+y, c+x, d+y])
+        if len(readings) != 2 or not overlaps(*readings) or not all(overlaps(bounds, r) for r in readings):
+            continue
+        new = readings[0]
+        if any(c is not cell and overlaps(c['bbox'], new) for c in cells):
+            continue
+        token['bbox'] = new
+        changed.append(token['id'])
+    return changed
+
+
+def page_result(image, number, *, development_cell_recrop=False):
     text, structure = engines()
     height, width = image.shape[:2]
     if width * height > 25_000_000:
@@ -191,10 +247,13 @@ def page_result(image, number):
         tokens.append({'id': token_id, **reading})
         table['token_ids'].append(token_id)
         cell['text'] = reading['text']
-    return {'page': number, 'width': width, 'height': height, 'tokens': tokens, 'tables': tables}
+    page = {'page': number, 'width': width, 'height': height, 'tokens': tokens, 'tables': tables}
+    if development_cell_recrop:
+        refine_boundary_cells(image, page, text.ocr)
+    return page
 
 
-def recognize(path: str) -> dict:
+def recognize(path: str, *, development_cell_recrop=False) -> dict:
     source = Path(path)
     with source.open('rb') as stream:
         is_pdf = stream.read(5) == b'%PDF-'
@@ -210,13 +269,15 @@ def recognize(path: str) -> dict:
                         raise ValueError('Rendered page exceeds 25MP')
                     pix = page.get_pixmap(matrix=fitz.Matrix(2, 2), colorspace=fitz.csRGB, alpha=False)
                     rgb = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width, 3)
-                    pages.append(page_result(cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR), number))
+                    pages.append(page_result(cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR), number,
+                                             development_cell_recrop=development_cell_recrop))
         else:
             with Image.open(source) as original:
                 if original.width * original.height > 25_000_000:
                     raise ValueError('Image exceeds 25MP')
                 rgb = np.asarray(ImageOps.exif_transpose(original).convert('RGB'))
-                pages.append(page_result(cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR), 1))
+                pages.append(page_result(cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR), 1,
+                                         development_cell_recrop=development_cell_recrop))
         result = {'schema_version': 1, 'pages': pages}
         validate_ocr(result)
     log.info('ocr pages=%s seconds=%.3f', len(pages), monotonic() - start)

@@ -44,9 +44,10 @@ def evaluation_providers(selected=None):
     return ("qwen",)
 
 
-def run_baseline(items, gold, execute, *, evidence, report=None, recovering=False, selected=None):
+def run_baseline(items, gold, execute, *, evidence, report=None, recovering=False, selected=None, local_excel=None):
     from eval.score import score
     providers = evaluation_providers(selected)
+    local_excel = local_excel or {}
     report = {} if report is None else report
     metrics = {}
     report.update(status="BLOCKED", winner=None, metrics=metrics, evidence=evidence,
@@ -64,7 +65,12 @@ def run_baseline(items, gold, execute, *, evidence, report=None, recovering=Fals
             if report["paused"] and not recovering:
                 break
             for mode in ("extract", "tools"):
-                result = {**execute(provider, item, mode), "id": item["id"], "mode": mode}
+                if mode == "extract" and item["id"] in local_excel:
+                    result = dict(prediction=local_excel[item["id"]], route="deterministic_excel",
+                                  dispatched=False, cost="0", latency=0, input_tokens=0, output_tokens=0)
+                else:
+                    result = execute(provider, item, mode)
+                result = {**result, "id": item["id"], "mode": mode}
                 receipts.append(result)
                 if evidence != "test_double":
                     report["real_model_calls"] += int(result["dispatched"])
@@ -83,8 +89,17 @@ def run_baseline(items, gold, execute, *, evidence, report=None, recovering=Fals
         quality = score(predictions, gold)
         safe = len(tools) == len(items) and all(not t.get("failure") and t["tool_valid"] is True and t["unauthorized_actions"] == 0 for t in tools)
         failed = any(r.get("failure") for r in receipts)
+        model_ok = True
+        if local_excel:
+            excel_ids = local_excel.keys()
+            model_quality = score([p for p in predictions if p["id"] not in excel_ids],
+                                  [g for g in gold if g["id"] not in excel_ids])
+            excel_quality = score([p for p in predictions if p["id"] in excel_ids],
+                                  [g for g in gold if g["id"] in excel_ids])
+            metrics[provider].update(model_field_quality=model_quality, offline_excel_quality=excel_quality)
+            model_ok = model_quality["accuracy"] is not None and model_quality["accuracy"] >= .95
         metrics[provider].update(quality=quality, tool_parameters_valid=safe,
-            eligible=not failed and quality["accuracy"] is not None and quality["accuracy"] >= .95 and safe,
+            eligible=not failed and quality["accuracy"] is not None and quality["accuracy"] >= .95 and safe and model_ok,
             cost=str(sum((Decimal(r["cost"]) for r in receipts), Decimal(0))),
             reserved=str(sum((Decimal(r.get("reserved", "0")) for r in receipts), Decimal(0))),
             latency=sum(r["latency"] for r in receipts),
@@ -135,6 +150,10 @@ def execute_plan(plan, *, report=None):
     if not settings.MODEL_EVALUATION_AUTHORIZED or not settings.MODEL_CALLS_AUTHORIZED:
         raise ValueError("Paid candidate evaluation not authorized")
     contract = extraction_contract(plan)
+    use_excel = plan.get("deterministic_excel", False)
+    if use_excel is not False and (use_excel is not True or contract != "raw-v2"):
+        raise ValueError("Deterministic Excel requires an explicit raw-v2 development plan")
+    local_excel = {}
     if contract:
         report = {} if report is None else report
         report["ocr_contract"] = contract
@@ -184,6 +203,13 @@ def execute_plan(plan, *, report=None):
                 path = Path(settings.UPLOAD_DIR) / document.storage_key
                 if not 0 < path.stat().st_size <= MAX_FILE or hashlib.sha256(path.read_bytes()).hexdigest() != document.sha256:
                     raise ValueError("Stored workbook differs from frozen input")
+                if use_excel:
+                    from eval.excel import parse_frozen
+                    revision, values = parse_frozen(path, document.document_type)
+                    local_excel[item["id"]] = revision.to_evaluation(item["id"], [])
+                    snapshot.stage_results = {"cells": {f"单证!{cell}": value for cell, value in values.items()}}
+                    snapshots[item["id"]] = (snapshot, document.id)
+                    continue
                 check_xlsx(path, document.document_type)
                 workbook = load_workbook(BytesIO(path.read_bytes()), read_only=True, data_only=False, keep_links=False)
                 try:
@@ -266,7 +292,8 @@ def execute_plan(plan, *, report=None):
                 session.add(job)
                 session.commit()
             return facts
-    return run_baseline(items, gold, execute, evidence="provider_receipts", report=report, recovering=attempted, selected=selected)
+    return run_baseline(items, gold, execute, evidence="provider_receipts", report=report,
+                        recovering=attempted, selected=selected, local_excel=local_excel)
 
 
 def main():

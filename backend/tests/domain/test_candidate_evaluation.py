@@ -74,3 +74,28 @@ def test_selected_mode_rejects_unapproved_provider_before_dispatch(selected):
     with pytest.raises(ValueError, match="selected"):
         run_baseline([], [], lambda *args: pytest.fail("dispatch"),
                      evidence="test_double", selected=selected)
+
+
+def test_evaluation_can_use_local_excel_without_sending_extraction():
+    from pathlib import Path
+    from eval.excel import evaluate_excel
+    from eval.score import verify_manifest
+
+    manifest = Path('/app/samples/development/manifest.json')
+    report = evaluate_excel(manifest)
+    predictions = {p['id']: p for p in report['predictions']}
+    gold = [g for g in verify_manifest(manifest) if g['id'] in predictions]
+    calls = []
+    def execute(_provider, item, mode):
+        assert mode == 'tools'
+        calls.append(item['id'])
+        return dict(dispatched=True, cost='0.01', latency=1, input_tokens=1, output_tokens=1,
+                    tool_valid=True, unauthorized_actions=0)
+
+    report = run_baseline([{'id': g['id']} for g in gold], gold, execute,
+                          evidence='provider_receipts', selected='qwen', local_excel=predictions)
+    metrics = report['metrics']['qwen']
+    assert len(calls) == report['real_model_calls'] == 4
+    assert metrics['quality']['correct'] == metrics['offline_excel_quality']['correct'] == 76
+    assert metrics['model_field_quality']['accuracy'] is None
+    assert not metrics['eligible'] and report['winner'] is None

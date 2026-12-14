@@ -184,3 +184,37 @@ def test_table_spacing_keeps_page_geometry_and_requires_unique_same_cell(monkeyp
     assert result['token_ids'] == [t['id'] for t in page['tokens']]
     assert result['text_regions'][0] == {'bbox': bounds, 'text': crop}
     assert result['cells'][0]['text'] == 'Label ' + expected + (' extra' if conflict == 'second_token' else '')
+
+
+@pytest.mark.parametrize('case', ['same', 'conflict', 'ambiguous', 'safe', 'clipped', 'clipped_ink'])
+def test_development_recrop_only_accepts_unique_same_cell_reading(case):
+    import numpy as np
+    from app.ocr import refine_boundary_cells
+
+    qty = {'bbox': [1, 20, 20, 40], 'text': '12'}
+    unit = {'bbox': [20, 20, 50, 40], 'text': 'pcs'}
+    token = {'id': 'p1-t1', 'text': 'pcs', 'bbox': [19, 25, 40, 35] if case != 'safe' else [22, 25, 40, 35]}
+    table = {'cells': [{'bbox': [20, 1, 50, 20], 'text': '单位 Unit'}, qty, unit],
+             'token_ids': ['p1-t1']}
+    if case == 'ambiguous':
+        table['cells'].append(dict(unit))
+    page = {'tokens': [token], 'tables': [table]}
+    points = [(1, 1), (12, 1), (12, 7), (1, 7)]
+    calls = []
+    def read(crop, *, cls):
+        assert not cls and crop.shape[1] < 30
+        calls.append(crop.shape)
+        if case in {'clipped', 'clipped_ink'} and len(calls) == 2:
+            return [[([(0, 1), (12, 1), (12, 7), (0, 7)], ('PCS', 0.99))]]
+        return [[(points, ('box' if case == 'conflict' and len(calls) == 2 else 'PCS', 0.99))]]
+    old = token['bbox'][:]
+    pixels = np.full((50, 60, 3), 255, dtype='uint8')
+    if case == 'clipped_ink':
+        pixels[24:32, 24] = 0
+    edits = refine_boundary_cells(pixels, page, read)
+    if case in {'same', 'clipped'}:
+        assert len(calls) == 2 and edits == ['p1-t1']
+        assert 20 < token['bbox'][0] < token['bbox'][2] < 50
+    else:
+        assert not edits and token['bbox'] == old
+    assert token['text'] == 'pcs' and token['id'] == 'p1-t1'
