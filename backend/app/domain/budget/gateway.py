@@ -120,6 +120,14 @@ def build_request(ocr, document_type, configuration=settings, *, cells=None, raw
             "as that SKU and package number. Use the Unit column on that row for quantity "
             "and packing_quantity units. Use null if the unit has no clear source. "
         )
+
+        from app.domain.documents.packing_units import complete_packing_rows
+
+        if complete_packing_rows(ocr):
+            packing_rules = (
+                "Extract document header fields only and return an empty details array. "
+                "The server reads the verified detail table directly from OCR. "
+            )
     return {
         "model": configuration.MODEL_NAME,
         "messages": [
@@ -154,7 +162,18 @@ def build_request(ocr, document_type, configuration=settings, *, cells=None, raw
 
 
 def validated_structure(content, document, ocr, cells=None, *, raw_v2=False):
-    parsed = (RawStructure if raw_v2 else Structure).model_validate_json(content)
+    ocr_rows = None
+    if raw_v2 and ocr is not None and document.document_type == "packing_list":
+        from app.domain.documents.packing_units import complete_packing_rows
+
+        ocr_rows = complete_packing_rows(ocr)
+    if ocr_rows:
+        header = json.loads(content)
+        if isinstance(header, dict) and header.keys() <= {"fields", "details"}:
+            header["details"] = ocr_rows
+        parsed = RawStructure.model_validate(header)
+    else:
+        parsed = (RawStructure if raw_v2 else Structure).model_validate_json(content)
     revision = ExtractionRevisionView.model_validate({
         "id": uuid5(document.id, "model-structure"),
         "document_id": document.id,
@@ -208,6 +227,7 @@ def validated_structure(content, document, ocr, cells=None, *, raw_v2=False):
         # Score the same validated revision; never re-derive canonical values.
         result["prediction"] = revision.to_evaluation(str(document.id), [])
         result["unit_links"] = unit_links
+        result["ocr_detail_rows"] = len(ocr_rows) if ocr_rows else 0
     return result
 
 

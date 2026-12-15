@@ -603,3 +603,43 @@ def test_raw_packing_prompt_requires_evidence_from_the_packed_column_and_same_ro
     assert "Packed column on the same row" in prompt
     assert "Use the Unit column on that row" in prompt
     assert "Packed column on the same row" not in gateway.build_request(ocr, "packing_list")["messages"][0]["content"]
+
+
+
+@pytest.mark.parametrize("obstruction", [None, "overlapping_token", "missing_cell", "extra_column", "unexpected_unit"])
+def test_complete_packing_grid_reads_details_without_model_values(packing_grid, obstruction):
+    from eval.dev_diagnostics import observe_dev_extract
+
+    page, data = packing_grid
+    table = page["tables"][0]
+    page["tokens"] = [token for token in page["tokens"] if token["id"] != "other"]
+    table["token_ids"].remove("other")
+    table["cells"] = [cell for cell in table["cells"] if cell["bbox"][1] != 30]
+    table["cells"].extend([
+        {"bbox": [60, 10, 70, 20], "text": "品名 Description"},
+        {"bbox": [60, 20, 70, 30], "text": "Item"},
+    ])
+    if obstruction == "overlapping_token":
+        page["tokens"].append({"id": "straddle", "text": "other", "bbox": [59, 21, 62, 26]})
+    elif obstruction == "missing_cell":
+        table["cells"].pop()
+    elif obstruction == "extra_column":
+        table["cells"].append({"bbox": [70, 10, 80, 20], "text": "Weight"})
+    elif obstruction == "unexpected_unit":
+        next(token for token in page["tokens"] if token["id"] == "unit")["text"] = "bags"
+    ocr = {"schema_version": 1, "pages": [page]}
+    prompt = gateway.build_request(ocr, "packing_list", raw_v2=True)["messages"][0]["content"]
+    with observe_dev_extract({"dataset": "development"}, gateway) as diagnostic:
+        result = gateway.validated_structure(json.dumps({
+            "fields": data["fields"], "details": [] if obstruction else ["unusable model detail"],
+        }), DOC, ocr, raw_v2=True)
+    if obstruction:
+        assert "empty details array" not in prompt
+        assert result["missing_required"] == ["details"]
+        return
+    assert "empty details array" in prompt
+    assert result["ocr_detail_rows"] == 1 and result["prediction"]["status"] == "succeeded"
+    packed = result["details"][0]["fields"]["packing_quantity"]
+    assert packed["raw_value"] == "12" and packed["unit"] == "pcs"
+    assert packed["evidence"]["token_ids"] == ["packing_quantity"]
+    assert sum(field["status"] == "ocr_table_verified" for field in diagnostic["fields"]) == 6

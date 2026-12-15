@@ -1,8 +1,8 @@
-"""仅用于开发集 raw-v2 装箱单；以数值的原始引用定位，只按表格行列校验或纠正引用。"""
+"""只在 raw-v2 评测路径中提取可核验的装箱明细和单位。"""
 
 from unicodedata import normalize
 
-from app.domain.documents.normalization import QUANTITY_UNITS
+from app.domain.documents.normalization import QUANTITY_UNITS, normalize_value
 from app.domain.documents.schemas import (
     ExtractedField,
     ExtractionRevisionView,
@@ -38,6 +38,65 @@ def _owners(page, token):
     if token["id"] not in table["token_ids"] or not (left < (x + right) / 2 < end and top < (y + bottom) / 2 < base):
         return []
     return owners
+
+
+def complete_packing_rows(ocr: dict) -> list[dict] | None:
+    """Read a complete six-column grid using only uniquely located OCR tokens."""
+    columns = {**_COLUMNS, "description": {"品名", "description", "品名description"}}
+    candidates = [
+        (page, table) for page in ocr["pages"] for table in page["tables"]
+        if _COLUMNS["sku"] & {"".join(c["text"].split()).casefold() for c in table["cells"]}
+        and _COLUMNS["packing_quantity"] & {"".join(c["text"].split()).casefold() for c in table["cells"]}
+    ]
+    if len(candidates) != 1:
+        return None
+    page, table = candidates[0]
+    headers = {}
+    for name, aliases in columns.items():
+        matches = [cell["bbox"] for cell in table["cells"]
+                   if "".join(cell["text"].split()).casefold() in aliases]
+        if len(matches) != 1:
+            return None
+        headers[name] = matches[0]
+    bands = {tuple(box[1::2]) for box in headers.values()}
+    spans = {tuple(box[::2]): name for name, box in headers.items()}
+    if len(bands) != 1 or len(spans) != len(columns):
+        return None
+    header_band, = bands
+    rows = {}
+    for cell in table["cells"]:
+        row_top, row_bottom = cell["bbox"][1::2]
+        if row_top < header_band[0]:
+            continue
+        name = spans.get(tuple(cell["bbox"][::2]))
+        if name is None:
+            return None  # An optional or unrecognized column could contain fields.
+        if (row_top, row_bottom) == header_band:
+            continue
+        if row_top < header_band[1]:
+            return None
+        fields = rows.setdefault((row_top, row_bottom), {})
+        tokens = [token for token in page["tokens"] if _overlaps(token, cell)]
+        if name in fields or len(tokens) != 1 or _owners(page, tokens[0]) != [(table, cell)]:
+            return None
+        raw = tokens[0]["text"]
+        fields[name] = {
+            "raw_value": raw, "unit": None,
+            "evidence": {"kind": "tokens", "page": page["page"], "token_ids": [tokens[0]["id"]]},
+        }
+    details = []
+    for index, (_, fields) in enumerate(sorted(rows.items()), 1):
+        if fields.keys() != columns.keys():
+            return None
+        try:
+            unit = normalize_value("unit", fields["unit"]["raw_value"], None)
+            for name in ("quantity", "packing_quantity"):
+                normalize_value(name, fields[name]["raw_value"], unit)
+                fields[name]["unit"] = unit
+        except ValueError:
+            return None  # Keep the model path when the OCR row is incomplete or invalid.
+        details.append({"id": f"ocr-row-{index}", "fields": fields})
+    return details or None
 
 
 def _unit_source(page: dict, value: ExtractedField, row: dict[str, ExtractedField] | None, *, quantity_only=False):

@@ -41,11 +41,16 @@ def _raw_field_facts(content, document_type, ocr, result):
     tokens = {(page["page"], token["id"]): token for page in pages.values() for token in page["tokens"]}
     profile = FIELD_PROFILES[document_type]
     groups = [("fields", raw["fields"], result["fields"], profile["required"])]
-    groups += [
-        (f"details/{index}", source["fields"], row["fields"],
-         profile["detail_required"] | {"sku"})
-        for index, (source, row) in enumerate(zip(raw["details"], result["details"], strict=True), 1)
-    ]
+    if result.get("ocr_detail_rows"):
+        groups += [
+            (f"details/{index}", row["fields"], row["fields"], profile["detail_required"] | {"sku"})
+            for index, row in enumerate(result["details"], 1)
+        ]
+    else:
+        groups += [
+            (f"details/{index}", source["fields"], row["fields"], profile["detail_required"] | {"sku"})
+            for index, (source, row) in enumerate(zip(raw["details"], result["details"], strict=True), 1)
+        ]
     reports = []
     if profile["detail_required"] and not result["details"]:
         reports.append({"path": "details", "status": "model_omitted_required"})
@@ -85,7 +90,10 @@ def _raw_field_facts(content, document_type, ocr, result):
                 row.update(page=page_number if page_number in pages else None,
                            references=refs, unknown_references=missing)
             if after["kind"] != "unknown":
-                row["status"] = "validated" if before == after else "citation_repaired"
+                if result.get("ocr_detail_rows") and prefix.startswith("details/"):
+                    row["status"] = "ocr_table_verified"
+                else:
+                    row["status"] = "validated" if before == after else "citation_repaired"
             elif before["kind"] == "unknown":
                 row["status"] = "model_marked_unknown"
             elif after["reason"] in {"unresolved_packing_unit", "conflicting_amount_currency"}:
