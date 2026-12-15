@@ -258,15 +258,16 @@ def extract_job(session, job_id: UUID, request: WorkerExtraction, *, evaluation=
 
         from app.domain.documents.files import FROZEN_ROOT
 
-        dev = (FROZEN_ROOT / "samples/development/manifest.json").read_bytes()
+        dataset = evaluation["dataset"]
+        frozen = (FROZEN_ROOT / "samples" / dataset / "manifest.json").read_bytes()
         anchor = json.loads((FROZEN_ROOT / "eval/manifest.json").read_bytes())
-        if hashlib.sha256(dev).hexdigest() != anchor["sets"]["development"]["manifest_sha256"]:
-            raise HTTPException(409, "Development manifest changed")
-        manifest = json.loads(dev)
-        if (cells is not None or manifest["split"] != "development" or manifest["version"] != 2
+        if hashlib.sha256(frozen).hexdigest() != anchor["sets"][dataset]["manifest_sha256"]:
+            raise HTTPException(409, "Frozen evaluation manifest changed")
+        manifest = json.loads(frozen)
+        if (cells is not None or manifest["split"] != dataset or manifest["version"] != 2
                 or not any(f["format"] in {"pdf", "jpg", "png"} and f["sha256"] == document.sha256
                            and f["document_type"] == document.document_type for f in manifest["files"])):
-            raise HTTPException(409, "Expected a frozen development OCR document")
+            raise HTTPException(409, "Expected a frozen evaluation OCR document")
     reservation_id = None
     dispatched = False
     try:
@@ -448,9 +449,13 @@ def evaluate_job(session, job_id, request, provider, run_id, mode):
     configuration = candidate_configuration(provider)
     job, _ = execution(session, job_id, request)
     binding = {"provider": provider, "run_id": run_id, "mode": mode}
-    if provider == "qwen" and mode == "extract" and job.payload.get("_evaluation", {}).get("ocr_contract") == "raw-v2":
-        binding.update(dataset="development", ocr_contract="raw-v2")
-    if job.payload.get("_evaluation") != binding:
+    requested = job.payload.get("_evaluation")
+    if provider == "qwen" and mode == "extract" and requested and requested.get("ocr_contract") == "raw-v2":
+        dataset = requested.get("dataset")
+        if dataset not in {"development", "acceptance"}:
+            raise HTTPException(409, "Unknown OCR evaluation dataset")
+        binding.update(dataset=dataset, ocr_contract="raw-v2")
+    if requested != binding:
         raise HTTPException(409, "Candidate job binding mismatch")
     return extract_job(session, job_id, request, evaluation=binding, configuration=configuration)
 

@@ -415,18 +415,19 @@ def test_unit_links_need_whole_cells_and_matching_trade_row(packing_grid, case):
     )
 
 
-def test_raw_plan_scoped_to_explicit_development():
+def test_raw_plan_scoped_to_explicit_frozen_dataset():
     from eval.compare import extraction_contract
 
     plan = {"dataset": "development", "selected": "qwen", "ocr_contract": "raw-v2"}
     assert extraction_contract(plan) == "raw-v2"
+    assert extraction_contract(plan | {"dataset": "acceptance"}) == "raw-v2"
     assert extraction_contract({}) is None
     for override in ({"dataset": "other"}, {"dataset": None}, {"selected": None}, {"ocr_contract": "unknown"}):
         with pytest.raises(ValueError):
             extraction_contract(plan | override)
 
 
-@pytest.mark.parametrize("mutation", ["ok", "packing", "wrong_hash", "wrong_split", "tools", "wrong_contract"])
+@pytest.mark.parametrize("mutation", ["ok", "packing", "acceptance", "cross_split", "wrong_hash", "wrong_split", "tools", "wrong_contract"])
 def test_development_candidate_boundary(db, model_job, monkeypatch, tmp_path, mutation, packing_grid):
     monkeypatch.setattr(settings, "MODEL_EVALUATION_AUTHORIZED", True)
     monkeypatch.setattr(settings, "MODEL_SELECTION_VERIFIED", False)
@@ -438,20 +439,30 @@ def test_development_candidate_boundary(db, model_job, monkeypatch, tmp_path, mu
     doc = db.exec(select(Document).where(Document.job_id == model_job.id)).one()
     if mutation == "packing":
         doc.document_type = "packing_list"
-    manifest = {"version": 2, "split": "development", "files": [
+    dataset = "acceptance" if mutation in {"acceptance", "cross_split"} else "development"
+    manifest = {"version": 2, "split": dataset, "files": [
         {"sha256": "1" * 64 if mutation == "wrong_hash" else doc.sha256,
          "document_type": doc.document_type, "format": "png"}]}
     data = json.dumps(manifest).encode()
-    dev = tmp_path / "samples/development"
+    dev = tmp_path / "samples" / dataset
     dev.mkdir(parents=True)
     (dev / "manifest.json").write_bytes(data)
     (tmp_path / "eval").mkdir()
     (tmp_path / "eval/manifest.json").write_text(json.dumps({
-        "sets": {"development": {"manifest_sha256": hashlib.sha256(data).hexdigest()}}}))
+        "sets": {dataset: {"manifest_sha256": hashlib.sha256(data).hexdigest()}}}))
+    if mutation == "cross_split":
+        other = tmp_path / "samples/development"
+        other.mkdir()
+        unrelated = json.dumps({**manifest, "split": "development", "files": []}).encode()
+        (other / "manifest.json").write_bytes(unrelated)
+        (tmp_path / "eval/manifest.json").write_text(json.dumps({"sets": {
+            dataset: {"manifest_sha256": hashlib.sha256(data).hexdigest()},
+            "development": {"manifest_sha256": hashlib.sha256(unrelated).hexdigest()},
+        }}))
     monkeypatch.setattr(files, "FROZEN_ROOT", tmp_path)
     mode = "tools" if mutation == "tools" else "extract"
     binding = {"provider": "qwen", "run_id": "unit-test", "mode": mode,
-               "dataset": "other" if mutation == "wrong_split" else "development",
+               "dataset": "other" if mutation == "wrong_split" else "development" if mutation == "cross_split" else dataset,
                "ocr_contract": "unknown" if mutation == "wrong_contract" else "raw-v2"}
     job = db.get(Job, model_job.id)
     if mutation == "packing":
@@ -479,7 +490,7 @@ def test_development_candidate_boundary(db, model_job, monkeypatch, tmp_path, mu
     install_transport(monkeypatch, transport)
     monkeypatch.setattr(normalization, "normalize_value", counted)
     request = gateway.WorkerExtraction(worker_id=model_job.worker_id, attempt=model_job.attempt)
-    if mutation not in {"ok", "packing"}:
+    if mutation not in {"ok", "packing", "acceptance"}:
         with pytest.raises(HTTPException):
             gateway.evaluate_job(db, job.id, request, "qwen", "unit-test", mode)
         assert not calls and not db.exec(select(UsageReservation)).all()

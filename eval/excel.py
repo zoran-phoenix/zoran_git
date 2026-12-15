@@ -1,7 +1,8 @@
-"""Offline development XLSX evidence only; never runs OCR or a provider."""
+"""Offline frozen XLSX evidence only; never runs OCR or a provider."""
 import argparse
 import json
 from decimal import Decimal
+from hashlib import file_digest, sha256
 from pathlib import Path
 from uuid import uuid4
 
@@ -16,9 +17,22 @@ from app.domain.documents.schemas import ExtractionRevisionView
 from eval.score import score, verify_manifest
 
 
-def parse_frozen(path, kind):
-    # The shared boundary accepts this legacy layout only for hash-pinned development files.
-    validate_file(path, ".xlsx", kind, development_only=True)
+def parse_frozen(path, kind, *, dataset="development"):
+    from app.domain.documents.files import FROZEN_ROOT
+
+    if dataset not in {"development", "acceptance"}:
+        raise ValueError("Invalid frozen Excel dataset")
+    manifest = FROZEN_ROOT / f"samples/{dataset}/manifest.json"
+    raw = manifest.read_bytes()
+    anchor = json.loads((FROZEN_ROOT / "eval/manifest.json").read_bytes())
+    if sha256(raw).hexdigest() != anchor["sets"][dataset]["manifest_sha256"]:
+        raise ValueError("Frozen Excel manifest changed")
+    with path.open("rb") as source:
+        fingerprint = file_digest(source, "sha256").hexdigest()
+    if not any(item["sha256"] == fingerprint and item["format"] == "xlsx" and item["document_type"] == kind
+               for item in json.loads(raw)["files"]):
+        raise ValueError("Workbook is outside the selected frozen dataset")
+    validate_file(path, ".xlsx", kind, development_only=dataset == "development")
     labels = {"document_number": "单号 Document No", "date": "日期 Date", "seller": "卖方 Seller",
               "buyer": "买方 Buyer", "shipper": "发货人 Shipper", "consignee": "收货人 Consignee",
               "currency": "币种 Currency", "trade_basis": "贸易口径 Basis", "total_amount": "总额 Total",
@@ -57,17 +71,17 @@ def parse_frozen(path, kind):
             book.close()
 
 
-def evaluate_excel(manifest_path: Path):
+def evaluate_excel(manifest_path: Path, *, dataset="development"):
     gold = verify_manifest(manifest_path)
     manifest = json.loads(manifest_path.read_text())
-    if manifest["split"] != "development":
-        raise ValueError("Only the current hash-pinned development XLSX subset is authorized")
+    if manifest["split"] != dataset:
+        raise ValueError("Excel manifest does not match the selected dataset")
     baseline = {r["id"]: r for r in json.loads((manifest_path.parent / manifest["task_baselines"]["path"]).read_text())}
     predictions, evidence = [], []
     for entry in manifest["files"]:
         if entry["format"] != "xlsx":
             continue
-        revision, cells = parse_frozen(manifest_path.parent / entry["path"], entry["document_type"])
+        revision, cells = parse_frozen(manifest_path.parent / entry["path"], entry["document_type"], dataset=dataset)
         findings = []
         if entry["document_type"] == "invoice":
             arithmetic(revision, lambda rule, status, *args, target=findings, **kwargs: target.append({"rule": "invoice_arithmetic", "status": status}))
@@ -83,7 +97,7 @@ def evaluate_excel(manifest_path: Path):
                          "revision": revision.model_dump(mode="json")})
     ids = {p["id"] for p in predictions}
     return {"status": "PARTIAL_OFFLINE", "files": len(predictions), "real_model_calls": 0, "ocr_calls": 0,
-            "scope": "Development XLSX only. PDF/JPG/PNG and full independent acceptance remain pending.",
+            "scope": f"{dataset} XLSX only. PDF/JPG/PNG are outside this report.",
             "metrics": score(predictions, [g for g in gold if g["id"] in ids]), "evidence": evidence,
             "predictions": predictions}
 

@@ -66,8 +66,10 @@ def run_baseline(items, gold, execute, *, evidence, report=None, recovering=Fals
                 break
             for mode in ("extract", "tools"):
                 if mode == "extract" and item["id"] in local_excel:
-                    result = dict(prediction=local_excel[item["id"]], route="deterministic_excel",
-                                  dispatched=False, cost="0", latency=0, input_tokens=0, output_tokens=0)
+                    result = {
+                        "prediction": local_excel[item["id"]], "route": "deterministic_excel",
+                        "dispatched": False, "cost": "0", "latency": 0, "input_tokens": 0, "output_tokens": 0,
+                    }
                 else:
                     result = execute(provider, item, mode)
                 result = {**result, "id": item["id"], "mode": mode}
@@ -115,9 +117,9 @@ def run_baseline(items, gold, execute, *, evidence, report=None, recovering=Fals
 def extraction_contract(plan):
     if "ocr_contract" not in plan:
         return None
-    if (plan["ocr_contract"] != "raw-v2" or plan.get("dataset") != "development"
+    if (plan["ocr_contract"] != "raw-v2" or plan.get("dataset") not in {"development", "acceptance"}
             or plan.get("selected") != "qwen"):
-        raise ValueError("raw-v2 requires an explicit selected qwen development plan")
+        raise ValueError("raw-v2 requires an explicit selected qwen frozen evaluation plan")
     return "raw-v2"
 
 
@@ -152,7 +154,7 @@ def execute_plan(plan, *, report=None):
     contract = extraction_contract(plan)
     use_excel = plan.get("deterministic_excel", False)
     if use_excel is not False and (use_excel is not True or contract != "raw-v2"):
-        raise ValueError("Deterministic Excel requires an explicit raw-v2 development plan")
+        raise ValueError("Deterministic Excel requires an explicit raw-v2 frozen evaluation plan")
     local_excel = {}
     if contract:
         report = {} if report is None else report
@@ -205,7 +207,7 @@ def execute_plan(plan, *, report=None):
                     raise ValueError("Stored workbook differs from frozen input")
                 if use_excel:
                     from eval.excel import parse_frozen
-                    revision, values = parse_frozen(path, document.document_type)
+                    revision, values = parse_frozen(path, document.document_type, dataset=dataset)
                     local_excel[item["id"]] = revision.to_evaluation(item["id"], [])
                     snapshot.stage_results = {"cells": {f"单证!{cell}": value for cell, value in values.items()}}
                     snapshots[item["id"]] = (snapshot, document.id)
@@ -233,7 +235,7 @@ def execute_plan(plan, *, report=None):
         job_id = uuid5(source.id, run_id + ":" + provider + ":" + mode)
         binding = {"provider": provider, "run_id": run_id, "mode": mode}
         if contract and mode == "extract" and "ocr" in source.stage_results:
-            binding.update(dataset="development", ocr_contract=contract)
+            binding.update(dataset=dataset, ocr_contract=contract)
         started = monotonic()
         result, failure = None, None
         with Session(engine) as session:
