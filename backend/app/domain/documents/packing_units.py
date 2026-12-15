@@ -1,4 +1,4 @@
-"""仅用于开发集 raw-v2 装箱单；以数值的原始引用定位，绝不按相同数值搜索。"""
+"""仅用于开发集 raw-v2 装箱单；以数值的原始引用定位，只按表格行列校验或纠正引用。"""
 
 from unicodedata import normalize
 
@@ -6,9 +6,10 @@ from app.domain.documents.normalization import QUANTITY_UNITS
 from app.domain.documents.schemas import (
     ExtractedField,
     ExtractionRevisionView,
+    RawDetail,
+    TokenEvidence,
     UnknownEvidence,
 )
-
 
 _CARTONS = {"箱数", "cartons", "箱数cartons"}
 _COLUMNS = {
@@ -83,7 +84,10 @@ def _unit_source(page: dict, value: ExtractedField, row: dict[str, ExtractedFiel
             return None
         header_rows.add(tuple(headers[0][1::2]))
     unit = row["unit"].normalized_value
-    if len(header_rows) != 1 or (not quantity_only and QUANTITY_UNITS.get(row["quantity"].unit) != unit):
+    quantity_unit = row["quantity"].unit
+    if len(header_rows) != 1 or (
+        not quantity_only and quantity_unit is not None and QUANTITY_UNITS[quantity_unit] != unit
+    ):
         return None
     unit_token = locations[1 if quantity_only else 2][0]
     top, bottom = cell["bbox"][1::2]
@@ -93,16 +97,61 @@ def _unit_source(page: dict, value: ExtractedField, row: dict[str, ExtractedFiel
     return unit, unit_token["id"]
 
 
-def bind_packing_units(revision: ExtractionRevisionView, ocr: dict) -> list[dict]:
+def _same_row_packed_evidence(
+    page: dict, field: ExtractedField, original: TokenEvidence, row: dict[str, ExtractedField]
+) -> TokenEvidence | None:
+    sku = row.get("sku")
+    if (sku is None or sku.evidence.kind != "tokens" or sku.evidence.page != original.page
+            or len(sku.evidence.token_ids) != 1 or len(original.token_ids) != 1):
+        return None
+    tokens = {token["id"]: token for token in page["tokens"]}
+    cited = tokens.get(original.token_ids[0])
+    if cited is None:
+        return None
+    sku_owners = _owners(page, tokens[sku.evidence.token_ids[0]])
+    cited_owners = _owners(page, cited)
+    if not sku_owners or not cited_owners:
+        return None
+    table, sku_cell = sku_owners[0]
+    cited_table, cited_cell = cited_owners[0]
+    cited_column = cited_cell["bbox"][::2]
+    sku_row = sku_cell["bbox"][1::2]
+    if cited_table is not table or cited_cell["bbox"][1::2] == sku_row:
+        return None
+    headings = [cell for cell in table["cells"]
+                if "".join(cell["text"].split()).casefold() in _COLUMNS["packing_quantity"]]
+    if len(headings) != 1 or headings[0]["bbox"][::2] != cited_column:
+        return None
+    if headings[0]["bbox"][3] > min(sku_row[0], cited_cell["bbox"][1]):
+        return None
+    targets = [cell for cell in table["cells"]
+               if cell["bbox"][::2] == cited_column and cell["bbox"][1::2] == sku_row]
+    if len(targets) != 1:
+        return None
+    target = targets[0]
+    matches = [token for token in tokens.values() if _overlaps(token, target)]
+    if len(matches) != 1 or " ".join(matches[0]["text"].split()) != " ".join(field.raw_value.split()):
+        return None
+    return original.model_copy(update={"token_ids": [matches[0]["id"]]})
+
+
+def bind_packing_units(
+    revision: ExtractionRevisionView, ocr: dict, originals: list[RawDetail]
+) -> list[dict]:
     """在来源校验后补充单位，不改变已归一的数字，也不把单位拼进原文证据。"""
     pages = {p["page"]: p for p in ocr["pages"]}
     links = []
-    targets = [(revision.fields.get("package_count"), None)]
-    targets.extend((d.fields.get("packing_quantity"), d.fields) for d in revision.details)
-    for field, row in targets:
-        if field is None or field.evidence.kind != "tokens":
+    targets = [(revision.fields.get("package_count"), None, None)]
+    for detail, original in zip(revision.details, originals, strict=True):
+        packed = original.fields.get("packing_quantity")
+        if packed is not None:
+            targets.append((detail.fields["packing_quantity"], detail.fields, packed.evidence))
+    for field, row, original in targets:
+        if field is None:
             continue
-        ref = field.evidence
+        ref = field.evidence if field.evidence.kind == "tokens" else original
+        if ref is None or ref.kind != "tokens" or ref.page not in pages:
+            continue
         page = pages[ref.page]
         if field.unit is not None:
             # 有明确装箱表时，不能借表外同值数字绕过校验。无关表格不改变原有显式单位。
@@ -119,13 +168,27 @@ def bind_packing_units(revision: ExtractionRevisionView, ocr: dict) -> list[dict
                     break
             else:
                 continue
-        source = _unit_source(page, field, row)
+        source = _unit_source(page, field, row) if field.evidence.kind == "tokens" else None
+        replacement = None
+        if source is None and row is not None:
+            replacement = _same_row_packed_evidence(page, field, ref, row)
+            if replacement is not None:
+                candidate = field.model_copy(update={"evidence": replacement})
+                source = _unit_source(page, candidate, {**row, "packing_quantity": candidate})
         if source is None or (field.unit is not None and QUANTITY_UNITS[field.unit] != source[0]):
-            field.evidence = UnknownEvidence(kind="unknown", reason="unresolved_packing_unit")
+            if field.evidence.kind == "tokens":
+                field.evidence = UnknownEvidence(kind="unknown", reason="unresolved_packing_unit")
             continue
+        if replacement is not None:
+            field.evidence = ref = replacement
+        unit, unit_token = source
         if field.unit is None:
-            field.unit = source[0]
-        links.append({"page": ref.page, "value_token": ref.token_ids[0], "unit_token": source[1]})
+            field.unit = unit
+        links.append({"page": ref.page, "value_token": ref.token_ids[0], "unit_token": unit_token})
+        if row is not None and row["quantity"].unit is None:
+            quantity = row["quantity"]
+            quantity.unit = unit
+            links.append({"page": ref.page, "value_token": quantity.evidence.token_ids[0], "unit_token": unit_token})
     return links
 
 

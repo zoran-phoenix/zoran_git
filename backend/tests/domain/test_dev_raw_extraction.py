@@ -528,3 +528,67 @@ def test_dev_observer_explains_raw_evidence_without_leaking_source(packing_grid)
     ]
     assert "secret" not in repr(facts)
     assert result["prediction"]["status"] == "needs_review"
+
+
+
+@pytest.mark.parametrize("case", ["wrong_row", "same_value_wrong_row", "wrong_column", "two_candidates",
+                                  "incorrect_value", "missing_source"])
+def test_raw_packed_reference_repair_requires_unique_verified_row(packing_grid, case):
+    page, data = packing_grid
+    table = page["tables"][0]
+    packed = data["details"][0]["fields"]["packing_quantity"]
+    other_value = "12" if case == "same_value_wrong_row" else "18"
+    table["cells"].append({"bbox": [30, 30, 40, 40], "text": other_value})
+    page["tokens"].append({"id": "other-packed", "text": other_value, "bbox": [31, 31, 38, 38]})
+    table["token_ids"].append("other-packed")
+    packed["evidence"]["token_ids"] = [{"wrong_column": "quantity", "missing_source": "missing"}
+                                      .get(case, "other-packed")]
+    if case == "two_candidates":
+        page["tokens"].append({"id": "extra-packed", "text": "12", "bbox": [33, 21, 38, 28]})
+        table["token_ids"].append("extra-packed")
+    if case == "incorrect_value":
+        packed["raw_value"] = "99"
+
+    from eval.dev_diagnostics import observe_dev_extract
+
+    with observe_dev_extract({"dataset": "development"}, gateway) as diagnostic:
+        result = gateway.validated_structure(json.dumps(data), DOC, {"pages": [page]}, raw_v2=True)
+    restored = result["details"][0]["fields"]["packing_quantity"]
+    if case in {"wrong_row", "same_value_wrong_row"}:
+        assert result["needs_review"] == []
+        assert restored["raw_value"] == "12"
+        assert restored["evidence"]["token_ids"] == ["packing_quantity"]
+        assert restored["unit"] == "pcs"
+        status = {field["path"]: field["status"] for field in diagnostic["fields"]}
+        assert status["details/1/packing_quantity"] == "citation_repaired"
+    else:
+        assert result["needs_review"] == ["details/item/packing_quantity"]
+        assert restored["evidence"]["kind"] == "unknown"
+
+
+@pytest.mark.parametrize("case", ["missing", "conflict", "off_row"])
+def test_raw_packed_quantity_unit_comes_from_verified_same_row(packing_grid, case):
+    page, data = packing_grid
+    fields = data["details"][0]["fields"]
+    fields["quantity"]["unit"] = "carton" if case == "conflict" else None
+    if case == "off_row":
+        fields["unit"]["evidence"]["token_ids"] = ["other"]
+
+    result = gateway.validated_structure(json.dumps(data), DOC, {"pages": [page]}, raw_v2=True)
+    output = result["details"][0]["fields"]
+    if case == "missing":
+        assert not result["needs_review"]
+        assert output["quantity"]["unit"] == output["packing_quantity"]["unit"] == "pcs"
+        assert {"page": 1, "value_token": "quantity", "unit_token": "unit"} in result["unit_links"]
+    else:
+        assert result["needs_review"] == ["details/item/packing_quantity"]
+        assert output["quantity"]["unit"] == fields["quantity"]["unit"]
+
+
+def test_raw_packing_prompt_requires_evidence_from_the_packed_column_and_same_row(packing_grid):
+    page, _ = packing_grid
+    ocr = {"schema_version": 1, "pages": [page]}
+    prompt = gateway.build_request(ocr, "packing_list", raw_v2=True)["messages"][0]["content"]
+    assert "Packed column on the same row" in prompt
+    assert "Use the Unit column on that row" in prompt
+    assert "Packed column on the same row" not in gateway.build_request(ocr, "packing_list")["messages"][0]["content"]

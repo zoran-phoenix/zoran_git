@@ -85,7 +85,7 @@ def _raw_field_facts(content, document_type, ocr, result):
                 row.update(page=page_number if page_number in pages else None,
                            references=refs, unknown_references=missing)
             if after["kind"] != "unknown":
-                row["status"] = "validated"
+                row["status"] = "validated" if before == after else "citation_repaired"
             elif before["kind"] == "unknown":
                 row["status"] = "model_marked_unknown"
             elif after["reason"] in {"unresolved_packing_unit", "conflicting_amount_currency"}:
