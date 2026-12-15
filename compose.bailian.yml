@@ -6,6 +6,8 @@ services:
       MODEL_PROVIDER: qwen
       BAILIAN_WORKSPACE_ID: ${BAILIAN_WORKSPACE_ID:-ws-vojr9kcccllpqein}
       MODEL_NAME: qwen-flash-2025-07-28
+      BAILIAN_IPV4_ONLY: "${BAILIAN_IPV4_ONLY:-true}"
+      BAILIAN_WINDOWS_RELAY: "${BAILIAN_WINDOWS_RELAY:-false}"
       # Conservative upper-tier estimate; no cache discount is assumed.
       MODEL_INPUT_CNY_PER_MILLION: "1.2"
       MODEL_OUTPUT_CNY_PER_MILLION: "12"

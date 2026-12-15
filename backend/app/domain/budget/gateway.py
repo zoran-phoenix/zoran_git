@@ -1,6 +1,7 @@
 """One network boundary: durable Task10 reservation before the single HTTP attempt."""
 
 import json
+import re
 import time
 from datetime import date
 from uuid import UUID, uuid5
@@ -34,7 +35,34 @@ from app.domain.jobs.service import (
 from app.domain.shipments.models import Shipment
 from app.models import User
 
-provider_client = httpx.Client
+
+def provider_client(*, timeout, follow_redirects, trust_env):
+    mounts = {}
+    if settings.BAILIAN_IPV4_ONLY:
+        # This Docker network resolves IPv6 addresses but has no IPv6 route.
+        mounts = {
+            "https://*.cn-beijing.maas.aliyuncs.com": httpx.HTTPTransport(
+                local_address="0.0.0.0", retries=0, verify=True, trust_env=False
+            )
+        }
+    workspace = settings.BAILIAN_WORKSPACE_ID or ""
+    if re.fullmatch(r"ws-[a-z0-9]{1,60}", workspace):
+        origin = f"https://{workspace}.cn-beijing.maas.aliyuncs.com"
+        if settings.BAILIAN_WINDOWS_RELAY:
+            mounts[origin] = httpx.HTTPTransport(
+                proxy="http://host.docker.internal:47897", retries=0, verify=True, trust_env=False
+            )
+        else:
+            # httpcore retries TCP/TLS setup only, before it passes the request to HTTP.
+            mounts[origin] = httpx.HTTPTransport(
+                retries=2, verify=True, trust_env=False,
+                local_address="0.0.0.0" if settings.BAILIAN_IPV4_ONLY else None,
+            )
+    elif settings.BAILIAN_WINDOWS_RELAY:
+        raise ValueError("Windows relay requires a valid Bailian workspace ID")
+    return httpx.Client(
+        timeout=timeout, follow_redirects=follow_redirects, trust_env=trust_env, mounts=mounts
+    )
 
 
 class WorkerExtraction(BaseModel):

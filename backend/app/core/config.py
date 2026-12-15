@@ -41,6 +41,8 @@ class Settings(BaseSettings):
     MODEL_PRICE_VERIFIED_ON: str | None = None
     DASHSCOPE_API_KEY: str | None = Field(default=None, repr=False)
     BAILIAN_WORKSPACE_ID: str | None = None
+    BAILIAN_IPV4_ONLY: bool = False
+    BAILIAN_WINDOWS_RELAY: bool = False
     DEEPSEEK_API_KEY: str | None = Field(default=None, repr=False)
     WORKER_API_TOKEN: str | None = Field(default=None, repr=False)
     SENTRY_DSN: HttpUrl | None = None
