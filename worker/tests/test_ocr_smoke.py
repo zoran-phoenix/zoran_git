@@ -218,3 +218,49 @@ def test_development_recrop_only_accepts_unique_same_cell_reading(case):
     else:
         assert not edits and token['bbox'] == old
     assert token['text'] == 'pcs' and token['id'] == 'p1-t1'
+
+
+
+@pytest.mark.parametrize(("case", "corrected"), [
+    ("currency", True), ("amount", True), ("valid_currency", False),
+    ("valid_amount", False), ("conflicting_crop", False),
+    ("crosses_cell", False), ("another_row", False), ("low_confidence", False),
+])
+def test_confirmed_table_reads_correct_only_invalid_same_cell_values(case, corrected):
+    import numpy as np
+    from app.ocr import refine_invalid_cell_values
+
+    currency = case in {"currency", "valid_currency"}
+    old = {"valid_currency": "EUR", "valid_amount": "69"}.get(case, "asn" if currency else "ε9")
+    value = "USD" if currency else "63"
+    token = {"id": "p1-t2", "text": old, "bbox": [30, 35, 46, 45]}
+    label = {"id": "p1-t1", "text": "币种 Currency", "bbox": [5, 35, 27, 45]}
+    cell = {"bbox": [2, 30, 51, 55], "text": label["text"] + " " + old if currency else old}
+    region = {"bbox": [31, 36, 45, 44], "text": value}
+    if case == "crosses_cell":
+        region["bbox"][2] = 53
+    heading = {"bbox": [2, 2, 51, 29], "text": "行金额 Amount"}
+    if case == "another_row":
+        heading["bbox"] = [2, 55, 51, 75]
+    neighbor = {"bbox": [51, 30, 70, 55], "text": ""}
+    tokens = [label, token] if currency else [token]
+    table = {
+        "cells": [heading, cell, neighbor],
+        "text_regions": [region],
+        "token_ids": [t["id"] for t in tokens],
+    }
+    reads = []
+
+    def read(crop, *, det, rec, cls):
+        assert not det and rec and not cls
+        reads.append(crop.shape)
+        text = "64" if case == "conflicting_crop" and len(reads) == 2 else value
+        return [[(text, 0.7 if case == "low_confidence" else 0.99)]]
+
+    refine_invalid_cell_values(np.full((80, 80, 3), 255, dtype="uint8"),
+                               {"tokens": tokens, "tables": [table]}, read)
+    assert token["text"] == (value if corrected else old)
+    assert token["bbox"] == [30, 35, 46, 45] and token["id"] == "p1-t2"
+    assert cell["text"] == ((label["text"] + " " if currency else "") + token["text"])
+    if corrected:
+        assert len(reads) == 2

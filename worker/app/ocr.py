@@ -1,9 +1,11 @@
 """CPU-only OCR evidence in upright page coordinates (PDF render: 144 DPI)."""
 import logging
+import re
 import hashlib
 import json
 from functools import lru_cache
 from itertools import accumulate
+from math import ceil, floor
 from pathlib import Path
 from threading import Lock
 from time import monotonic
@@ -196,6 +198,83 @@ def refine_boundary_cells(image, page, read):
     return changed
 
 
+def refine_invalid_cell_values(image, page, read):
+    """Use confirmed cell crops to repair unreadable currency and line amounts in development."""
+    currencies = {"USD", "CNY", "EUR", "GBP", "JPY", "HKD", "SGD", "AUD", "CAD", "CHF", "KRW", "NZD", "TWD"}
+    currency_labels = {"币种", "币种currency", "currency"}
+    amount_labels = {"行金额", "行金额amount", "amount"}
+
+    def label(text):
+        return "".join(text.split()).casefold()
+
+    tokens = page["tokens"]
+    cells = [cell for table in page["tables"] for cell in table["cells"]]
+    regions = [(table, region) for table in page["tables"] for region in table["text_regions"]]
+    for table, region in regions:
+        value = region["text"].strip()
+        is_currency = value in {"USD", "CNY"}
+        if not is_currency and not re.fullmatch(r"[+-]?[0-9]+(?:\.[0-9]+)?", value):
+            continue
+        bounds = region["bbox"]
+        matches = [token for token in tokens if overlaps(bounds, token["bbox"])]
+        if len(matches) != 1:
+            continue
+        token = matches[0]
+        original = token["bbox"]
+        if token["id"] not in table["token_ids"] or not (
+            contains_center(bounds, original) and contains_center(original, bounds)
+        ):
+            continue
+        if sum(overlaps(original, other["bbox"]) for _, other in regions) != 1:
+            continue
+        owners = [cell for cell in cells if overlaps(cell["bbox"], bounds) or overlaps(cell["bbox"], original)]
+        if len(owners) != 1 or owners[0] not in table["cells"]:
+            continue
+        cell = owners[0]
+        left, top, right, bottom = cell["bbox"]
+        if not all(left <= x < r <= right and top <= y < b <= bottom for x, y, r, b in (original, bounds)):
+            continue
+
+        old = token["text"].strip()
+        peers = [peer for peer in tokens if peer is not token and overlaps(cell["bbox"], peer["bbox"])]
+        if is_currency:
+            if old.upper() in currencies or re.fullmatch(r"[A-Z]{3}", old):
+                continue
+            if len(peers) != 1 or label(peers[0]["text"]) not in currency_labels:
+                continue
+            label_left, label_top, label_right, label_bottom = peers[0]["bbox"]
+            value_left, value_top, value_right, value_bottom = original
+            before_value = label_right <= value_left and max(label_top, value_top) < min(label_bottom, value_bottom)
+            above_value = label_bottom <= value_top and max(label_left, value_left) < min(label_right, value_right)
+            if not (left <= label_left < label_right <= right and top <= label_top < label_bottom <= bottom
+                    and (before_value or above_value)):
+                continue
+        else:
+            # Preserve anything that may be a legitimate amount, including currency symbols.
+            if peers or re.fullmatch(r"[A-Za-z0-9\s.,()+¥$€£-]+", old):
+                continue
+            headings = [other for other in table["cells"] if other["bbox"][::2] == cell["bbox"][::2]
+                        and other["bbox"][3] <= top and label(other["text"]) in amount_labels]
+            if len(headings) != 1:
+                continue
+
+        x, y = (floor(min(original[i], bounds[i])) for i in (0, 1))
+        r, b = (ceil(max(original[i], bounds[i])) for i in (2, 3))
+        padding = max(1, ceil((b - y) / 10))
+        for margin in (0, padding):
+            crop = image[max(ceil(top), y - margin):min(floor(bottom), b + margin),
+                         max(ceil(left), x - margin):min(floor(right), r + margin)]
+            result = read(np.ascontiguousarray(crop), det=False, rec=True, cls=False)
+            if not result or not result[0] or len(result[0]) != 1:
+                break
+            text, confidence = result[0][0]
+            if text.strip() != value or confidence < 0.9:
+                break
+        else:
+            token["text"] = value
+            cell["text"] = cell_text(cell["bbox"], tokens)
+
+
 def page_result(image, number, *, development_cell_recrop=False):
     text, structure = engines()
     height, width = image.shape[:2]
@@ -250,6 +329,7 @@ def page_result(image, number, *, development_cell_recrop=False):
     page = {'page': number, 'width': width, 'height': height, 'tokens': tokens, 'tables': tables}
     if development_cell_recrop:
         refine_boundary_cells(image, page, text.ocr)
+        refine_invalid_cell_values(image, page, text.ocr)
     return page
 
 
