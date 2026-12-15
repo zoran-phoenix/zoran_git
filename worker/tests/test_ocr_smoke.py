@@ -264,3 +264,54 @@ def test_confirmed_table_reads_correct_only_invalid_same_cell_values(case, corre
     assert cell["text"] == ((label["text"] + " " if currency else "") + token["text"])
     if corrected:
         assert len(reads) == 2
+
+
+
+@pytest.mark.parametrize(("case", "expected"), [
+    ("agreement", "合成蓝色垫片 DEV Washer 8"),
+    ("conflict", "合成蓝色垫片DEVWasher8"),
+    ("changed_character", "合成蓝色垫片DEVWasher8"),
+    ("moved_space", "合成蓝色垫片DEVW asher8"),
+    ("repeated_space", "合成蓝色垫片DEVWasher8"),
+    ("low_confidence", "合成蓝色垫片DEVWasher8"),
+    ("neighbor", "合成蓝色垫片DEVWasher8"),
+    ("no_heading", "合成蓝色垫片DEVWasher8"),
+    ("second_token", "合成蓝色垫片DEVWasher8"),
+])
+def test_development_recrop_restores_only_confirmed_description_spaces(case, expected):
+    import numpy as np
+    from app.ocr import refine_description_spacing
+
+    original = "合成蓝色垫片DEVW asher8" if case == "moved_space" else "合成蓝色垫片DEVWasher8"
+    corrected = "合成蓝色垫片 DEV Washer 8"
+    bounds = [7, 35, 76 if case == "neighbor" else 69, 55]
+    token = {"id": "p1-t1", "text": original, "bbox": bounds}
+    cell = {"bbox": [2, 30, 75, 60], "text": original}
+    heading = {"bbox": [2, 2, 75, 29], "text": "品名 Description" if case != "no_heading" else "附注"}
+    neighbor = {"bbox": [75, 30, 95, 60], "text": ""}
+    tokens = [token]
+    if case == "second_token":
+        tokens.append({"id": "p1-t2", "text": "X", "bbox": [70, 45, 74, 54]})
+    table = {"cells": [heading, cell, neighbor], "text_regions": [], "token_ids": ["p1-t1"]}
+    calls = []
+
+    def read(crop, *, det, rec, cls):
+        assert not det and rec and not cls
+        calls.append(crop.shape)
+        text = corrected
+        if case == "conflict" and len(calls) == 2:
+            text = "合成蓝色垫片DEV Washer 8"
+        elif case == "changed_character":
+            text = "合成蓝色垫片 DEV Washer 9"
+        elif case == "repeated_space":
+            text = "合成蓝色垫片  DEV Washer 8"
+        return [[(text, 0.7 if case == "low_confidence" else 0.99)]]
+
+    refine_description_spacing(np.full((80, 100, 3), 255, dtype="uint8"),
+                               {"tokens": tokens, "tables": [table]}, read)
+    assert token == {"id": "p1-t1", "text": expected, "bbox": bounds}
+    assert cell["text"] == expected
+    if case == "agreement":
+        assert len(calls) == 2 and calls[0] != calls[1]
+    if case in {"neighbor", "no_heading", "second_token"}:
+        assert not calls

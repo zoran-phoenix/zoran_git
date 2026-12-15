@@ -107,6 +107,15 @@ def overlaps(a, b):
     return a[0] < b[2] and a[2] > b[0] and a[1] < b[3] and a[3] > b[1]
 
 
+def extends_word_spacing(original, spaced):
+    if (original != original.strip() or "  " in original or "  " in spaced
+            or original.replace(" ", "") != spaced.replace(" ", "")):
+        return False
+    # Every existing separator must stay at its position in the unspaced string.
+    original_breaks = set(accumulate(map(len, original.split(" "))))
+    return original_breaks < set(accumulate(map(len, spaced.split(" "))))
+
+
 def restore_table_spacing(grid, tokens, tables):
     """Keep page references; only a matching table crop may add word boundaries."""
     regions = [(table, r) for table in tables for r in table['text_regions']]
@@ -120,11 +129,7 @@ def restore_table_spacing(grid, tokens, tables):
             continue
         token = matches[0]
         old = token['text']
-        if old != old.strip() or '  ' in old or old.replace(' ', '') != spaced.replace(' ', ''):
-            continue
-        # Positions in the unspaced string: no existing separator may shift or disappear.
-        previous = set(accumulate(map(len, old.split(' '))))
-        if not previous < set(accumulate(map(len, spaced.split(' ')))):
+        if not extends_word_spacing(old, spaced):
             continue
         bounds = token['bbox']
         if not (contains_center(box, bounds) and contains_center(bounds, box)):
@@ -275,6 +280,53 @@ def refine_invalid_cell_values(image, page, read):
             cell["text"] = cell_text(cell["bbox"], tokens)
 
 
+def refine_description_spacing(image, page, read):
+    """Confirm word spaces with two close crops of one description token."""
+    description_labels = {"description", "品名", "品名description", "商品描述", "商品描述description"}
+    tokens = page["tokens"]
+    cells = [cell for table in page["tables"] for cell in table["cells"]]
+    for table in page["tables"]:
+        for cell in table["cells"]:
+            left, top, right, bottom = cell["bbox"]
+            headings = [other for other in table["cells"]
+                        if other["bbox"][::2] == cell["bbox"][::2] and other["bbox"][3] <= top
+                        and "".join(other["text"].split()).casefold() in description_labels]
+            if len(headings) != 1:
+                continue
+            matches = [token for token in tokens if overlaps(cell["bbox"], token["bbox"])]
+            if len(matches) != 1:
+                continue
+            token = matches[0]
+            if token["id"] not in table["token_ids"] or not re.search(r"[A-Za-z]{2}", token["text"]):
+                continue
+            if sum(overlaps(other["bbox"], token["bbox"]) for other in cells) != 1:
+                continue
+            x, y, r, b = token["bbox"]
+            if not (left <= x < r <= right and top <= y < b <= bottom):
+                continue
+
+            confirmed = []
+            # Keep both crops tight around the token so the recognition canvas does not truncate it.
+            for ratio in (0.05, 0.20):
+                pad = ceil((b - y) * ratio)
+                crop = image[max(ceil(top), floor(y) - pad):min(floor(bottom), ceil(b) + pad),
+                             max(ceil(left), floor(x) - pad):min(floor(right), ceil(r) + pad)]
+                if not crop.size:
+                    break
+                doubled = cv2.resize(crop, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
+                result = read(np.ascontiguousarray(doubled), det=False, rec=True, cls=False)
+                if not result or not result[0] or len(result[0]) != 1:
+                    break
+                value, confidence = result[0][0]
+                value = value.strip()
+                if confidence < 0.9 or not extends_word_spacing(token["text"], value):
+                    break
+                confirmed.append(value)
+            if len(confirmed) == 2 and confirmed[0] == confirmed[1]:
+                token["text"] = confirmed[0]
+                cell["text"] = cell_text(cell["bbox"], tokens)
+
+
 def page_result(image, number, *, development_cell_recrop=False):
     text, structure = engines()
     height, width = image.shape[:2]
@@ -330,6 +382,7 @@ def page_result(image, number, *, development_cell_recrop=False):
     if development_cell_recrop:
         refine_boundary_cells(image, page, text.ocr)
         refine_invalid_cell_values(image, page, text.ocr)
+        refine_description_spacing(image, page, text.ocr)
     return page
 
 
