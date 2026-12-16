@@ -99,6 +99,52 @@ def complete_packing_rows(ocr: dict) -> list[dict] | None:
     return details or None
 
 
+def packing_header_from_ocr(ocr: dict) -> dict | None:
+    """Use only labeled same-cell OCR, with a single distinct value per header."""
+    labels = {
+        "document_number": {"单号documentno", "documentno", "单号"},
+        "date": {"日期date", "date", "日期"},
+        "shipper": {"发货人shipper", "shipper", "发货人"},
+        "consignee": {"收货人consignee", "consignee", "收货人"},
+        "package_count": _CARTONS,
+        "gross_weight": {"毛重grosskg", "grosskg", "毛重grossg", "grossg"},
+        "net_weight": {"净重netkg", "netkg", "净重netg", "netg"},
+    }
+    units = {"package_count": "carton"}
+    fields = {}
+    for page in ocr["pages"]:
+        for token in page["tokens"]:
+            label = "".join(token["text"].split()).casefold()
+            name = next((field for field, aliases in labels.items() if label in aliases), None)
+            if name is None:
+                continue
+            owners = _owners(page, token)
+            if name in fields or not owners:
+                return None
+            table, cell = owners[0]
+            values = [item for item in page["tokens"] if item is not token and _overlaps(item, cell)]
+            if len(values) != 1 or _owners(page, values[0]) != [(table, cell)]:
+                return None
+            value = values[0]
+            label_left, label_top, label_right, label_bottom = token["bbox"]
+            value_left, value_top, value_right, value_bottom = value["bbox"]
+            if not (
+                (label_right <= value_left and max(label_top, value_top) < min(label_bottom, value_bottom))
+                or (label_bottom <= value_top and max(label_left, value_left) < min(label_right, value_right))
+            ):
+                return None
+            unit = ("kg" if label.endswith("kg") else "g") if name.endswith("weight") else units.get(name)
+            try:
+                normalize_value(name, value["text"], unit)
+            except ValueError:
+                return None
+            fields[name] = {
+                "raw_value": value["text"], "unit": unit,
+                "evidence": {"kind": "tokens", "page": page["page"], "token_ids": [value["id"]]},
+            }
+    return fields if fields.keys() == labels.keys() else None
+
+
 def _unit_source(page: dict, value: ExtractedField, row: dict[str, ExtractedField] | None, *, quantity_only=False):
     columns = {key: _COLUMNS[key] for key in ("quantity", "unit", "sku")} if quantity_only else _COLUMNS
     if row is not None and not columns.keys() <= row.keys():

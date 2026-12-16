@@ -643,3 +643,63 @@ def test_complete_packing_grid_reads_details_without_model_values(packing_grid, 
     assert packed["raw_value"] == "12" and packed["unit"] == "pcs"
     assert packed["evidence"]["token_ids"] == ["packing_quantity"]
     assert sum(field["status"] == "ocr_table_verified" for field in diagnostic["fields"]) == 6
+
+
+@pytest.mark.parametrize("ambiguous", [False, True])
+def test_packing_header_replaces_cell_citations_only_with_complete_ocr(packing_grid, ambiguous):
+    from eval.dev_diagnostics import observe_dev_extract
+
+    page, data = packing_grid
+    table = page["tables"][0]
+    table["cells"] = [cell for cell in table["cells"] if cell["bbox"][1] not in (0, 30)]
+    table["cells"].extend([
+        {"bbox": [60, 10, 70, 20], "text": "品名 Description"},
+        {"bbox": [60, 20, 70, 30], "text": "Item"},
+    ])
+    fields = data["fields"]
+    labels = dict(zip(fields, (
+        "箱数 Cartons", "单号 Document No", "日期 Date", "发货人 Shipper",
+        "收货人 Consignee", "毛重 Gross g", "净重 Net kg",
+    ), strict=True))
+    header = {"cells": [], "token_ids": []}
+    table["token_ids"].remove("label")
+    page["tokens"] = [token for token in page["tokens"] if token["id"] != "label"]
+    for number, (name, source) in enumerate(fields.items()):
+        ref, = source["evidence"]["token_ids"]
+        table["token_ids"].remove(ref)
+        token = next(token for token in page["tokens"] if token["id"] == ref)
+        top = 40 + number * 10
+        token["bbox"] = [22, top + 1, 33, top + 8]
+        label_id = f"label-{name}"
+        page["tokens"].append({"id": label_id, "text": labels[name], "bbox": [2, top + 1, 15, top + 8]})
+        header["token_ids"].extend([label_id, ref])
+        header["cells"].append({"bbox": [0, top, 44, top + 10], "text": f"{labels[name]} {token['text']}"})
+        source["evidence"] = {"kind": "cell", "sheet": "model", "cell": f"A{number + 1}"}
+    if ambiguous:
+        page["tokens"].append({"id": "extra", "text": "8", "bbox": [35, 41, 43, 48]})
+        header["token_ids"].append("extra")
+    page["tables"].append(header)
+
+    with observe_dev_extract({"dataset": "development"}, gateway) as diagnostic:
+        result = gateway.validated_structure(json.dumps({"fields": fields, "details": []}), DOC,
+                                             {"pages": [page]}, raw_v2=True)
+    assert result["ocr_detail_rows"] == 1
+    if ambiguous:
+        assert not result["ocr_header_fields"] and result["needs_review"]
+    else:
+        assert result["ocr_header_fields"] == sorted(fields) and not result["needs_review"]
+        assert result["fields"]["gross_weight"]["normalized_value"] == "1.5"
+        assert result["fields"]["gross_weight"]["evidence"]["token_ids"] == ["gross"]
+        assert sum(row["status"] == "ocr_header_verified" for row in diagnostic["fields"]) == 7
+
+
+def test_invoice_price_citation_requires_ocr_text_match():
+    doc = SimpleNamespace(id=uuid4(), document_type="invoice", version=1)
+    ocr, data = sample("13", None, "unit_price")
+    data["details"] = [{"id": "item", "fields": data["fields"]}]
+    data["fields"] = {}
+    result = gateway.validated_structure(json.dumps(data), doc, ocr, raw_v2=True)
+    assert result["details"][0]["fields"]["unit_price"]["evidence"]["token_ids"] == ["t1"]
+    ocr["pages"][0]["tokens"][0]["text"] = "113"
+    result = gateway.validated_structure(json.dumps(data), doc, ocr, raw_v2=True)
+    assert result["details"][0]["fields"]["unit_price"]["evidence"]["kind"] == "unknown"

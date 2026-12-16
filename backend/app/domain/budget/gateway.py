@@ -142,8 +142,10 @@ def build_request(ocr, document_type, configuration=settings, *, cells=None, raw
             raise ValueError("Duplicate OCR token")
         pages.append({"page": page["page"], "tokens": tokens, "tables": page["tables"]})
     packing_rules = ""
+    if raw_v2 and cells is None:
+        packing_rules = "Use only OCR token evidence with page and token_ids. Table coordinates are not evidence. "
     if raw_v2 and cells is None and document_type == "packing_list":
-        packing_rules = (
+        packing_rules += (
             "For each detail, cite packing_quantity from the Packed column on the same row "
             "as that SKU and package number. Use the Unit column on that row for quantity "
             "and packing_quantity units. Use null if the unit has no clear source. "
@@ -153,6 +155,7 @@ def build_request(ocr, document_type, configuration=settings, *, cells=None, raw
 
         if complete_packing_rows(ocr):
             packing_rules = (
+                "Use only OCR token evidence with page and token_ids. Table coordinates are not evidence. "
                 "Extract document header fields only and return an empty details array. "
                 "The server reads the verified detail table directly from OCR. "
             )
@@ -191,14 +194,19 @@ def build_request(ocr, document_type, configuration=settings, *, cells=None, raw
 
 def validated_structure(content, document, ocr, cells=None, *, raw_v2=False):
     ocr_rows = None
+    ocr_header = None
     if raw_v2 and ocr is not None and document.document_type == "packing_list":
-        from app.domain.documents.packing_units import complete_packing_rows
+        from app.domain.documents.packing_units import complete_packing_rows, packing_header_from_ocr
 
         ocr_rows = complete_packing_rows(ocr)
+        if ocr_rows:
+            ocr_header = packing_header_from_ocr(ocr)
     if ocr_rows:
         header = json.loads(content)
         if isinstance(header, dict) and header.keys() <= {"fields", "details"}:
             header["details"] = ocr_rows
+            if ocr_header:
+                header["fields"] = ocr_header
         parsed = RawStructure.model_validate(header)
     else:
         parsed = (RawStructure if raw_v2 else Structure).model_validate_json(content)
@@ -256,6 +264,7 @@ def validated_structure(content, document, ocr, cells=None, *, raw_v2=False):
         result["prediction"] = revision.to_evaluation(str(document.id), [])
         result["unit_links"] = unit_links
         result["ocr_detail_rows"] = len(ocr_rows) if ocr_rows else 0
+        result["ocr_header_fields"] = sorted(ocr_header) if ocr_header else []
     return result
 
 

@@ -149,8 +149,9 @@ def restore_table_spacing(grid, tokens, tables):
 
 
 def refine_boundary_cells(image, page, read):
-    """Check only crossed Unit/Packed boxes; change location, never the OCR text or reference."""
-    headings = {'单位', 'unit', '单位unit', '装箱数', 'packed', '装箱数packed'}
+    """Verify crossed Unit, Packed and Price boxes against same-cell crops."""
+    prices = {'单价', 'price', '单价price'}
+    headings = {'单位', 'unit', '单位unit', '装箱数', 'packed', '装箱数packed'} | prices
     tokens = page['tokens']
     tables = page['tables']
     cells = [c for table in tables for c in table['cells']]
@@ -173,6 +174,17 @@ def refine_boundary_cells(image, page, read):
                             and ''.join(c['text'].split()).casefold() in headings]
         if len(matching_headers) != 1 or token['id'] not in table['token_ids'] or min(right-left, bottom-top) < 16:
             continue
+        expected = token['text'].strip()
+        region = None
+        if ''.join(matching_headers[0]['text'].split()).casefold() in prices:
+            regions = [r for r in table['text_regions'] if overlaps(r['bbox'], cell['bbox'])]
+            if len(regions) == 1:
+                candidate = regions[0]
+                a, b, c, d = candidate['bbox']
+                reading = candidate['text'].strip()
+                if (left <= a < c <= right and top <= b < d <= bottom and overlaps(bounds, candidate['bbox'])
+                        and re.fullmatch(r'[+-]?[0-9]+(?:\.[0-9]+)?', reading)):
+                    expected, region = reading, candidate
         readings = []
         for margin in (2, 4):
             x, y = int(left) + margin, int(top) + margin
@@ -181,7 +193,7 @@ def refine_boundary_cells(image, page, read):
             if not result or not result[0] or len(result[0]) != 1:
                 break
             points, (value, confidence) = result[0][0]
-            if value.strip().casefold() != token['text'].strip().casefold() or confidence < 0.9:
+            if value.strip().casefold() != expected.casefold() or confidence < 0.9:
                 break
             a, b, c, d = box(points, crop.shape[1], crop.shape[0])
             if not (a < c and b < d):
@@ -195,10 +207,14 @@ def refine_boundary_cells(image, page, read):
             readings.append([a+x, b+y, c+x, d+y])
         if len(readings) != 2 or not overlaps(*readings) or not all(overlaps(bounds, r) for r in readings):
             continue
+        if region is not None and not all(overlaps(region['bbox'], r) for r in readings):
+            continue
         new = readings[0]
         if any(c is not cell and overlaps(c['bbox'], new) for c in cells):
             continue
         token['bbox'] = new
+        if region is not None:
+            token['text'] = cell['text'] = expected
         changed.append(token['id'])
     return changed
 

@@ -40,7 +40,9 @@ def _raw_field_facts(content, document_type, ocr, result):
     pages = {page["page"]: page for page in (ocr or {}).get("pages", [])}
     tokens = {(page["page"], token["id"]): token for page in pages.values() for token in page["tokens"]}
     profile = FIELD_PROFILES[document_type]
-    groups = [("fields", raw["fields"], result["fields"], profile["required"])]
+    header_fields = result.get("ocr_header_fields")
+    original_header = result["fields"] if header_fields else raw["fields"]
+    groups = [("fields", original_header, result["fields"], profile["required"])]
     if result.get("ocr_detail_rows"):
         groups += [
             (f"details/{index}", row["fields"], row["fields"], profile["detail_required"] | {"sku"})
@@ -90,7 +92,9 @@ def _raw_field_facts(content, document_type, ocr, result):
                 row.update(page=page_number if page_number in pages else None,
                            references=refs, unknown_references=missing)
             if after["kind"] != "unknown":
-                if result.get("ocr_detail_rows") and prefix.startswith("details/"):
+                if prefix == "fields" and header_fields:
+                    row["status"] = "ocr_header_verified"
+                elif result.get("ocr_detail_rows") and prefix.startswith("details/"):
                     row["status"] = "ocr_table_verified"
                 else:
                     row["status"] = "validated" if before == after else "citation_repaired"

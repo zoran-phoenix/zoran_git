@@ -315,3 +315,37 @@ def test_development_recrop_restores_only_confirmed_description_spaces(case, exp
         assert len(calls) == 2 and calls[0] != calls[1]
     if case in {"neighbor", "no_heading", "second_token"}:
         assert not calls
+
+
+@pytest.mark.parametrize("confirmation", ["agrees", "disagrees", "crosses", "low_confidence"])
+def test_price_recrop_requires_table_region_and_two_agreeing_reads(confirmation):
+    import numpy as np
+    from app.ocr import refine_boundary_cells
+
+    token = {"id": "t1", "text": "113", "bbox": [19, 19, 42, 36]}
+    price = {"bbox": [20, 20, 50, 45], "text": "113"}
+    table = {
+        "cells": [{"bbox": [20, 0, 50, 20], "text": "单价 Price"}, price,
+                  {"bbox": [0, 20, 20, 45], "text": "1430"}],
+        "text_regions": [{"bbox": [18 if confirmation == "crosses" else 22, 23, 37, 34], "text": "13"}],
+        "token_ids": ["t1"],
+    }
+    calls = []
+
+    def read(crop, *, cls):
+        assert not cls
+        calls.append(crop.shape)
+        points = [(1, 1), (12, 1), (12, 7), (1, 7)]
+        value = "18" if confirmation == "disagrees" and len(calls) == 2 else "13"
+        confidence = 0.8 if confirmation == "low_confidence" and len(calls) == 2 else 0.99
+        return [[(points, (value, confidence))]]
+
+    page = {"tokens": [token], "tables": [table]}
+    changed = refine_boundary_cells(np.full((55, 60, 3), 255, dtype="uint8"), page, read)
+    if confirmation == "agrees":
+        assert changed == ["t1"] and len(calls) == 2
+        assert token["text"] == price["text"] == "13"
+        assert token["bbox"] == [23, 23, 34, 29]
+    else:
+        assert not changed and token["text"] == price["text"] == "113"
+        assert token["bbox"] == [19, 19, 42, 36]
