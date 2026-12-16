@@ -111,9 +111,10 @@ def protocol(monkeypatch, callback=None, *, usage=True, content=None, status=200
             callback(facts)
         output = {
             "language": data["language"],
-            "text": "Simulated tracking: the package may require attention."
-            if data["language"] == "en"
-            else "模拟轨迹：包裹可能需要关注。",
+            "text": data["draft_facts"].get("required_text") or (
+                "Simulated tracking: the package may require attention."
+                if data["language"] == "en" else "模拟轨迹：包裹可能需要关注。"
+            ),
             "source_event_ids": [facts["alert"]["source_event_id"]],
             "simulated": True,
             "uncertainty": True,
@@ -140,6 +141,41 @@ def protocol(monkeypatch, callback=None, *, usage=True, content=None, status=200
 
     install(monkeypatch, handler)
     return calls
+
+
+def test_bilingual_draft_requests_share_reference_reason_and_utc_times(db, confirmed, monkeypatch):
+    import json
+
+    from app.domain.drafts import service
+
+    owner, shipment, tracking, alert, _ = confirmed
+    calls = protocol(monkeypatch)
+    for language in ("zh", "en"):
+        confirmation = service.confirm_notification(
+            db, owner, alert.id, alert.version, tracking.tracking_version, language
+        )
+        assert run_job(db, owner, confirmation).status == "succeeded"
+
+    payloads = [json.loads(json.loads(call.content)["messages"][1]["content"]) for call in calls]
+    shared_fields = ("package_reference", "source_event_time_utc", "as_of_utc", "alert_reason")
+    chinese, english = (payload["draft_facts"] for payload in payloads)
+    assert [payload["language"] for payload in payloads] == ["zh", "en"]
+    assert {field: chinese[field] for field in shared_fields} == {
+        field: english[field] for field in shared_fields
+    }
+    package = next(package for package in tracking.packages if package.package_id == alert.package_id)
+    source = next(event for event in tracking.events if event.id == alert.source_event_id)
+    assert chinese["package_reference"] == package.reference
+    assert chinese["source_event_time_utc"] == source.event_time.strftime("%Y-%m-%d %H:%M UTC")
+    assert chinese["as_of_utc"] == tracking.demo_now.strftime("%Y-%m-%d %H:%M UTC")
+    assert chinese["alert_reason"] == alert.reason
+    assert chinese["next_step"] == "下一步可能需要核对最新的模拟轨迹。"
+    assert english["next_step"] == "As a next step, we may need to review the latest simulated tracking updates."
+    for expected in (chinese, english):
+        required = expected["required_text"]
+        assert all(expected[field] in required for field in ("package_reference", "source_event_time_utc", "as_of_utc", "next_step"))
+        assert "72" in required
+    assert "原因未知" in chinese["required_text"] and "The reason is unknown." in english["required_text"]
 
 
 def run_job(db, owner, confirmation, *, regenerate=False):
@@ -330,6 +366,7 @@ def test_success_replay_edit_regenerate_language_and_usage(db, confirmed, monkey
         (False, None, 200, "usage_unknown"),
         (True, {"source_event_ids": [str(uuid4())]}, 200, "invalid_output"),
         (True, {"text": "We contacted the carrier. Simulated."}, 200, "invalid_output"),
+        (True, {"text": "Simulated update: the no-update alert may be due to a system error."}, 200, "invalid_output"),
         (True, {"uncertainty": False}, 200, "invalid_output"),
         (True, {"language": "zh"}, 200, "invalid_output"),
         (True, None, 401, "model_credentials"),

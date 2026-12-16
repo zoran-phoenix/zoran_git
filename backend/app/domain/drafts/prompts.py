@@ -1,12 +1,48 @@
 """Schema and provenance checks are not a substitute for live semantic evaluation."""
 
 import json
+from datetime import UTC, datetime
 
 from app.core.config import settings
 from app.domain.drafts.schemas import ModelDraft
+from app.domain.tracking.rules import NO_UPDATE_HOURS
+
+
+def draft_facts_for(facts, language):
+    alert = facts["alert"]
+    package = next(package for package in facts["packages"] if package["package_id"] == alert["package_id"])
+    source = next(event for event in facts["events"] if event["id"] == alert["source_event_id"])
+    suspected = alert["kind"] != "reported"
+    next_step = {
+        "zh": "下一步建议核对最新的模拟轨迹。" if not suspected else "下一步可能需要核对最新的模拟轨迹。",
+        "en": "Next step: review the latest simulated tracking updates."
+        if not suspected else "As a next step, we may need to review the latest simulated tracking updates.",
+    }
+    reference = package["reference"]
+    event_time = datetime.fromisoformat(source["event_time"]).astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC")
+    as_of = datetime.fromisoformat(facts["demo_now"]).astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC")
+    draft_facts = {
+        "package_reference": reference,
+        "source_event_time_utc": event_time,
+        "as_of_utc": as_of,
+        "alert_reason": alert["reason"],
+        "next_step": next_step[language],
+    }
+    if alert["rule"] == "no_update":
+        # An absence of updates has no evidenced cause. Keep the two translations
+        # equivalent and leave the simulated status, times and next step explicit.
+        draft_facts["required_text"] = {
+            "zh": f"模拟通知：包裹 {reference} 的最后一条有效轨迹时间为 {event_time}。"
+                  f"截至 {as_of}，已超过 {NO_UPDATE_HOURS} 小时无更新，原因未知。{next_step['zh']}",
+            "en": f"Simulated notice: the last valid tracking event for package {reference} was at {event_time}. "
+                  f"As of {as_of}, tracking has not been updated for more than {NO_UPDATE_HOURS} hours. "
+                  f"The reason is unknown. {next_step['en']}",
+        }[language]
+    return draft_facts
 
 
 def build_request(facts, language):
+    draft_facts = draft_facts_for(facts, language)
     return {
         "model": settings.MODEL_NAME,
         "messages": [
@@ -18,6 +54,12 @@ def build_request(facts, language):
                 "Never invent causes, compensation, arrival dates/promises or claim anyone contacted a carrier. "
                 "Negative examples to reject: 'The parcel is lost', 'We contacted the carrier', 'Guaranteed delivery tomorrow', "
                 "'已联系承运商', '保证明天到达', '将赔付', or treating no scan as customs failure. "
+                "Complete the draft using every entry in draft_facts. Copy the package reference and both UTC timestamps "
+                "verbatim. Describe the source event at source_event_time_utc and the alert status as of as_of_utc. "
+                "Convey the alert reason in the requested language. If the cause is unknown, do not suggest possible causes. "
+                "If draft_facts contains required_text, use it as the entire text value, verbatim, with no additions. "
+                "Copy the provided next step verbatim as a recommendation. For a suspected alert set uncertainty to true "
+                "and use the uncertainty wording in that next step in the body of the draft. "
                 "Do not reveal future events. Cite source_event_ids from the visible events, including the alert source. "
                 "Return ONLY JSON matching schema: "
                 + json.dumps(ModelDraft.model_json_schema(), ensure_ascii=False),
@@ -25,7 +67,7 @@ def build_request(facts, language):
             {
                 "role": "user",
                 "content": json.dumps(
-                    {"language": language, "facts_untrusted": facts}, ensure_ascii=False
+                    {"language": language, "draft_facts": draft_facts, "facts_untrusted": facts}, ensure_ascii=False
                 ),
             },
         ],
@@ -69,4 +111,6 @@ def validate_output(content, facts, language):
         )
     ):
         raise ValueError("Unsafe draft")
+    if facts["alert"]["rule"] == "no_update" and parsed.text.strip() != draft_facts_for(facts, language)["required_text"]:
+        raise ValueError("No-update draft must match the verified facts")
     return parsed

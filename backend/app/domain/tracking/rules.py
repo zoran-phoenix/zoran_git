@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 RULE_VERSION = "demo-v1"
+NO_UPDATE_HOURS = 72
 EXPLICIT = {
     "clearance_blocked": (
         {"clearance_released", "out_for_delivery", "delivered"},
@@ -23,12 +24,12 @@ def conditions(events, now, days_max):
         if relevant and relevant[-1].code == rule:
             result[rule] = ("reported", reason, relevant[-1], relevant[-1].event_time)
     latest = events[-1]
-    if now > latest.event_time + timedelta(hours=72):
+    if now > latest.event_time + timedelta(hours=NO_UPDATE_HOURS):
         result["no_update"] = (
             "suspected",
-            "最新有效事件超过72小时无更新，待关注，原因未知",
+            f"最新有效事件超过{NO_UPDATE_HOURS}小时无更新，待关注，原因未知",
             latest,
-            latest.event_time + timedelta(hours=72, microseconds=1),
+            latest.event_time + timedelta(hours=NO_UPDATE_HOURS, microseconds=1),
         )
     dispatch = next((e for e in events if e.code == "dispatched"), None)
     if (

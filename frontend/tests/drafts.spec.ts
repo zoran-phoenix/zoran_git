@@ -91,7 +91,9 @@ for (const mobile of [false, true]) {
     // Only this test process installs a MockTransport. No product provider/test toggle exists.
     execFileSync("docker", ["compose", "--env-file", process.env.PLAYWRIGHT_ENV_FILE ?? ".env.task10", "-p", process.env.PLAYWRIGHT_COMPOSE_PROJECT ?? "wm-test-task10", "-f", "compose.test.yml", "exec", "-T", "api", "python", "-m", "tests.utils.task17_job", job.id], { cwd: new URL("../../", import.meta.url), timeout: 30000, stdio: "pipe" })
     await expect(panel.getByLabel("草稿文本").first()).toHaveValue(/Simulated/)
-    const original = "Simulated tracking: the package may require attention."
+    const original = await panel.getByLabel("草稿文本").first().inputValue()
+    expect(original).toMatch(/SYNTHETIC-BOX-\d+/)
+    expect(original).toContain("The reason is unknown.")
     await expect(panel.getByLabel("草稿文本").first()).toHaveValue(original)
     await panel.getByLabel("草稿文本").first().fill("Edited simulated notification, no external action.")
     await panel.getByRole("button", { name: "保存编辑", exact: true }).first().click()

@@ -269,12 +269,32 @@ def finish(session, actor, conversation_id, turn_id, status, category=None):
     return result
 
 
+def current_tool_citations(session, turn):
+    records = session.exec(
+        select(AssistantTool)
+        .where(AssistantTool.turn_id == turn.id, AssistantTool.status == "completed")
+        .order_by(AssistantTool.round, AssistantTool.id)
+    ).all()
+    return {record.id: record.name for record in records if record.source_versions == turn.source_versions}
+
+
 def model_request(session, actor, conversation_id, turn_id):
     _, _, row = locked_turn(session, actor, conversation_id, turn_id)
     key = gateway.configured_key()
+    messages = row.messages
+    citations = current_tool_citations(session, row)
+    if citations:
+        instruction = (
+            "\n本轮已完成且可引用的工具记录（工具名与业务证据 UUID）："
+            + json.dumps({str(identifier): name for identifier, name in citations.items()}, ensure_ascii=False)
+            + "\n用这些工具结果中的实际数据回答。business.citations 必须逐字复制上面所用证据的 UUID。"
+              "工具调用 ID、包裹 ID、任务 ID 和修改预览 ID 都不能作为 citations。"
+              "完成修改预览时，说明拟改内容和等待用户确认的状态。"
+        )
+        messages = [{"role": "system", "content": messages[0]["content"] + instruction}, *messages[1:]]
     body = {
         "model": settings.MODEL_NAME,
-        "messages": row.messages,
+        "messages": messages,
         "tools": tools.definitions(),
         "max_tokens": settings.MODEL_MAX_OUTPUT_TOKENS,
         "stream": False,
@@ -468,15 +488,9 @@ def execute_turn(session, actor, conversation_id, turn_id):
             if choice["finish_reason"] != "stop":
                 raise gateway.ModelFailure("invalid_output")
             answer = ANSWER.validate_json(message["content"])
-            records = session.exec(
-                select(AssistantTool).where(
-                    AssistantTool.turn_id == turn.id,
-                    AssistantTool.status == "completed",
-                )
-            ).all()
-            valid = {r.id for r in records if r.source_versions == turn.source_versions}
             if isinstance(answer, BusinessAnswer):
-                if not answer.citations or not set(answer.citations) <= valid:
+                valid = current_tool_citations(session, turn)
+                if not answer.citations or not set(answer.citations) <= valid.keys():
                     raise gateway.ModelFailure("unsupported_answer")
                 turn.answer, turn.citations = answer.text, [str(c) for c in answer.citations]
             elif isinstance(answer, ScopeAnswer):

@@ -339,6 +339,10 @@ def test_all_services_and_cited_answer_full_input(db, actor, task, monkeypatch):
             for m in body["messages"]
             if m["role"] == "tool"
         ]
+        system = body["messages"][0]["content"]
+        tool_names = ("request-audit", "read-audit", "read-tracking", "read-drafts")
+        assert all(f'"{identifier}": "{name}"' in system for identifier, name in zip(evidence, tool_names, strict=True))
+        assert "工具调用 ID" in system
         return reply(
             content=json.dumps(
                 {
