@@ -7,7 +7,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = ROOT / "docs/superpowers/plans/2026-12-08-build-logistics-agent-demo.md"
-CHANGE = ROOT / "openspec/changes/build-logistics-agent-demo"
+CHANGE = ROOT / "openspec/changes/archive/2026-12-18-build-logistics-agent-demo"
 
 
 class LogisticsPlanTests(unittest.TestCase):
@@ -54,7 +54,7 @@ class LogisticsPlanTests(unittest.TestCase):
             self.assertTrue((CHANGE / filename).is_file())
         task_lines = re.findall(r"^- \[([^]]*)\] (\d+\.\d+ .+)$", (CHANGE / "tasks.md").read_text(encoding="utf-8"), re.MULTILINE)
         self.assertEqual(len(task_lines), 48)
-        self.assertTrue(all(mark in (" ", "x") for mark, _ in task_lines))
+        self.assertTrue(all(mark == "x" for mark, _ in task_lines))
         for section in ("Global Constraints", "Review Focus", "File Structure"):
             self.assertIn(f"## {section}", self.text)
         for constraint in ("40", "15 分钟", "72 小时", "95%", "3.14", "3.11"):

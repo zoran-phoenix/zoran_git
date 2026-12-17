@@ -8,7 +8,7 @@
 
 **Tech Stack:** React、TypeScript、Vite、Tailwind、shadcn/ui、TanStack Query/Router、Bun；FastAPI、SQLModel、Alembic、PostgreSQL、uv、pytest；PaddleOCR、openpyxl、LangGraph；Docker Compose、Playwright。
 
-**Spec:** `openspec/changes/build-logistics-agent-demo/proposal.md`、`design.md`、`tasks.md` 与 `specs/{identity-access,shipment-management,shipping-quotes,document-audit,shipment-monitoring,ai-assistant}/spec.md`。发生冲突以这些源文档为准，不在执行中静默改变需求。
+**Spec:** `openspec/changes/archive/2026-12-18-build-logistics-agent-demo/proposal.md`、`design.md`、`tasks.md` 与 `specs/{identity-access,shipment-management,shipping-quotes,document-audit,shipment-monitoring,ai-assistant}/spec.md`。发生冲突以这些源文档为准，不在执行中静默改变需求。
 
 ## Global Constraints
 
