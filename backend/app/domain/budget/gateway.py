@@ -192,7 +192,28 @@ def build_request(ocr, document_type, configuration=settings, *, cells=None, raw
     }
 
 
-def validated_structure(content, document, ocr, cells=None, *, raw_v2=False):
+def omit_explicitly_missing_skus(content):
+    """Translate a provider abstention to a missing field before strict validation."""
+    payload = json.loads(content)
+    details = payload.get("details") if isinstance(payload, dict) else None
+    if not isinstance(details, list):
+        return content
+    for row in details:
+        fields = row.get("fields") if isinstance(row, dict) else None
+        sku = fields.get("sku") if isinstance(fields, dict) else None
+        if not isinstance(sku, dict) or sku.keys() != {"raw_value", "unit", "evidence"}:
+            continue
+        if sku["raw_value"] != "" or sku["unit"] is not None:
+            continue
+        source = sku["evidence"]
+        if (isinstance(source, dict) and source.keys() == {"kind", "reason"}
+                and source["kind"] == "unknown" and isinstance(source["reason"], str)
+                and source["reason"].strip()):
+            del fields["sku"]
+    return json.dumps(payload, ensure_ascii=False)
+
+
+def validated_structure(content, document, ocr, cells=None, *, raw_v2=False, include_evaluation=True):
     ocr_rows = None
     ocr_header = None
     if raw_v2 and ocr is not None and document.document_type == "packing_list":
@@ -259,7 +280,7 @@ def validated_structure(content, document, ocr, cells=None, *, raw_v2=False):
         "needs_review": revision.review_fields(),
         "is_confirmed": False,
     }
-    if raw_v2:
+    if raw_v2 and include_evaluation:
         # Score the same validated revision; never re-derive canonical values.
         result["prediction"] = revision.to_evaluation(str(document.id), [])
         result["unit_links"] = unit_links
@@ -309,8 +330,9 @@ def extract_job(session, job_id: UUID, request: WorkerExtraction, *, evaluation=
     input_versions = dict(job.input_versions)
     cells = job.stage_results.get("cells") if evaluation is not None else None
     ocr = job.stage_results.get("ocr") if cells is not None else job.stage_results["ocr"]
-    raw_v2 = evaluation is not None and evaluation.get("ocr_contract") == "raw-v2"
-    if raw_v2:
+    frozen_raw_v2 = evaluation is not None and evaluation.get("ocr_contract") == "raw-v2"
+    raw_v2 = frozen_raw_v2 or (evaluation is None and configuration.MODEL_PROVIDER == "qwen")
+    if frozen_raw_v2:
         import hashlib
 
         from app.domain.documents.files import FROZEN_ROOT
@@ -330,6 +352,12 @@ def extract_job(session, job_id: UUID, request: WorkerExtraction, *, evaluation=
     try:
         key = configured_key(configuration, evaluation=evaluation is not None)
         body = build_request(ocr, document.document_type, configuration, cells=cells, raw_v2=raw_v2)
+        if evaluation is None and raw_v2:
+            body["messages"][0]["content"] += (
+                " Required fields in applicable_fields are required for business review, not for this JSON response. "
+                "Omit unsupported field keys entirely, including a missing SKU in a detail row. "
+                "Return the rest of the detail row with its OCR evidence. Never return an empty or null raw_value."
+            )
         if evaluation is not None and evaluation["mode"] == "tools":
             body = tool_request(body)
         # Fixed per job/input: manual retry must not replay any dispatched/uncertain paid attempt.
@@ -432,7 +460,12 @@ def extract_job(session, job_id: UUID, request: WorkerExtraction, *, evaluation=
         choice = envelope["choices"][0]
         if choice["finish_reason"] != "stop" or choice["message"].get("tool_calls"):
             raise ModelFailure("invalid_output")
-        result = validated_structure(choice["message"]["content"], document, ocr)
+        content = choice["message"]["content"]
+        if raw_v2:
+            content = omit_explicitly_missing_skus(content)
+        result = validated_structure(
+            content, document, ocr, raw_v2=raw_v2, include_evaluation=False
+        )
         return save_structure(
             session, job_id, reservation_id, input_versions,
             StageResult(

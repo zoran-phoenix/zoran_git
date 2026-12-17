@@ -322,7 +322,8 @@ def test_qwen_endpoint_and_successful_evidence(client, model_job, monkeypatch, w
                 if workspace else "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions")
         )
         assert request.headers["Authorization"] == "Bearer offline-qwen-key"
-        return response()
+        raw = {key: FIELD[key] for key in ("raw_value", "unit", "evidence")}
+        return response({"fields": {"document_number": raw}, "details": []})
 
     install_transport(monkeypatch, transport)
     result = invoke(client, model_job).json()
@@ -1091,3 +1092,46 @@ def test_non_reasoning_request_is_explicit_for_bailian(provider, monkeypatch):
         assert body["enable_thinking"] is False
     else:
         assert "enable_thinking" not in body
+
+@pytest.mark.parametrize("abstains", [True, False])
+def test_qwen_production_extract_derives_values_and_keeps_automatic_payload(client, db, model_job, monkeypatch, abstains):
+    for key, value in {
+        "MODEL_PROVIDER": "qwen",
+        "MODEL_NAME": "qwen-flash-2025-07-28",
+        "MODEL_PRICE_SOURCE": "https://help.aliyun.com/zh/model-studio/qwen-flash",
+        "DASHSCOPE_API_KEY": "offline-secret-never-use",
+        "BAILIAN_WORKSPACE_ID": "ws-test",
+    }.items():
+        monkeypatch.setattr(settings, key, value)
+    job = db.get(Job, model_job.id)
+    ocr = deepcopy(OCR)
+    ocr["pages"][0]["tokens"][0]["text"] = "2026/12/17"
+    job.stage_results = {"ocr": ocr}
+    db.add(job)
+    db.commit()
+
+    def transport(request):
+        prompt = json.loads(request.content)["messages"][0]["content"]
+        assert "raw-v2" in prompt and "normalized_value" not in prompt
+        assert "including a missing SKU" in prompt and "empty or null raw_value" in prompt
+        field = {"raw_value": "2026/12/17", "unit": None, "evidence": FIELD["evidence"]}
+        evidence = {"kind": "unknown", "reason": "No visible SKU"} if abstains else FIELD["evidence"]
+        missing_sku = {"raw_value": "", "unit": None, "evidence": evidence}
+        return response({"fields": {"date": field},
+                         "details": [{"id": "unmatched", "fields": {"description": field, "sku": missing_sku}}]})
+
+    install_transport(monkeypatch, transport)
+    assert invoke(client, model_job).status_code == 200
+    db.expire_all()
+    saved = db.get(Job, model_job.id)
+    if not abstains:
+        assert saved.status == "failed" and saved.error_category == "invalid_output"
+        assert "structure" not in saved.stage_results
+        return
+    assert saved.stage == "audit" and saved.status == "pending"
+    structure = saved.stage_results["structure"]
+    assert structure["fields"]["date"]["normalized_value"] == "2026-12-17"
+    assert structure["fields"]["date"]["evidence"] == FIELD["evidence"]
+    assert "prediction" not in structure and "unit_links" not in structure
+    assert "sku" not in structure["details"][0]["fields"]
+    assert "details/unmatched/sku" in structure["needs_review"]
