@@ -648,3 +648,32 @@ def test_qwen_draft_uses_reserved_endpoint(db, confirmed, monkeypatch, workspace
     rows = db.exec(select(UsageReservation).where(UsageReservation.owner_id == owner.id)).all()
     assert len(rows) == 1
     assert rows[0].endpoint == endpoint
+
+@pytest.mark.parametrize(("rule", "kind", "reason", "english", "chinese"), [
+    ("delivery_failed", "reported", "承运商模拟事件报告派送失败", "delivery failure", "派送失败"),
+    ("delay", "suspected", "发运超过当前所选渠道上限5天，疑似延误，未承诺到达时间", "5-day limit", "5 天时效上限"),
+])
+def test_bilingual_draft_requires_complete_verified_event(rule, kind, reason, english, chinese):
+    import json
+
+    from app.domain.drafts.prompts import draft_facts_for, validate_output
+
+    source_id, package_id = str(uuid4()), str(uuid4())
+    facts = {
+        "alert": {"rule": rule, "kind": kind, "reason": reason,
+                  "source_event_id": source_id, "package_id": package_id},
+        "events": [{"id": source_id, "event_time": "2026-01-01T00:00:00+00:00"}],
+        "packages": [{"package_id": package_id, "reference": "SYNTHETIC-BOX"}],
+        "demo_now": "2026-01-07T01:00:00+00:00",
+    }
+    for language, meaning in (("en", english), ("zh", chinese)):
+        brief = draft_facts_for(facts, language)
+        text = brief["required_text"]
+        assert meaning in text
+        assert all(brief[key] in text for key in ("package_reference", "source_event_time_utc", "as_of_utc", "next_step"))
+        payload = {"language": language, "source_event_ids": [source_id],
+                   "simulated": True, "uncertainty": kind == "suspected", "text": text}
+        assert validate_output(json.dumps(payload), facts, language).text == text
+        payload["text"] = text.replace(brief["package_reference"], "unknown")
+        with pytest.raises(ValueError, match="verified facts"):
+            validate_output(json.dumps(payload), facts, language)

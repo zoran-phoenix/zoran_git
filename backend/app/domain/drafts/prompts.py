@@ -1,6 +1,7 @@
 """Schema and provenance checks are not a substitute for live semantic evaluation."""
 
 import json
+import re
 from datetime import UTC, datetime
 
 from app.core.config import settings
@@ -37,6 +38,26 @@ def draft_facts_for(facts, language):
             "en": f"Simulated notice: the last valid tracking event for package {reference} was at {event_time}. "
                   f"As of {as_of}, tracking has not been updated for more than {NO_UPDATE_HOURS} hours. "
                   f"The reason is unknown. {next_step['en']}",
+        }[language]
+    elif alert["rule"] == "delivery_failed":
+        draft_facts["required_text"] = {
+            "zh": f"模拟通知：承运商于 {event_time} 报告包裹 {reference} 派送失败。"
+                  f"截至 {as_of}，该异常仍待处理。{next_step['zh']}",
+            "en": f"Simulated notice: the carrier reported a delivery failure for package {reference} at {event_time}. "
+                  f"As of {as_of}, the alert remains active. {next_step['en']}",
+        }[language]
+    elif alert["rule"] == "delay":
+        # The versioned alert carries the channel limit used when the rule was evaluated.
+        limit = re.fullmatch(r"发运超过当前所选渠道上限([1-9]\d*)天，疑似延误，未承诺到达时间", alert["reason"])
+        if limit is None:
+            raise ValueError("Unrecognized channel delay facts")
+        days = limit[1]
+        draft_facts["required_text"] = {
+            "zh": f"模拟通知：包裹 {reference} 于 {event_time} 发运。"
+                  f"截至 {as_of}，发运已超过所选模拟渠道的 {days} 天时效上限，可能延误。{next_step['zh']}",
+            "en": f"Simulated notice: package {reference} was dispatched at {event_time}. "
+                  f"As of {as_of}, the {days}-day limit for the selected simulated channel has been exceeded "
+                  f"and delivery may be delayed. {next_step['en']}",
         }[language]
     return draft_facts
 
@@ -111,6 +132,7 @@ def validate_output(content, facts, language):
         )
     ):
         raise ValueError("Unsafe draft")
-    if facts["alert"]["rule"] == "no_update" and parsed.text.strip() != draft_facts_for(facts, language)["required_text"]:
-        raise ValueError("No-update draft must match the verified facts")
+    required = draft_facts_for(facts, language).get("required_text")
+    if required is not None and parsed.text.strip() != required:
+        raise ValueError("Draft must match the verified facts")
     return parsed
