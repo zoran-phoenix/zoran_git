@@ -2,7 +2,7 @@
 
 2026-12-11 百炼真实运行状态优先见 [baseline](../reports/bailian-real-baseline.md)：北京单候选已授权，28 原件和 24 CPU OCR 已完成；首个统一预算请求 HTTP403 即停止。永久项目 `wm-bailian-real` 不得 pytest/reset/drop/restore，不得换库重置额度。当前 spent=0、uncertain reserved=0.0607128、remaining=39.9392872 CNY，所有功能共用上海自然月 40 元阈值。固定 run 不重发，未知预留保留；三个授权/选型开关结束时全 false。后续需控制器核对北京 workspace/key/model 权限，不能把 403 或不完整评分当质量结论。旧章节“未授权/无真实调用/必须双候选”仅为历史，不再作为本次前提；独立 acceptance 和助手/草稿语义仍 pending。
 
-当前阶段提供登录、账号管理、多包裹任务、模拟报价轨迹，以及受保护单证上传和持久化处理状态。CPU OCR、固定 Excel 解析、本地审核与确认式助手/草稿接口已实现；真实模型选型、图文全格式指标与通知语义仍 pending。各 Task 旧章节描述其当时交付状态，以本文件末尾 Task18 验收边界和 reports/final-acceptance.md 为当前结论。运行前需启动 Docker Desktop 的 Linux 引擎；Windows 本机不要求安装 Python 3.14 或 Bun。
+当前阶段提供登录、账号管理、多包裹任务、模拟报价轨迹，以及受保护单证上传和持久化处理状态。CPU OCR、固定 Excel 解析、本地审核与确认式助手/草稿接口已实现；本机真实模型与冻结验收范围以 [OpenSpec 验收清单](../openspec/changes/build-logistics-agent-demo/tasks.md#当前验收清单) 为准。各 Task 章节保留当时的交付及验证范围。运行前需启动 Docker Desktop 的 Linux 引擎；Windows 本机不要求安装 Python 3.14 或 Bun。
 
 ## 受保护原件与作业（Task7）
 
@@ -435,3 +435,12 @@ pwsh -NoProfile -File scripts/restore.ps1 -Project wm-test-task18-restore-new -E
 恢复脚本不会启动 API/worker/frontend。先 `run --rm api uv run --frozen python -m tests.utils.task18_recovery verify`（仅合成验收种子使用），确认历史及未知作业，再 provision、设置另一个 ignored env 前端端口（本轮 18019）、`up -d --wait api frontend worker`。用相同前缀 `restart api worker frontend`，再执行 verify 和 recovery snapshot 核对持久化。用户真实数据不要运行合成 seed。不得将脚本注册为助手任意 shell 工具。
 
 完整浏览器从 frontend 目录运行：设置 `PLAYWRIGHT_ENV_FILE=.env.task18`、`PLAYWRIGHT_COMPOSE_PROJECT=wm-test-task18-local`、`PLAYWRIGHT_BASE_URL=http://127.0.0.1:18018`、`PLAYWRIGHT_EXECUTABLE_PATH` 为本机 Edge，执行 `node ../node_modules/@playwright/test/cli.js test --project chromium --no-deps --workers 1 --reporter line`。测试仍使用各自真实业务 API，模型协议替身只在测试模块，不能据此勾选真实选型、全格式自动准确率或通知语义门槛。所有源码与场景映射见 reports/final-acceptance.md。
+
+
+## 已验收的模型与本机操作
+
+配置 MODEL_PROVIDER=qwen、MODEL_NAME=qwen-flash-2025-07-28、授权的北京 BAILIAN_WORKSPACE_ID 和 DASHSCOPE_API_KEY。MODEL_INPUT_CNY_PER_MILLION=1.2、MODEL_OUTPUT_CNY_PER_MILLION=12 是全应用 40 元月账本的保守估算单价。模型验证状态和费用授权开关由运行人显式设置。缺密钥或授权时仍可查看本地 OCR、原件和已有结果。冻结合成集的准确率只适用于评测样本。[模型选型和实测数据](../reports/bailian-final-open-acceptance-2026-12-17.md)
+
+在任务详情上传原件，等待 OCR、字段提取和审核状态。用「人工复核」对照证据区域，保存修订后重审。无编码商品的模型建议要人工确认；旧报告保留为历史。助手可查询模拟报价、轨迹和草稿，或提出待确认预览。确认按钮才写入获准的数据修改，旧报价需要重新计算。
+
+模拟预警出现后，先选语言并确认该预警，再生成草稿。编辑会保存新版本，复制只写系统剪贴板。预警或轨迹版本变化后，过去的草稿标为历史。
