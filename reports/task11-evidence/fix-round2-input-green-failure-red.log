@@ -1,0 +1,81 @@
+   Building app @ file:///app/backend
+      Built app @ file:///app/backend
+Uninstalled 1 package in 0.60ms
+Installed 1 package in 0.52ms
+Bytecode compiled 3635 files in 121ms
+.FFFF                                                                    [100%]
+=================================== FAILURES ===================================
+_______ test_eval_cli_executes_full_frozen_plan_with_pg_doubles[invalid] _______
+tests/integration/test_model_boundary.py:712: in test_eval_cli_executes_full_frozen_plan_with_pg_doubles
+    assert len(bodies["qwen"]) == len(bodies["deepseek"]) == 56
+E   assert 1 == 0
+E    +  where 1 = len([{'model': 'offline-protocol-test', 'messages': [{'role': 'system', 'content': 'Extract JSON fields and details using ...1", "bbox": [1, 1, 90, 20]}], "tables": []}]}'}], 'response_format': {'type': 'json_object'}, 'max_tokens': 4096, ...}])
+E    +  and   0 = len([])
+_______ test_eval_cli_executes_full_frozen_plan_with_pg_doubles[unknown] _______
+tests/integration/test_model_boundary.py:712: in test_eval_cli_executes_full_frozen_plan_with_pg_doubles
+    assert len(bodies["qwen"]) == len(bodies["deepseek"]) == 56
+E   assert 1 == 0
+E    +  where 1 = len([{'model': 'offline-protocol-test', 'messages': [{'role': 'system', 'content': 'Extract JSON fields and details using ...1", "bbox": [1, 1, 90, 20]}], "tables": []}]}'}], 'response_format': {'type': 'json_object'}, 'max_tokens': 4096, ...}])
+E    +  and   0 = len([])
+_______ test_eval_cli_executes_full_frozen_plan_with_pg_doubles[budget] ________
+tests/integration/test_model_boundary.py:710: in test_eval_cli_executes_full_frozen_plan_with_pg_doubles
+    assert report["paused"] is True
+           ^^^^^^^^^^^^^^^^
+E   KeyError: 'paused'
+______ test_eval_cli_executes_full_frozen_plan_with_pg_doubles[exception] ______
+tests/integration/test_model_boundary.py:705: in test_eval_cli_executes_full_frozen_plan_with_pg_doubles
+    assert compare.main() == 2  # Executed, but empty model outputs fail the quality gate.
+           ^^^^^^^^^^^^^^
+../eval/compare.py:166: in main
+    report = execute_plan(json.loads(args.plan.read_text(encoding="utf-8")))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../eval/compare.py:155: in execute_plan
+    return run_baseline(items, gold, execute, evidence="provider_receipts")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../eval/compare.py:46: in run_baseline
+    result = execute(provider, item, mode)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../eval/compare.py:151: in execute
+    result = evaluate_job(session, job_id, WorkerExtraction(worker_id="evaluation-cli", attempt=1), provider, run_id, mode)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+app/domain/budget/gateway.py:370: in evaluate_job
+    return extract_job(session, job_id, request, evaluation=binding, configuration=configuration)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+app/domain/budget/gateway.py:256: in extract_job
+    response = client.post(
+../.venv/lib/python3.14/site-packages/httpx/_client.py:1144: in post
+    return self.request(
+../.venv/lib/python3.14/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../.venv/lib/python3.14/site-packages/httpx/_client.py:914: in send
+    response = self._send_handling_auth(
+../.venv/lib/python3.14/site-packages/httpx/_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+../.venv/lib/python3.14/site-packages/httpx/_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../.venv/lib/python3.14/site-packages/httpx/_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../.venv/lib/python3.14/site-packages/httpx/_transports/mock.py:24: in handle_request
+    response = self.handler(request)
+               ^^^^^^^^^^^^^^^^^^^^^
+tests/integration/test_model_boundary.py:688: in transport
+    raise RuntimeError("unexpected boundary failure")
+E   RuntimeError: unexpected boundary failure
+=============================== warnings summary ===============================
+../.venv/lib/python3.14/site-packages/anyio/pytest_plugin.py:14
+  /app/.venv/lib/python3.14/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/integration/test_model_boundary.py::test_eval_cli_executes_full_frozen_plan_with_pg_doubles[invalid]
+FAILED tests/integration/test_model_boundary.py::test_eval_cli_executes_full_frozen_plan_with_pg_doubles[unknown]
+FAILED tests/integration/test_model_boundary.py::test_eval_cli_executes_full_frozen_plan_with_pg_doubles[budget]
+FAILED tests/integration/test_model_boundary.py::test_eval_cli_executes_full_frozen_plan_with_pg_doubles[exception]
+4 failed, 1 passed, 53 deselected, 1 warning in 5.76s

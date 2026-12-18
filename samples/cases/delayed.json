@@ -1,0 +1,118 @@
+{
+  "shipment": {
+    "order_reference": "SYNTHETIC-DELAYED",
+    "origin_address": "合成起运地址 深圳演示路1号",
+    "origin_country": "CN",
+    "destination_address": "Synthetic destination 123 Demo Street",
+    "destination_country": "US",
+    "destination_postcode": "00123",
+    "sender": "合成发件人",
+    "recipient": "合成收件人",
+    "expected_days": 10,
+    "cargo_category": "普通货",
+    "currency": "USD",
+    "trade_terms": "DAP",
+    "items": [
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "sku": "SYNTHETIC-NOTEBOOK",
+        "name_cn": "合成笔记本",
+        "name_en": "Synthetic notebook",
+        "unit": "pcs",
+        "quantity": "10",
+        "unit_price": "2.01"
+      }
+    ],
+    "packages": [
+      {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "reference": "SYNTHETIC-BOX-1",
+        "length_cm": "20",
+        "width_cm": "15",
+        "height_cm": "10",
+        "actual_weight_kg": "1.2"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "reference": "SYNTHETIC-BOX-2",
+        "length_cm": "20",
+        "width_cm": "15",
+        "height_cm": "10",
+        "actual_weight_kg": "1.2"
+      }
+    ],
+    "allocations": [
+      {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "item_id": "00000000-0000-4000-8000-000000000001",
+        "package_id": "00000000-0000-4000-8000-000000000002",
+        "quantity": "5"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "item_id": "00000000-0000-4000-8000-000000000001",
+        "package_id": "00000000-0000-4000-8000-000000000004",
+        "quantity": "5"
+      }
+    ]
+  },
+  "demo_now": "2026-01-01T00:00:00.123456+00:00",
+  "events": [
+    {
+      "id": "00000000-0000-0000-0000-0000000003e8",
+      "package_id": "00000000-0000-4000-8000-000000000002",
+      "event_time": "2026-01-01T00:00:00.123456+00:00",
+      "code": "dispatched",
+      "description": "模拟发运"
+    },
+    {
+      "id": "00000000-0000-0000-0000-0000000003e9",
+      "package_id": "00000000-0000-4000-8000-000000000002",
+      "event_time": "2026-01-12T00:00:00.123456+00:00",
+      "code": "in_transit",
+      "description": "模拟运输扫描"
+    },
+    {
+      "id": "00000000-0000-0000-0000-0000000003ea",
+      "package_id": "00000000-0000-4000-8000-000000000002",
+      "event_time": "2026-01-12T12:00:00.123456+00:00",
+      "code": "out_for_delivery",
+      "description": "模拟重新派送"
+    },
+    {
+      "id": "00000000-0000-0000-0000-0000000003eb",
+      "package_id": "00000000-0000-4000-8000-000000000002",
+      "event_time": "2026-01-13T00:00:00.123456+00:00",
+      "code": "delivered",
+      "description": "模拟已送达"
+    },
+    {
+      "id": "00000000-0000-0000-0000-0000000003ec",
+      "package_id": "00000000-0000-4000-8000-000000000004",
+      "event_time": "2026-01-01T00:00:00.123456+00:00",
+      "code": "dispatched",
+      "description": "模拟发运"
+    },
+    {
+      "id": "00000000-0000-0000-0000-0000000003ed",
+      "package_id": "00000000-0000-4000-8000-000000000004",
+      "event_time": "2026-01-12T00:00:00.123456+00:00",
+      "code": "in_transit",
+      "description": "模拟运输扫描"
+    },
+    {
+      "id": "00000000-0000-0000-0000-0000000003ee",
+      "package_id": "00000000-0000-4000-8000-000000000004",
+      "event_time": "2026-01-12T12:00:00.123456+00:00",
+      "code": "out_for_delivery",
+      "description": "模拟重新派送"
+    },
+    {
+      "id": "00000000-0000-0000-0000-0000000003ef",
+      "package_id": "00000000-0000-4000-8000-000000000004",
+      "event_time": "2026-01-13T12:00:00.123456+00:00",
+      "code": "delivered",
+      "description": "模拟已送达"
+    }
+  ]
+}

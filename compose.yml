@@ -1,0 +1,80 @@
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d app"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      PROJECT_NAME: "物流工作台"
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/app
+      FIRST_SUPERUSER: ${FIRST_SUPERUSER:-}
+      FIRST_SUPERUSER_PASSWORD: ${FIRST_SUPERUSER_PASSWORD:-}
+      MODEL_PROVIDER: ${MODEL_PROVIDER:-}
+      MODEL_NAME: ${MODEL_NAME:-}
+      MODEL_INPUT_CNY_PER_MILLION: ${MODEL_INPUT_CNY_PER_MILLION:-}
+      MODEL_OUTPUT_CNY_PER_MILLION: ${MODEL_OUTPUT_CNY_PER_MILLION:-}
+      MODEL_MAX_OUTPUT_TOKENS: ${MODEL_MAX_OUTPUT_TOKENS:-4096}
+      MODEL_TIMEOUT_SECONDS: ${MODEL_TIMEOUT_SECONDS:-60}
+      MODEL_SELECTION_VERIFIED: ${MODEL_SELECTION_VERIFIED:-false}
+      MODEL_CALLS_AUTHORIZED: ${MODEL_CALLS_AUTHORIZED:-false}
+      MODEL_PRICE_SOURCE: ${MODEL_PRICE_SOURCE:-}
+      MODEL_PRICE_VERIFIED_ON: ${MODEL_PRICE_VERIFIED_ON:-}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+      BAILIAN_WORKSPACE_ID: ${BAILIAN_WORKSPACE_ID:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      WORKER_API_TOKEN: ${WORKER_API_TOKEN:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/v1/utils/health-check/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    volumes:
+      - uploads:/app/uploads
+  worker:
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://ocr_worker:${WORKER_DB_PASSWORD:?Set WORKER_DB_PASSWORD}@db:5432/app
+      WORKER_API_TOKEN: ${WORKER_API_TOKEN:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - uploads:/app/uploads:ro
+      - models:/models
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    stop_grace_period: 120s
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "127.0.0.1:8000:80"
+    depends_on:
+      api:
+        condition: service_healthy
+volumes:
+  db-data:
+  uploads:
+  models:

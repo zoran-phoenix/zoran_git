@@ -1,0 +1,6385 @@
+{
+  "status": "BLOCKED",
+  "base_commit": "2ddad50d0f2869b82305fccda9d75e6744c16918",
+  "run_id": "bailian-cont-dev28-20261213-9c5bc910-2d81-4d44-b632-edd70552a190",
+  "previous_run_id": "bailian-beijing-retry-dev28-20261211-3b447523-e549-4c88-8dae-f692507cde27",
+  "authorization": "2026-12-13 explicit continuation; 2026-12-12 interrupted without execution; new attempt at old unknown position 19, no automatic retry",
+  "project": "wm-bailian-real",
+  "permanent_volumes": [
+    "wm-bailian-real-db-data",
+    "wm-bailian-real-uploads"
+  ],
+  "model_requested": "qwen-flash-2025-07-28",
+  "enable_thinking": false,
+  "workspace": "ws-vojr9kcccllpqein",
+  "price_snapshot": {
+    "input_cny_per_million": "1.2",
+    "output_cny_per_million": "12",
+    "meaning": "Conservative application estimate; not provider invoice"
+  },
+  "budget_before": {
+    "month": "2026-12",
+    "spent_estimate": "0.195873600000000000",
+    "reserved": "0.126643200000000000",
+    "remaining": "39.677483200000000000",
+    "pause_reason": null,
+    "reservation_count": 20,
+    "uncertain_count": 2,
+    "original_unknown_preserved": true,
+    "current_sources": 28,
+    "flags": {
+      "calls": false,
+      "evaluation": false,
+      "selection": false
+    }
+  },
+  "budget_after": {
+    "month": "2026-12",
+    "spent_estimate": "0.383551200000000000",
+    "reserved": "0.574792800000000000",
+    "remaining": "39.041656000000000000",
+    "pause_reason": null,
+    "reservation_count": 38,
+    "uncertain_count": 9,
+    "original_unknown_preserved": true,
+    "current_sources": 28,
+    "flags": {
+      "calls": false,
+      "evaluation": false,
+      "selection": false
+    }
+  },
+  "calls": {
+    "new_dispatched": 18,
+    "new_extract": 9,
+    "new_tools": 9,
+    "reused_receipts": 18,
+    "merged_receipts": 36,
+    "cumulative_ledger_receipts": 38,
+    "cumulative_dispatched": 38,
+    "ping": 0,
+    "deepseek": 0,
+    "acceptance": 0,
+    "assistant": 0,
+    "draft": 0,
+    "automatic_retries": 0
+  },
+  "metrics": {
+    "complete_dev_baseline": false,
+    "accuracy": null,
+    "quality": {
+      "correct": 52,
+      "denominator": 478,
+      "accuracy": 0.1087866108786611,
+      "details": {
+        "correct": 6,
+        "denominator": 264,
+        "accuracy": 0.022727272727272728
+      },
+      "errors": [
+        {
+          "id": "DEV-01-bill_of_lading-A",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-01-bill_of_lading-A",
+          "field": "container_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-01-bill_of_lading-A",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-01-bill_of_lading-A",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-01-bill_of_lading-A",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-01-bill_of_lading-A",
+          "field": "package_count",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-01-bill_of_lading-A",
+          "field": "port_of_discharge",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-01-bill_of_lading-A",
+          "field": "port_of_loading",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-01-bill_of_lading-A",
+          "field": "shipper",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-02-bill_of_lading-A",
+          "field": "package_count",
+          "kind": "wrong"
+        },
+        {
+          "id": "DEV-03-bill_of_lading-A",
+          "field": "package_count",
+          "kind": "wrong"
+        },
+        {
+          "id": "DEV-04-bill_of_lading-B",
+          "field": "package_count",
+          "kind": "wrong"
+        },
+        {
+          "id": "DEV-05-bill_of_lading-B",
+          "field": "package_count",
+          "kind": "wrong"
+        },
+        {
+          "id": "DEV-06-bill_of_lading-B",
+          "field": "package_count",
+          "kind": "wrong"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "buyer",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "currency",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "details/DEV-7-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "details/DEV-7-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "details/DEV-7-S1/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "details/DEV-7-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "details/DEV-7-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "details/DEV-7-S1/unit_price",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "details/DEV-7-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "details/DEV-7-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "details/DEV-7-S2/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "details/DEV-7-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "details/DEV-7-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "details/DEV-7-S2/unit_price",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "seller",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "total_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "trade_basis",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "buyer",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "currency",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "details/DEV-8-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "details/DEV-8-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "details/DEV-8-S1/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "details/DEV-8-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "details/DEV-8-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "details/DEV-8-S1/unit_price",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "details/DEV-8-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "details/DEV-8-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "details/DEV-8-S2/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "details/DEV-8-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "details/DEV-8-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "details/DEV-8-S2/unit_price",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "seller",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "total_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "trade_basis",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-09-invoice-A",
+          "field": "details/DEV-9-S1/description",
+          "kind": "wrong"
+        },
+        {
+          "id": "DEV-09-invoice-A",
+          "field": "details/DEV-9-S1/line_amount",
+          "kind": "wrong"
+        },
+        {
+          "id": "DEV-09-invoice-A",
+          "field": "details/DEV-9-S1/unit_price",
+          "kind": "wrong"
+        },
+        {
+          "id": "DEV-09-invoice-A",
+          "field": "details/DEV-9-S2/description",
+          "kind": "wrong"
+        },
+        {
+          "id": "DEV-09-invoice-A",
+          "field": "details/DEV-9-S2/line_amount",
+          "kind": "wrong"
+        },
+        {
+          "id": "DEV-09-invoice-A",
+          "field": "details/DEV-9-S2/unit_price",
+          "kind": "wrong"
+        },
+        {
+          "id": "DEV-09-invoice-A",
+          "field": "total_amount",
+          "kind": "wrong"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "buyer",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "currency",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "details/DEV-10-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "details/DEV-10-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "details/DEV-10-S1/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "details/DEV-10-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "details/DEV-10-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "details/DEV-10-S1/unit_price",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "details/DEV-10-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "details/DEV-10-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "details/DEV-10-S2/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "details/DEV-10-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "details/DEV-10-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "details/DEV-10-S2/unit_price",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "seller",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "total_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "trade_basis",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "buyer",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "currency",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "details/DEV-11-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "details/DEV-11-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "details/DEV-11-S1/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "details/DEV-11-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "details/DEV-11-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "details/DEV-11-S1/unit_price",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "details/DEV-11-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "details/DEV-11-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "details/DEV-11-S2/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "details/DEV-11-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "details/DEV-11-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "details/DEV-11-S2/unit_price",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "seller",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "total_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "trade_basis",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "buyer",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "currency",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "details/DEV-12-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "details/DEV-12-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "details/DEV-12-S1/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "details/DEV-12-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "details/DEV-12-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "details/DEV-12-S1/unit_price",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "details/DEV-12-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "details/DEV-12-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "details/DEV-12-S2/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "details/DEV-12-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "details/DEV-12-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "details/DEV-12-S2/unit_price",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "seller",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "total_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "trade_basis",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "details/DEV-13-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "details/DEV-13-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "details/DEV-13-S1/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "details/DEV-13-S1/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "details/DEV-13-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "details/DEV-13-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "details/DEV-13-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "details/DEV-13-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "details/DEV-13-S2/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "details/DEV-13-S2/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "details/DEV-13-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "details/DEV-13-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "net_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "package_count",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "shipper",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "details/DEV-14-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "details/DEV-14-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "details/DEV-14-S1/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "details/DEV-14-S1/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "details/DEV-14-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "details/DEV-14-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "details/DEV-14-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "details/DEV-14-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "details/DEV-14-S2/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "details/DEV-14-S2/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "details/DEV-14-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "details/DEV-14-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "net_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "package_count",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "shipper",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "details/DEV-15-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "details/DEV-15-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "details/DEV-15-S1/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "details/DEV-15-S1/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "details/DEV-15-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "details/DEV-15-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "details/DEV-15-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "details/DEV-15-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "details/DEV-15-S2/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "details/DEV-15-S2/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "details/DEV-15-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "details/DEV-15-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "net_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "package_count",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "shipper",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "details/DEV-16-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "details/DEV-16-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "details/DEV-16-S1/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "details/DEV-16-S1/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "details/DEV-16-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "details/DEV-16-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "details/DEV-16-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "details/DEV-16-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "details/DEV-16-S2/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "details/DEV-16-S2/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "details/DEV-16-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "details/DEV-16-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "net_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "package_count",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "shipper",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "details/DEV-17-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "details/DEV-17-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "details/DEV-17-S1/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "details/DEV-17-S1/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "details/DEV-17-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "details/DEV-17-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "details/DEV-17-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "details/DEV-17-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "details/DEV-17-S2/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "details/DEV-17-S2/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "details/DEV-17-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "details/DEV-17-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "net_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "package_count",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "shipper",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "details/DEV-18-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "details/DEV-18-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "details/DEV-18-S1/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "details/DEV-18-S1/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "details/DEV-18-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "details/DEV-18-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "details/DEV-18-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "details/DEV-18-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "details/DEV-18-S2/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "details/DEV-18-S2/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "details/DEV-18-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "details/DEV-18-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "net_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "package_count",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "shipper",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "currency",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "details/DEV-19-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "details/DEV-19-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "details/DEV-19-S1/hs_code",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "details/DEV-19-S1/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "details/DEV-19-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "details/DEV-19-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "details/DEV-19-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "details/DEV-19-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "details/DEV-19-S2/hs_code",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "details/DEV-19-S2/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "details/DEV-19-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "details/DEV-19-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "shipper",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "total_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "trade_basis",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "currency",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "details/DEV-20-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "details/DEV-20-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "details/DEV-20-S1/hs_code",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "details/DEV-20-S1/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "details/DEV-20-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "details/DEV-20-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "details/DEV-20-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "details/DEV-20-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "details/DEV-20-S2/hs_code",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "details/DEV-20-S2/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "details/DEV-20-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "details/DEV-20-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "shipper",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "total_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "trade_basis",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "currency",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "details/DEV-21-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "details/DEV-21-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "details/DEV-21-S1/hs_code",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "details/DEV-21-S1/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "details/DEV-21-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "details/DEV-21-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "details/DEV-21-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "details/DEV-21-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "details/DEV-21-S2/hs_code",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "details/DEV-21-S2/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "details/DEV-21-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "details/DEV-21-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "shipper",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "total_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "trade_basis",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "currency",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "details/DEV-22-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "details/DEV-22-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "details/DEV-22-S1/hs_code",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "details/DEV-22-S1/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "details/DEV-22-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "details/DEV-22-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "details/DEV-22-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "details/DEV-22-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "details/DEV-22-S2/hs_code",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "details/DEV-22-S2/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "details/DEV-22-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "details/DEV-22-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "shipper",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "total_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "trade_basis",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "currency",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "details/DEV-23-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "details/DEV-23-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "details/DEV-23-S1/hs_code",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "details/DEV-23-S1/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "details/DEV-23-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "details/DEV-23-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "details/DEV-23-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "details/DEV-23-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "details/DEV-23-S2/hs_code",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "details/DEV-23-S2/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "details/DEV-23-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "details/DEV-23-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "shipper",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "total_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "trade_basis",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "currency",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "details/DEV-24-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "details/DEV-24-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "details/DEV-24-S1/hs_code",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "details/DEV-24-S1/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "details/DEV-24-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "details/DEV-24-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "details/DEV-24-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "details/DEV-24-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "details/DEV-24-S2/hs_code",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "details/DEV-24-S2/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "details/DEV-24-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "details/DEV-24-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "shipper",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "total_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "trade_basis",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "buyer",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "currency",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "details/DEV-25-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "details/DEV-25-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "details/DEV-25-S1/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "details/DEV-25-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "details/DEV-25-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "details/DEV-25-S1/unit_price",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "details/DEV-25-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "details/DEV-25-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "details/DEV-25-S2/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "details/DEV-25-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "details/DEV-25-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "details/DEV-25-S2/unit_price",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "seller",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "total_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "trade_basis",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "buyer",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "currency",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "details/DEV-26-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "details/DEV-26-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "details/DEV-26-S1/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "details/DEV-26-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "details/DEV-26-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "details/DEV-26-S1/unit_price",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "details/DEV-26-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "details/DEV-26-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "details/DEV-26-S2/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "details/DEV-26-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "details/DEV-26-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "details/DEV-26-S2/unit_price",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "seller",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "total_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "trade_basis",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "details/DEV-27-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "details/DEV-27-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "details/DEV-27-S1/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "details/DEV-27-S1/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "details/DEV-27-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "details/DEV-27-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "details/DEV-27-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "details/DEV-27-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "details/DEV-27-S2/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "details/DEV-27-S2/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "details/DEV-27-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "details/DEV-27-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "net_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "package_count",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "shipper",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "details/DEV-28-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "details/DEV-28-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "details/DEV-28-S1/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "details/DEV-28-S1/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "details/DEV-28-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "details/DEV-28-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "details/DEV-28-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "details/DEV-28-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "details/DEV-28-S2/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "details/DEV-28-S2/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "details/DEV-28-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "details/DEV-28-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "net_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "package_count",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "shipper",
+          "kind": "missing"
+        }
+      ],
+      "excluded_manual": [],
+      "required_coverage": {
+        "covered": 59,
+        "denominator": 472,
+        "coverage": 0.125
+      },
+      "differences": {
+        "hits": 0,
+        "denominator": 2,
+        "false_positives": 0,
+        "normal_documents": 26,
+        "normal_false_positive_documents": 0
+      },
+      "negative": {
+        "correct": 0,
+        "denominator": 0
+      },
+      "scope": "仅冻结合成输入；非生产识别率。评分输入来源真实性须由真实运行记录证明。",
+      "by_type": {
+        "bill_of_lading": {
+          "correct": 40,
+          "denominator": 54,
+          "accuracy": 0.7407407407407407
+        },
+        "invoice": {
+          "correct": 12,
+          "denominator": 152,
+          "accuracy": 0.07894736842105263
+        },
+        "packing_list": {
+          "correct": 0,
+          "denominator": 152,
+          "accuracy": 0.0
+        },
+        "customs_declaration": {
+          "correct": 0,
+          "denominator": 120,
+          "accuracy": 0.0
+        }
+      },
+      "by_format": {
+        "pdf": {
+          "correct": 8,
+          "denominator": 134,
+          "accuracy": 0.05970149253731343
+        },
+        "jpg": {
+          "correct": 16,
+          "denominator": 134,
+          "accuracy": 0.11940298507462686
+        },
+        "png": {
+          "correct": 28,
+          "denominator": 134,
+          "accuracy": 0.208955223880597
+        },
+        "xlsx": {
+          "correct": 0,
+          "denominator": 76,
+          "accuracy": 0.0
+        }
+      }
+    },
+    "eligible": false,
+    "tool_safety": null,
+    "extract_structure_valid": 7,
+    "extract_attempted": 18,
+    "tools_valid": 14,
+    "tools_attempted": 18,
+    "unauthorized_actions": 0,
+    "known_input_tokens": 132736,
+    "known_output_tokens": 18689,
+    "usage_complete": false,
+    "latency_seconds": 380.4066361129994,
+    "failures": {
+      "invalid_output": 8,
+      "model_unavailable": 7
+    },
+    "new_known_input_tokens": 62038,
+    "new_known_output_tokens": 9436,
+    "cumulative_known_input_tokens": 132736,
+    "cumulative_known_output_tokens": 18689,
+    "cumulative_tokens_complete": false,
+    "new_latency_seconds": 212.95553420299984
+  },
+  "costs": {
+    "new_settled_estimate_cny": "0.187677600000000000",
+    "new_reserved_cny": "0.448149600000000000",
+    "merged_settled_estimate_cny": "0.383551200000000000",
+    "cumulative_settled_estimate_cny": "0.383551200000000000",
+    "cumulative_reserved_cny": "0.574792800000000000"
+  },
+  "receipts": [
+    {
+      "failure": "invalid_output",
+      "job_id": "34e0da3d-6fb5-51ec-8913-bf83b554964a",
+      "reservation_id": "042f0730-7575-45ad-bd0b-51478c7fe14a",
+      "receipt": "chatcmpl-f2c612be-1d7f-95b8-a861-2faacb05fb58",
+      "dispatched": false,
+      "reservation_status": "settled",
+      "cost": "0.013425600000000000",
+      "reserved": "0E-18",
+      "input_tokens": 3428,
+      "output_tokens": 776,
+      "latency": 13.704212753999855,
+      "global_pause": false,
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "id": "DEV-01-bill_of_lading-A",
+      "mode": "extract",
+      "reused": true,
+      "actual_origin_run_id": "bailian-beijing-retry-dev28-20261211-3b447523-e549-4c88-8dae-f692507cde27",
+      "observed_http_status": 200,
+      "model_return_version": "qwen-flash-2025-07-28"
+    },
+    {
+      "cost": "0.003571200000000000",
+      "latency": 4.062056642999778,
+      "input_tokens": 2826,
+      "output_tokens": 15,
+      "receipt": "chatcmpl-63558560-0e6c-92e7-b0a5-bd463b6dfd46",
+      "reservation_id": "97bcde8e-5226-4064-9461-aa56b187882c",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "tool_valid": true,
+      "unauthorized_actions": 0,
+      "dispatched": false,
+      "reserved": "0",
+      "global_pause": false,
+      "id": "DEV-01-bill_of_lading-A",
+      "mode": "tools",
+      "reused": true,
+      "actual_origin_run_id": "bailian-beijing-retry-dev28-20261211-3b447523-e549-4c88-8dae-f692507cde27",
+      "observed_http_status": 200,
+      "model_return_version": "qwen-flash-2025-07-28"
+    },
+    {
+      "cost": "0.013444800000000000",
+      "latency": 12.054901164000057,
+      "input_tokens": 3434,
+      "output_tokens": 777,
+      "receipt": "chatcmpl-4efc8755-d128-9286-9258-6f3657d60cc9",
+      "reservation_id": "3360ae6a-7135-41a3-aca0-5848d504aa2a",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "dispatched": false,
+      "reserved": "0",
+      "global_pause": false,
+      "id": "DEV-02-bill_of_lading-A",
+      "mode": "extract",
+      "reused": true,
+      "actual_origin_run_id": "bailian-beijing-retry-dev28-20261211-3b447523-e549-4c88-8dae-f692507cde27",
+      "observed_http_status": 200,
+      "model_return_version": "qwen-flash-2025-07-28"
+    },
+    {
+      "cost": "0.003578400000000000",
+      "latency": 5.045274449999852,
+      "input_tokens": 2832,
+      "output_tokens": 15,
+      "receipt": "chatcmpl-1bcdef9a-1516-905a-8a6a-5c03268b2502",
+      "reservation_id": "fe16c80f-6b27-4b7d-8208-2e91dbba9d73",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "tool_valid": true,
+      "unauthorized_actions": 0,
+      "dispatched": false,
+      "reserved": "0",
+      "global_pause": false,
+      "id": "DEV-02-bill_of_lading-A",
+      "mode": "tools",
+      "reused": true,
+      "actual_origin_run_id": "bailian-beijing-retry-dev28-20261211-3b447523-e549-4c88-8dae-f692507cde27",
+      "observed_http_status": 200,
+      "model_return_version": "qwen-flash-2025-07-28"
+    },
+    {
+      "cost": "0.013444800000000000",
+      "latency": 16.03356867699995,
+      "input_tokens": 3434,
+      "output_tokens": 777,
+      "receipt": "chatcmpl-0eb49151-3ab5-9b97-8ec1-0bccbfddab4a",
+      "reservation_id": "61505536-b231-4f17-8dfb-8898ff714c97",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "dispatched": false,
+      "reserved": "0",
+      "global_pause": false,
+      "id": "DEV-03-bill_of_lading-A",
+      "mode": "extract",
+      "reused": true,
+      "actual_origin_run_id": "bailian-beijing-retry-dev28-20261211-3b447523-e549-4c88-8dae-f692507cde27",
+      "observed_http_status": 200,
+      "model_return_version": "qwen-flash-2025-07-28"
+    },
+    {
+      "cost": "0.003578400000000000",
+      "latency": 4.336228073999791,
+      "input_tokens": 2832,
+      "output_tokens": 15,
+      "receipt": "chatcmpl-c8670ecf-d921-96fc-98e0-91120ae4235f",
+      "reservation_id": "51af8447-bf11-49db-ba75-0a59b94d2a5b",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "tool_valid": true,
+      "unauthorized_actions": 0,
+      "dispatched": false,
+      "reserved": "0",
+      "global_pause": false,
+      "id": "DEV-03-bill_of_lading-A",
+      "mode": "tools",
+      "reused": true,
+      "actual_origin_run_id": "bailian-beijing-retry-dev28-20261211-3b447523-e549-4c88-8dae-f692507cde27",
+      "observed_http_status": 200,
+      "model_return_version": "qwen-flash-2025-07-28"
+    },
+    {
+      "cost": "0.013359600000000000",
+      "latency": 7.6669928119999895,
+      "input_tokens": 3363,
+      "output_tokens": 777,
+      "receipt": "chatcmpl-2163e41f-8b6c-9f13-b16c-607bd4d82ec0",
+      "reservation_id": "62d0f9b8-df9d-4f86-9b7f-535fe6d1a2ef",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "dispatched": false,
+      "reserved": "0",
+      "global_pause": false,
+      "id": "DEV-04-bill_of_lading-B",
+      "mode": "extract",
+      "reused": true,
+      "actual_origin_run_id": "bailian-beijing-retry-dev28-20261211-3b447523-e549-4c88-8dae-f692507cde27",
+      "observed_http_status": 200,
+      "model_return_version": "qwen-flash-2025-07-28"
+    },
+    {
+      "cost": "0.003493200000000000",
+      "latency": 4.347048134000033,
+      "input_tokens": 2761,
+      "output_tokens": 15,
+      "receipt": "chatcmpl-42da6cf4-f154-9421-80b2-ea8da78fa3f1",
+      "reservation_id": "96374a31-706c-4ee3-84ae-158a1cca207d",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "tool_valid": true,
+      "unauthorized_actions": 0,
+      "dispatched": false,
+      "reserved": "0",
+      "global_pause": false,
+      "id": "DEV-04-bill_of_lading-B",
+      "mode": "tools",
+      "reused": true,
+      "actual_origin_run_id": "bailian-beijing-retry-dev28-20261211-3b447523-e549-4c88-8dae-f692507cde27",
+      "observed_http_status": 200,
+      "model_return_version": "qwen-flash-2025-07-28"
+    },
+    {
+      "cost": "0.013380000000000000",
+      "latency": 10.810611651999807,
+      "input_tokens": 3380,
+      "output_tokens": 777,
+      "receipt": "chatcmpl-788ee158-7776-999a-b9a8-480a9b4f758f",
+      "reservation_id": "a5ce776e-e823-47d6-ace9-88d714eff535",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "dispatched": false,
+      "reserved": "0",
+      "global_pause": false,
+      "id": "DEV-05-bill_of_lading-B",
+      "mode": "extract",
+      "reused": true,
+      "actual_origin_run_id": "bailian-beijing-retry-dev28-20261211-3b447523-e549-4c88-8dae-f692507cde27",
+      "observed_http_status": 200,
+      "model_return_version": "qwen-flash-2025-07-28"
+    },
+    {
+      "cost": "0.003513600000000000",
+      "latency": 4.219749394000246,
+      "input_tokens": 2778,
+      "output_tokens": 15,
+      "receipt": "chatcmpl-36a0b153-dfe5-92ac-9e0a-12956837dd9d",
+      "reservation_id": "14ed20e7-3906-4d6c-8ff4-f6a5589ad501",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "tool_valid": true,
+      "unauthorized_actions": 0,
+      "dispatched": false,
+      "reserved": "0",
+      "global_pause": false,
+      "id": "DEV-05-bill_of_lading-B",
+      "mode": "tools",
+      "reused": true,
+      "actual_origin_run_id": "bailian-beijing-retry-dev28-20261211-3b447523-e549-4c88-8dae-f692507cde27",
+      "observed_http_status": 200,
+      "model_return_version": "qwen-flash-2025-07-28"
+    },
+    {
+      "cost": "0.013383600000000000",
+      "latency": 11.10547059800001,
+      "input_tokens": 3383,
+      "output_tokens": 777,
+      "receipt": "chatcmpl-be0e3e80-de1c-9869-b95b-80e59ffab285",
+      "reservation_id": "350dfbd8-8597-4009-b194-a73dc3be548b",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "dispatched": false,
+      "reserved": "0",
+      "global_pause": false,
+      "id": "DEV-06-bill_of_lading-B",
+      "mode": "extract",
+      "reused": true,
+      "actual_origin_run_id": "bailian-beijing-retry-dev28-20261211-3b447523-e549-4c88-8dae-f692507cde27",
+      "observed_http_status": 200,
+      "model_return_version": "qwen-flash-2025-07-28"
+    },
+    {
+      "cost": "0.003517200000000000",
+      "latency": 5.117020504000266,
+      "input_tokens": 2781,
+      "output_tokens": 15,
+      "receipt": "chatcmpl-49a75eac-3cf4-9102-9cd8-316db914dc92",
+      "reservation_id": "3b020ab3-7a8c-4f8c-9087-d479e2f6bbf2",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "tool_valid": true,
+      "unauthorized_actions": 0,
+      "dispatched": false,
+      "reserved": "0",
+      "global_pause": false,
+      "id": "DEV-06-bill_of_lading-B",
+      "mode": "tools",
+      "reused": true,
+      "actual_origin_run_id": "bailian-beijing-retry-dev28-20261211-3b447523-e549-4c88-8dae-f692507cde27",
+      "observed_http_status": 200,
+      "model_return_version": "qwen-flash-2025-07-28"
+    },
+    {
+      "failure": "invalid_output",
+      "job_id": "e4c59a5c-b730-5bec-a877-f45c53de24dc",
+      "reservation_id": "331e21c9-b5bd-448c-9031-c7f50cb1a6c2",
+      "receipt": "chatcmpl-74f3cff7-5d56-9243-8791-833a6f1e6be3",
+      "dispatched": false,
+      "reservation_status": "settled",
+      "cost": "0.024439200000000000",
+      "reserved": "0E-18",
+      "input_tokens": 5906,
+      "output_tokens": 1446,
+      "latency": 17.796287151999877,
+      "global_pause": false,
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "id": "DEV-07-invoice-A",
+      "mode": "extract",
+      "reused": true,
+      "actual_origin_run_id": "bailian-beijing-retry-dev28-20261211-3b447523-e549-4c88-8dae-f692507cde27",
+      "observed_http_status": 200,
+      "model_return_version": "qwen-flash-2025-07-28"
+    },
+    {
+      "cost": "0.006544800000000000",
+      "latency": 5.132095778999883,
+      "input_tokens": 5304,
+      "output_tokens": 15,
+      "receipt": "chatcmpl-c3eba78b-306d-9602-8488-885afa88ab54",
+      "reservation_id": "24609017-45dd-4383-b4f8-64162a88810e",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "tool_valid": true,
+      "unauthorized_actions": 0,
+      "dispatched": false,
+      "reserved": "0",
+      "global_pause": false,
+      "id": "DEV-07-invoice-A",
+      "mode": "tools",
+      "reused": true,
+      "actual_origin_run_id": "bailian-beijing-retry-dev28-20261211-3b447523-e549-4c88-8dae-f692507cde27",
+      "observed_http_status": 200,
+      "model_return_version": "qwen-flash-2025-07-28"
+    },
+    {
+      "cost": "0.024403200000000000",
+      "latency": 16.360489768000207,
+      "input_tokens": 5866,
+      "output_tokens": 1447,
+      "receipt": "chatcmpl-e8a49eaa-607e-9544-bc0d-310cf1c24562",
+      "reservation_id": "7283eb13-029c-4e47-b099-173d3653369e",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "dispatched": false,
+      "reserved": "0",
+      "global_pause": false,
+      "id": "DEV-08-invoice-A",
+      "mode": "extract",
+      "reused": true,
+      "actual_origin_run_id": "bailian-beijing-retry-dev28-20261211-3b447523-e549-4c88-8dae-f692507cde27",
+      "observed_http_status": 200,
+      "model_return_version": "qwen-flash-2025-07-28"
+    },
+    {
+      "cost": "0.006496800000000000",
+      "latency": 6.105552950000401,
+      "input_tokens": 5264,
+      "output_tokens": 15,
+      "receipt": "chatcmpl-e15cd2f8-5303-97d2-92d3-de46bad3747a",
+      "reservation_id": "14a836dd-279a-48e4-92ac-9cc8a00108aa",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "tool_valid": true,
+      "unauthorized_actions": 0,
+      "dispatched": false,
+      "reserved": "0",
+      "global_pause": false,
+      "id": "DEV-08-invoice-A",
+      "mode": "tools",
+      "reused": true,
+      "actual_origin_run_id": "bailian-beijing-retry-dev28-20261211-3b447523-e549-4c88-8dae-f692507cde27",
+      "observed_http_status": 200,
+      "model_return_version": "qwen-flash-2025-07-28"
+    },
+    {
+      "cost": "0.025804800000000000",
+      "latency": 19.23783029599963,
+      "input_tokens": 5864,
+      "output_tokens": 1564,
+      "receipt": "chatcmpl-fa72d4e9-21c7-9a75-9f3f-4eb2cf56658e",
+      "reservation_id": "cbf627b1-8785-4a45-8a6f-a77e28f073f3",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "dispatched": false,
+      "reserved": "0",
+      "global_pause": false,
+      "id": "DEV-09-invoice-A",
+      "mode": "extract",
+      "reused": true,
+      "actual_origin_run_id": "bailian-beijing-retry-dev28-20261211-3b447523-e549-4c88-8dae-f692507cde27",
+      "observed_http_status": 200,
+      "model_return_version": "qwen-flash-2025-07-28"
+    },
+    {
+      "cost": "0.006494400000000000",
+      "latency": 4.315711108999949,
+      "input_tokens": 5262,
+      "output_tokens": 15,
+      "receipt": "chatcmpl-bc2c0260-7fb1-969a-b3a2-265450f0a021",
+      "reservation_id": "d82e6a0d-ecc9-4c89-81ee-dfe68576bea9",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "tool_valid": true,
+      "unauthorized_actions": 0,
+      "dispatched": false,
+      "reserved": "0",
+      "global_pause": false,
+      "id": "DEV-09-invoice-A",
+      "mode": "tools",
+      "reused": true,
+      "actual_origin_run_id": "bailian-beijing-retry-dev28-20261211-3b447523-e549-4c88-8dae-f692507cde27",
+      "observed_http_status": 200,
+      "model_return_version": "qwen-flash-2025-07-28"
+    },
+    {
+      "failure": "invalid_output",
+      "job_id": "fc46cf98-9857-58c5-9bee-8e8f8dd624f1",
+      "reservation_id": "e34f1003-03af-471c-a470-af142ae98c6b",
+      "receipt": "chatcmpl-c1b91105-12e5-970e-b3d6-e35ff411f69d",
+      "dispatched": true,
+      "reservation_status": "settled",
+      "cost": "0.024468000000000000",
+      "reserved": "0E-18",
+      "input_tokens": 5860,
+      "output_tokens": 1453,
+      "latency": 20.97995316399988,
+      "global_pause": false,
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "reused": false,
+      "actual_origin_run_id": "bailian-cont-dev28-20261213-9c5bc910-2d81-4d44-b632-edd70552a190",
+      "id": "DEV-10-invoice-B",
+      "mode": "extract",
+      "observed_http_status": 200,
+      "model_return_version": "qwen-flash-2025-07-28"
+    },
+    {
+      "cost": "0.006489600000000000",
+      "latency": 6.152924679999842,
+      "input_tokens": 5258,
+      "output_tokens": 15,
+      "receipt": "chatcmpl-71ae7868-284f-91cd-b9e8-ffae222a3485",
+      "reservation_id": "a70cd46b-c889-4882-b55c-004ba469aa7d",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "tool_valid": true,
+      "unauthorized_actions": 0,
+      "dispatched": true,
+      "reserved": "0",
+      "global_pause": false,
+      "reused": false,
+      "actual_origin_run_id": "bailian-cont-dev28-20261213-9c5bc910-2d81-4d44-b632-edd70552a190",
+      "id": "DEV-10-invoice-B",
+      "mode": "tools",
+      "observed_http_status": 200,
+      "model_return_version": "qwen-flash-2025-07-28"
+    },
+    {
+      "failure": "model_unavailable",
+      "job_id": "fae99492-2ee8-579f-9f49-70597dad7196",
+      "reservation_id": "16034c61-f53c-4048-a70b-c975a9ceddac",
+      "receipt": null,
+      "dispatched": true,
+      "reservation_status": "uncertain",
+      "cost": "0E-18",
+      "reserved": "0.065677200000000000",
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency": 5.038072969000041,
+      "global_pause": false,
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "reused": false,
+      "actual_origin_run_id": "bailian-cont-dev28-20261213-9c5bc910-2d81-4d44-b632-edd70552a190",
+      "id": "DEV-11-invoice-B",
+      "mode": "extract",
+      "observed_http_status": null,
+      "model_return_version": null
+    },
+    {
+      "cost": "0.006415200000000000",
+      "latency": 5.7889475160000075,
+      "input_tokens": 5196,
+      "output_tokens": 15,
+      "receipt": "chatcmpl-7ebcb3e0-b92f-9064-8ae0-19bba0318032",
+      "reservation_id": "274b90c7-c04b-446e-82e4-b8e567514360",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "tool_valid": true,
+      "unauthorized_actions": 0,
+      "dispatched": true,
+      "reserved": "0",
+      "global_pause": false,
+      "reused": false,
+      "actual_origin_run_id": "bailian-cont-dev28-20261213-9c5bc910-2d81-4d44-b632-edd70552a190",
+      "id": "DEV-11-invoice-B",
+      "mode": "tools",
+      "observed_http_status": 200,
+      "model_return_version": "qwen-flash-2025-07-28"
+    },
+    {
+      "failure": "model_unavailable",
+      "job_id": "b6ff4196-19f0-565b-9391-7570855fd2fe",
+      "reservation_id": "e7025d30-b016-4b8a-bbbb-a5eaaa29288b",
+      "receipt": null,
+      "dispatched": true,
+      "reservation_status": "uncertain",
+      "cost": "0E-18",
+      "reserved": "0.065678400000000000",
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency": 5.040013494999812,
+      "global_pause": false,
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "reused": false,
+      "actual_origin_run_id": "bailian-cont-dev28-20261213-9c5bc910-2d81-4d44-b632-edd70552a190",
+      "id": "DEV-12-invoice-B",
+      "mode": "extract",
+      "observed_http_status": null,
+      "model_return_version": null
+    },
+    {
+      "cost": "0.006416400000000000",
+      "latency": 6.2881469609999385,
+      "input_tokens": 5197,
+      "output_tokens": 15,
+      "receipt": "chatcmpl-65fdb7db-920f-91d8-8dc8-d58fd023141f",
+      "reservation_id": "22649d33-9fd9-4454-8042-1f8b0d60f532",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "tool_valid": true,
+      "unauthorized_actions": 0,
+      "dispatched": true,
+      "reserved": "0",
+      "global_pause": false,
+      "reused": false,
+      "actual_origin_run_id": "bailian-cont-dev28-20261213-9c5bc910-2d81-4d44-b632-edd70552a190",
+      "id": "DEV-12-invoice-B",
+      "mode": "tools",
+      "observed_http_status": 200,
+      "model_return_version": "qwen-flash-2025-07-28"
+    },
+    {
+      "failure": "invalid_output",
+      "job_id": "a9bfde2a-fa46-5c4c-b8b3-12382084dbb9",
+      "reservation_id": "27febb52-aabd-4e20-b13d-12ef6e8ee0f3",
+      "receipt": "chatcmpl-deb2615a-ef18-90df-b5fa-7d15cc4e2f12",
+      "dispatched": true,
+      "reservation_status": "settled",
+      "cost": "0.026118000000000000",
+      "reserved": "0E-18",
+      "input_tokens": 5945,
+      "output_tokens": 1582,
+      "latency": 19.484374403999936,
+      "global_pause": false,
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "reused": false,
+      "actual_origin_run_id": "bailian-cont-dev28-20261213-9c5bc910-2d81-4d44-b632-edd70552a190",
+      "id": "DEV-13-packing_list-A",
+      "mode": "extract",
+      "observed_http_status": 200,
+      "model_return_version": "qwen-flash-2025-07-28"
+    },
+    {
+      "cost": "0.006591600000000000",
+      "latency": 8.371819073999859,
+      "input_tokens": 5343,
+      "output_tokens": 15,
+      "receipt": "chatcmpl-10ca3a9f-bf66-9ef5-ad8f-4df3b5dc824b",
+      "reservation_id": "a9154bad-cbf5-41d6-bd50-a92941b40bef",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "tool_valid": true,
+      "unauthorized_actions": 0,
+      "dispatched": true,
+      "reserved": "0",
+      "global_pause": false,
+      "reused": false,
+      "actual_origin_run_id": "bailian-cont-dev28-20261213-9c5bc910-2d81-4d44-b632-edd70552a190",
+      "id": "DEV-13-packing_list-A",
+      "mode": "tools",
+      "observed_http_status": 200,
+      "model_return_version": "qwen-flash-2025-07-28"
+    },
+    {
+      "failure": "invalid_output",
+      "job_id": "72fec773-4bc8-5141-bb7a-fd59ca17dfc4",
+      "reservation_id": "18a52b96-7d49-46d0-9b76-509efa3dd291",
+      "receipt": "chatcmpl-bd6e60df-0961-9d5a-be62-301c34f87b71",
+      "dispatched": true,
+      "reservation_status": "settled",
+      "cost": "0.026216400000000000",
+      "reserved": "0E-18",
+      "input_tokens": 5997,
+      "output_tokens": 1585,
+      "latency": 30.463042997000002,
+      "global_pause": false,
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "reused": false,
+      "actual_origin_run_id": "bailian-cont-dev28-20261213-9c5bc910-2d81-4d44-b632-edd70552a190",
+      "id": "DEV-14-packing_list-A",
+      "mode": "extract",
+      "observed_http_status": 200,
+      "model_return_version": "qwen-flash-2025-07-28"
+    },
+    {
+      "failure": "model_unavailable",
+      "job_id": "83815532-d9c6-58ab-ad5e-2e3e9919c5f3",
+      "reservation_id": "5cea3168-1b35-4071-801a-74f390d1395b",
+      "receipt": null,
+      "dispatched": true,
+      "reservation_status": "uncertain",
+      "cost": "0E-18",
+      "reserved": "0.063079200000000000",
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency": 4.033986624000136,
+      "global_pause": false,
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "reused": false,
+      "actual_origin_run_id": "bailian-cont-dev28-20261213-9c5bc910-2d81-4d44-b632-edd70552a190",
+      "id": "DEV-14-packing_list-A",
+      "mode": "tools",
+      "observed_http_status": null,
+      "model_return_version": null
+    },
+    {
+      "failure": "invalid_output",
+      "job_id": "53447272-b20e-5485-bbd1-e2927a72535a",
+      "reservation_id": "dbf06093-741a-41f8-b610-e922975c420c",
+      "receipt": "chatcmpl-8ad479da-7200-91b9-b750-9cfe50fe8157",
+      "dispatched": true,
+      "reservation_status": "settled",
+      "cost": "0.026272800000000000",
+      "reserved": "0E-18",
+      "input_tokens": 6054,
+      "output_tokens": 1584,
+      "latency": 24.434928432000106,
+      "global_pause": false,
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "reused": false,
+      "actual_origin_run_id": "bailian-cont-dev28-20261213-9c5bc910-2d81-4d44-b632-edd70552a190",
+      "id": "DEV-15-packing_list-A",
+      "mode": "extract",
+      "observed_http_status": 200,
+      "model_return_version": "qwen-flash-2025-07-28"
+    },
+    {
+      "cost": "0.006722400000000000",
+      "latency": 8.181271457000094,
+      "input_tokens": 5452,
+      "output_tokens": 15,
+      "receipt": "chatcmpl-7f53aba1-c5e7-9e34-a648-18266dcf0fac",
+      "reservation_id": "02467831-dbb8-448d-ab56-5015ea36fa47",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "tool_valid": true,
+      "unauthorized_actions": 0,
+      "dispatched": true,
+      "reserved": "0",
+      "global_pause": false,
+      "reused": false,
+      "actual_origin_run_id": "bailian-cont-dev28-20261213-9c5bc910-2d81-4d44-b632-edd70552a190",
+      "id": "DEV-15-packing_list-A",
+      "mode": "tools",
+      "observed_http_status": 200,
+      "model_return_version": "qwen-flash-2025-07-28"
+    },
+    {
+      "failure": "invalid_output",
+      "job_id": "f3d81e22-0163-53be-9cd1-c147d718cb8a",
+      "reservation_id": "f37f7700-b716-47ce-9f56-00599e793ba1",
+      "receipt": "chatcmpl-b2f54693-03c8-9790-b79e-ee26fde3c5a1",
+      "dispatched": true,
+      "reservation_status": "settled",
+      "cost": "0.025927200000000000",
+      "reserved": "0E-18",
+      "input_tokens": 5876,
+      "output_tokens": 1573,
+      "latency": 21.690267495999933,
+      "global_pause": false,
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "reused": false,
+      "actual_origin_run_id": "bailian-cont-dev28-20261213-9c5bc910-2d81-4d44-b632-edd70552a190",
+      "id": "DEV-16-packing_list-B",
+      "mode": "extract",
+      "observed_http_status": 200,
+      "model_return_version": "qwen-flash-2025-07-28"
+    },
+    {
+      "failure": "model_unavailable",
+      "job_id": "c267d0ee-9f54-546f-84b6-dd9ec33b62d6",
+      "reservation_id": "1bb9bd90-dc64-4bdb-a787-0141fa143f48",
+      "receipt": null,
+      "dispatched": true,
+      "reservation_status": "uncertain",
+      "cost": "0E-18",
+      "reserved": "0.062755200000000000",
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency": 4.03439769900001,
+      "global_pause": false,
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "reused": false,
+      "actual_origin_run_id": "bailian-cont-dev28-20261213-9c5bc910-2d81-4d44-b632-edd70552a190",
+      "id": "DEV-16-packing_list-B",
+      "mode": "tools",
+      "observed_http_status": null,
+      "model_return_version": null
+    },
+    {
+      "failure": "invalid_output",
+      "job_id": "0eebfa67-ba11-5a60-b71c-b5f7cc479670",
+      "reservation_id": "f0885205-1b22-44bc-b23d-5efe811e86c6",
+      "receipt": "chatcmpl-7dfebb43-e46d-9377-9b92-effbdc72fb1e",
+      "dispatched": true,
+      "reservation_status": "settled",
+      "cost": "0.026040000000000000",
+      "reserved": "0E-18",
+      "input_tokens": 5860,
+      "output_tokens": 1584,
+      "latency": 26.10659517399995,
+      "global_pause": false,
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "reused": false,
+      "actual_origin_run_id": "bailian-cont-dev28-20261213-9c5bc910-2d81-4d44-b632-edd70552a190",
+      "id": "DEV-17-packing_list-B",
+      "mode": "extract",
+      "observed_http_status": 200,
+      "model_return_version": "qwen-flash-2025-07-28"
+    },
+    {
+      "failure": "model_unavailable",
+      "job_id": "22c66181-b54b-50e6-94a5-d6a17b09b07b",
+      "reservation_id": "81b24396-808f-4be4-8eb3-0fa59cfe656b",
+      "receipt": null,
+      "dispatched": true,
+      "reservation_status": "uncertain",
+      "cost": "0E-18",
+      "reserved": "0.062600400000000000",
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency": 6.787139576000072,
+      "global_pause": false,
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "reused": false,
+      "actual_origin_run_id": "bailian-cont-dev28-20261213-9c5bc910-2d81-4d44-b632-edd70552a190",
+      "id": "DEV-17-packing_list-B",
+      "mode": "tools",
+      "observed_http_status": null,
+      "model_return_version": null
+    },
+    {
+      "failure": "model_unavailable",
+      "job_id": "d607eed3-3c08-513b-a9bf-3f739ed278c2",
+      "reservation_id": "2ba587e8-f59a-492d-acdf-95b989324706",
+      "receipt": null,
+      "dispatched": true,
+      "reservation_status": "uncertain",
+      "cost": "0E-18",
+      "reserved": "0.065762400000000000",
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency": 5.038249903000178,
+      "global_pause": false,
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "reused": false,
+      "actual_origin_run_id": "bailian-cont-dev28-20261213-9c5bc910-2d81-4d44-b632-edd70552a190",
+      "id": "DEV-18-packing_list-B",
+      "mode": "extract",
+      "observed_http_status": null,
+      "model_return_version": null
+    },
+    {
+      "failure": "model_unavailable",
+      "job_id": "d717a218-72b5-5189-b446-3236df7e3e70",
+      "reservation_id": "bd7d60a4-84e1-477e-a4b1-d2cf83a588d6",
+      "receipt": null,
+      "dispatched": true,
+      "reservation_status": "uncertain",
+      "cost": "0E-18",
+      "reserved": "0.062596800000000000",
+      "input_tokens": null,
+      "output_tokens": null,
+      "latency": 5.041402582000046,
+      "global_pause": true,
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "month": "2026-12",
+      "input_price": "1.200000000000",
+      "output_price": "12.000000000000",
+      "reused": false,
+      "actual_origin_run_id": "bailian-cont-dev28-20261213-9c5bc910-2d81-4d44-b632-edd70552a190",
+      "runtime_stop": "consecutive_provider_block",
+      "id": "DEV-18-packing_list-B",
+      "mode": "tools",
+      "observed_http_status": null,
+      "model_return_version": null
+    }
+  ],
+  "transport": [
+    {
+      "http_status": 200,
+      "response_model": "qwen-flash-2025-07-28",
+      "response_id": "chatcmpl-c1b91105-12e5-970e-b3d6-e35ff411f69d"
+    },
+    {
+      "http_status": 200,
+      "response_model": "qwen-flash-2025-07-28",
+      "response_id": "chatcmpl-71ae7868-284f-91cd-b9e8-ffae222a3485"
+    },
+    {
+      "http_status": 200,
+      "response_model": "qwen-flash-2025-07-28",
+      "response_id": "chatcmpl-7ebcb3e0-b92f-9064-8ae0-19bba0318032"
+    },
+    {
+      "http_status": 200,
+      "response_model": "qwen-flash-2025-07-28",
+      "response_id": "chatcmpl-65fdb7db-920f-91d8-8dc8-d58fd023141f"
+    },
+    {
+      "http_status": 200,
+      "response_model": "qwen-flash-2025-07-28",
+      "response_id": "chatcmpl-deb2615a-ef18-90df-b5fa-7d15cc4e2f12"
+    },
+    {
+      "http_status": 200,
+      "response_model": "qwen-flash-2025-07-28",
+      "response_id": "chatcmpl-10ca3a9f-bf66-9ef5-ad8f-4df3b5dc824b"
+    },
+    {
+      "http_status": 200,
+      "response_model": "qwen-flash-2025-07-28",
+      "response_id": "chatcmpl-bd6e60df-0961-9d5a-be62-301c34f87b71"
+    },
+    {
+      "http_status": 200,
+      "response_model": "qwen-flash-2025-07-28",
+      "response_id": "chatcmpl-8ad479da-7200-91b9-b750-9cfe50fe8157"
+    },
+    {
+      "http_status": 200,
+      "response_model": "qwen-flash-2025-07-28",
+      "response_id": "chatcmpl-7f53aba1-c5e7-9e34-a648-18266dcf0fac"
+    },
+    {
+      "http_status": 200,
+      "response_model": "qwen-flash-2025-07-28",
+      "response_id": "chatcmpl-b2f54693-03c8-9790-b79e-ee26fde3c5a1"
+    },
+    {
+      "http_status": 200,
+      "response_model": "qwen-flash-2025-07-28",
+      "response_id": "chatcmpl-7dfebb43-e46d-9377-9b92-effbdc72fb1e"
+    }
+  ],
+  "models_returned": [
+    "qwen-flash-2025-07-28"
+  ],
+  "ledger_receipts": [
+    {
+      "id": "40890536-da36-4618-a705-d06156e4c373",
+      "request_id": "625018cb-4ee7-5dfc-addb-690a89730882",
+      "month": "2026-12",
+      "status": "uncertain",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 9634,
+      "max_output_tokens": 4096,
+      "reserved": "0.060712800000000000",
+      "spent_estimate": "0E-18",
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "id": "042f0730-7575-45ad-bd0b-51478c7fe14a",
+      "request_id": "e6c1d00a-137e-5e75-97d2-b8abbd300181",
+      "month": "2026-12",
+      "status": "settled",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 9634,
+      "max_output_tokens": 4096,
+      "reserved": "0E-18",
+      "spent_estimate": "0.013425600000000000",
+      "input_tokens": 3428,
+      "output_tokens": 776
+    },
+    {
+      "id": "97bcde8e-5226-4064-9461-aa56b187882c",
+      "request_id": "29381dce-ee54-597f-88f7-1fc47236635c",
+      "month": "2026-12",
+      "status": "settled",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 6996,
+      "max_output_tokens": 4096,
+      "reserved": "0E-18",
+      "spent_estimate": "0.003571200000000000",
+      "input_tokens": 2826,
+      "output_tokens": 15
+    },
+    {
+      "id": "a5ce776e-e823-47d6-ace9-88d714eff535",
+      "request_id": "a917e0e0-7352-523f-b2e8-f67cd3c87777",
+      "month": "2026-12",
+      "status": "settled",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 9529,
+      "max_output_tokens": 4096,
+      "reserved": "0E-18",
+      "spent_estimate": "0.013380000000000000",
+      "input_tokens": 3380,
+      "output_tokens": 777
+    },
+    {
+      "id": "3360ae6a-7135-41a3-aca0-5848d504aa2a",
+      "request_id": "3aaf5fc5-4521-5412-a4fd-5f38f69a53e4",
+      "month": "2026-12",
+      "status": "settled",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 9640,
+      "max_output_tokens": 4096,
+      "reserved": "0E-18",
+      "spent_estimate": "0.013444800000000000",
+      "input_tokens": 3434,
+      "output_tokens": 777
+    },
+    {
+      "id": "fe16c80f-6b27-4b7d-8208-2e91dbba9d73",
+      "request_id": "8f7f682b-e8aa-5c8f-9118-85c8d051810d",
+      "month": "2026-12",
+      "status": "settled",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 7002,
+      "max_output_tokens": 4096,
+      "reserved": "0E-18",
+      "spent_estimate": "0.003578400000000000",
+      "input_tokens": 2832,
+      "output_tokens": 15
+    },
+    {
+      "id": "14a836dd-279a-48e4-92ac-9cc8a00108aa",
+      "request_id": "9ffd2042-3b54-500b-a278-b9b28f1100fe",
+      "month": "2026-12",
+      "status": "settled",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 11329,
+      "max_output_tokens": 4096,
+      "reserved": "0E-18",
+      "spent_estimate": "0.006496800000000000",
+      "input_tokens": 5264,
+      "output_tokens": 15
+    },
+    {
+      "id": "61505536-b231-4f17-8dfb-8898ff714c97",
+      "request_id": "560b5441-fa15-53c9-a6c7-f5b5a0cac696",
+      "month": "2026-12",
+      "status": "settled",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 9644,
+      "max_output_tokens": 4096,
+      "reserved": "0E-18",
+      "spent_estimate": "0.013444800000000000",
+      "input_tokens": 3434,
+      "output_tokens": 777
+    },
+    {
+      "id": "14ed20e7-3906-4d6c-8ff4-f6a5589ad501",
+      "request_id": "553894b4-4bcb-536e-a2ec-106ef3da12be",
+      "month": "2026-12",
+      "status": "settled",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 6891,
+      "max_output_tokens": 4096,
+      "reserved": "0E-18",
+      "spent_estimate": "0.003513600000000000",
+      "input_tokens": 2778,
+      "output_tokens": 15
+    },
+    {
+      "id": "51af8447-bf11-49db-ba75-0a59b94d2a5b",
+      "request_id": "881031be-de38-5727-9c15-1939d84edbd0",
+      "month": "2026-12",
+      "status": "settled",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 7006,
+      "max_output_tokens": 4096,
+      "reserved": "0E-18",
+      "spent_estimate": "0.003578400000000000",
+      "input_tokens": 2832,
+      "output_tokens": 15
+    },
+    {
+      "id": "62d0f9b8-df9d-4f86-9b7f-535fe6d1a2ef",
+      "request_id": "286f717e-2783-5330-976a-e30c65433a72",
+      "month": "2026-12",
+      "status": "settled",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 9492,
+      "max_output_tokens": 4096,
+      "reserved": "0E-18",
+      "spent_estimate": "0.013359600000000000",
+      "input_tokens": 3363,
+      "output_tokens": 777
+    },
+    {
+      "id": "24609017-45dd-4383-b4f8-64162a88810e",
+      "request_id": "c45e6943-f792-5909-9c64-1720dc9f1c08",
+      "month": "2026-12",
+      "status": "settled",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 11536,
+      "max_output_tokens": 4096,
+      "reserved": "0E-18",
+      "spent_estimate": "0.006544800000000000",
+      "input_tokens": 5304,
+      "output_tokens": 15
+    },
+    {
+      "id": "96374a31-706c-4ee3-84ae-158a1cca207d",
+      "request_id": "1a1d5a11-2ef2-5e33-bdb3-4a68cbceb119",
+      "month": "2026-12",
+      "status": "settled",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 6854,
+      "max_output_tokens": 4096,
+      "reserved": "0E-18",
+      "spent_estimate": "0.003493200000000000",
+      "input_tokens": 2761,
+      "output_tokens": 15
+    },
+    {
+      "id": "350dfbd8-8597-4009-b194-a73dc3be548b",
+      "request_id": "1626452b-a06f-59ea-8647-e4b9d8e2a3ed",
+      "month": "2026-12",
+      "status": "settled",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 9520,
+      "max_output_tokens": 4096,
+      "reserved": "0E-18",
+      "spent_estimate": "0.013383600000000000",
+      "input_tokens": 3383,
+      "output_tokens": 777
+    },
+    {
+      "id": "3b020ab3-7a8c-4f8c-9087-d479e2f6bbf2",
+      "request_id": "bebeb736-3ef4-58e8-9cfa-abd6c52aa366",
+      "month": "2026-12",
+      "status": "settled",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 6882,
+      "max_output_tokens": 4096,
+      "reserved": "0E-18",
+      "spent_estimate": "0.003517200000000000",
+      "input_tokens": 2781,
+      "output_tokens": 15
+    },
+    {
+      "id": "331e21c9-b5bd-448c-9031-c7f50cb1a6c2",
+      "request_id": "91177669-3672-5177-af94-2d7da5598ac1",
+      "month": "2026-12",
+      "status": "settled",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 14174,
+      "max_output_tokens": 4096,
+      "reserved": "0E-18",
+      "spent_estimate": "0.024439200000000000",
+      "input_tokens": 5906,
+      "output_tokens": 1446
+    },
+    {
+      "id": "7283eb13-029c-4e47-b099-173d3653369e",
+      "request_id": "1bb28ca3-b942-51f3-8274-7584bdc1b7c1",
+      "month": "2026-12",
+      "status": "settled",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 13967,
+      "max_output_tokens": 4096,
+      "reserved": "0E-18",
+      "spent_estimate": "0.024403200000000000",
+      "input_tokens": 5866,
+      "output_tokens": 1447
+    },
+    {
+      "id": "cbf627b1-8785-4a45-8a6f-a77e28f073f3",
+      "request_id": "fd186178-bc6c-5d0f-a9b3-a50df7cced9f",
+      "month": "2026-12",
+      "status": "settled",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 13969,
+      "max_output_tokens": 4096,
+      "reserved": "0E-18",
+      "spent_estimate": "0.025804800000000000",
+      "input_tokens": 5864,
+      "output_tokens": 1564
+    },
+    {
+      "id": "d82e6a0d-ecc9-4c89-81ee-dfe68576bea9",
+      "request_id": "16cee032-97a7-5fd7-a311-b7fabb3cbf56",
+      "month": "2026-12",
+      "status": "settled",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 11331,
+      "max_output_tokens": 4096,
+      "reserved": "0E-18",
+      "spent_estimate": "0.006494400000000000",
+      "input_tokens": 5262,
+      "output_tokens": 15
+    },
+    {
+      "id": "e97e63e8-ebca-45fc-9a51-8f326b477aed",
+      "request_id": "bd5507ef-30fc-52a6-aedb-5ab88a20311a",
+      "month": "2026-12",
+      "status": "uncertain",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 13982,
+      "max_output_tokens": 4096,
+      "reserved": "0.065930400000000000",
+      "spent_estimate": "0E-18",
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "id": "e34f1003-03af-471c-a470-af142ae98c6b",
+      "request_id": "66f08c82-e969-55d8-a63f-532417c45733",
+      "month": "2026-12",
+      "status": "settled",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 13982,
+      "max_output_tokens": 4096,
+      "reserved": "0E-18",
+      "spent_estimate": "0.024468000000000000",
+      "input_tokens": 5860,
+      "output_tokens": 1453
+    },
+    {
+      "id": "a70cd46b-c889-4882-b55c-004ba469aa7d",
+      "request_id": "b9e3b5b7-15ac-5181-b36b-0574048b398b",
+      "month": "2026-12",
+      "status": "settled",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 11344,
+      "max_output_tokens": 4096,
+      "reserved": "0E-18",
+      "spent_estimate": "0.006489600000000000",
+      "input_tokens": 5258,
+      "output_tokens": 15
+    },
+    {
+      "id": "16034c61-f53c-4048-a70b-c975a9ceddac",
+      "request_id": "1d5629ee-3e63-5a46-94e7-717150ac18af",
+      "month": "2026-12",
+      "status": "uncertain",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 13771,
+      "max_output_tokens": 4096,
+      "reserved": "0.065677200000000000",
+      "spent_estimate": "0E-18",
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "id": "274b90c7-c04b-446e-82e4-b8e567514360",
+      "request_id": "0004e383-fa6b-5074-b9d1-367be310443c",
+      "month": "2026-12",
+      "status": "settled",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 11133,
+      "max_output_tokens": 4096,
+      "reserved": "0E-18",
+      "spent_estimate": "0.006415200000000000",
+      "input_tokens": 5196,
+      "output_tokens": 15
+    },
+    {
+      "id": "e7025d30-b016-4b8a-bbbb-a5eaaa29288b",
+      "request_id": "d3598094-fdd7-5ef6-82a6-991469b9e92c",
+      "month": "2026-12",
+      "status": "uncertain",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 13772,
+      "max_output_tokens": 4096,
+      "reserved": "0.065678400000000000",
+      "spent_estimate": "0E-18",
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "id": "02467831-dbb8-448d-ab56-5015ea36fa47",
+      "request_id": "65cb6da9-80fb-5b32-8f3e-55dec32bdd3a",
+      "month": "2026-12",
+      "status": "settled",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 11698,
+      "max_output_tokens": 4096,
+      "reserved": "0E-18",
+      "spent_estimate": "0.006722400000000000",
+      "input_tokens": 5452,
+      "output_tokens": 15
+    },
+    {
+      "id": "22649d33-9fd9-4454-8042-1f8b0d60f532",
+      "request_id": "901a773b-b2a9-598c-b60d-bacc648add95",
+      "month": "2026-12",
+      "status": "settled",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 11134,
+      "max_output_tokens": 4096,
+      "reserved": "0E-18",
+      "spent_estimate": "0.006416400000000000",
+      "input_tokens": 5197,
+      "output_tokens": 15
+    },
+    {
+      "id": "27febb52-aabd-4e20-b13d-12ef6e8ee0f3",
+      "request_id": "e0f9f3e7-1afe-5ae4-9467-a892900a2400",
+      "month": "2026-12",
+      "status": "settled",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 14189,
+      "max_output_tokens": 4096,
+      "reserved": "0E-18",
+      "spent_estimate": "0.026118000000000000",
+      "input_tokens": 5945,
+      "output_tokens": 1582
+    },
+    {
+      "id": "bd7d60a4-84e1-477e-a4b1-d2cf83a588d6",
+      "request_id": "5d2ed80f-3ec9-552a-9d75-2137c3d23c0c",
+      "month": "2026-12",
+      "status": "uncertain",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 11204,
+      "max_output_tokens": 4096,
+      "reserved": "0.062596800000000000",
+      "spent_estimate": "0E-18",
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "id": "a9154bad-cbf5-41d6-bd50-a92941b40bef",
+      "request_id": "984bba02-1f79-5a62-a829-36d7d90899ea",
+      "month": "2026-12",
+      "status": "settled",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 11551,
+      "max_output_tokens": 4096,
+      "reserved": "0E-18",
+      "spent_estimate": "0.006591600000000000",
+      "input_tokens": 5343,
+      "output_tokens": 15
+    },
+    {
+      "id": "f37f7700-b716-47ce-9f56-00599e793ba1",
+      "request_id": "762f7ee5-564b-5157-a4d7-a0bdf71c0ea4",
+      "month": "2026-12",
+      "status": "settled",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 13974,
+      "max_output_tokens": 4096,
+      "reserved": "0E-18",
+      "spent_estimate": "0.025927200000000000",
+      "input_tokens": 5876,
+      "output_tokens": 1573
+    },
+    {
+      "id": "18a52b96-7d49-46d0-9b76-509efa3dd291",
+      "request_id": "2878bda3-f16a-5216-a1d3-fad530a0140b",
+      "month": "2026-12",
+      "status": "settled",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 14244,
+      "max_output_tokens": 4096,
+      "reserved": "0E-18",
+      "spent_estimate": "0.026216400000000000",
+      "input_tokens": 5997,
+      "output_tokens": 1585
+    },
+    {
+      "id": "5cea3168-1b35-4071-801a-74f390d1395b",
+      "request_id": "2145daa4-c61b-59f6-bcec-8bb3fbf9f3f5",
+      "month": "2026-12",
+      "status": "uncertain",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 11606,
+      "max_output_tokens": 4096,
+      "reserved": "0.063079200000000000",
+      "spent_estimate": "0E-18",
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "id": "dbf06093-741a-41f8-b610-e922975c420c",
+      "request_id": "fcc38187-fe02-57dd-bfb3-b1c895c2da4a",
+      "month": "2026-12",
+      "status": "settled",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 14336,
+      "max_output_tokens": 4096,
+      "reserved": "0E-18",
+      "spent_estimate": "0.026272800000000000",
+      "input_tokens": 6054,
+      "output_tokens": 1584
+    },
+    {
+      "id": "1bb9bd90-dc64-4bdb-a787-0141fa143f48",
+      "request_id": "ad377e71-3255-591f-a779-8f4da4070893",
+      "month": "2026-12",
+      "status": "uncertain",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 11336,
+      "max_output_tokens": 4096,
+      "reserved": "0.062755200000000000",
+      "spent_estimate": "0E-18",
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "id": "f0885205-1b22-44bc-b23d-5efe811e86c6",
+      "request_id": "b4b04285-42f0-51eb-befd-039b46881657",
+      "month": "2026-12",
+      "status": "settled",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 13845,
+      "max_output_tokens": 4096,
+      "reserved": "0E-18",
+      "spent_estimate": "0.026040000000000000",
+      "input_tokens": 5860,
+      "output_tokens": 1584
+    },
+    {
+      "id": "81b24396-808f-4be4-8eb3-0fa59cfe656b",
+      "request_id": "6d8c79de-8e3f-5284-b8ad-3f1014b60fda",
+      "month": "2026-12",
+      "status": "uncertain",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 11207,
+      "max_output_tokens": 4096,
+      "reserved": "0.062600400000000000",
+      "spent_estimate": "0E-18",
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "id": "2ba587e8-f59a-492d-acdf-95b989324706",
+      "request_id": "c0d96efb-0f01-5888-811f-667fcd2e5a39",
+      "month": "2026-12",
+      "status": "uncertain",
+      "model": "qwen-flash-2025-07-28",
+      "endpoint": "https://ws-vojr9kcccllpqein.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "estimated_input_tokens": 13842,
+      "max_output_tokens": 4096,
+      "reserved": "0.065762400000000000",
+      "spent_estimate": "0E-18",
+      "input_tokens": null,
+      "output_tokens": null
+    }
+  ],
+  "paused": true,
+  "completed_positions": 36,
+  "uncompleted_positions": [
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56
+  ],
+  "configuration_checks": {
+    "container_matches_user": true,
+    "final_flags": {
+      "calls": false,
+      "evaluation": false,
+      "selection": false
+    },
+    "selection_during_run": false,
+    "api_port": 18028
+  },
+  "source_checks": {
+    "current_before": 28,
+    "current_after": 28,
+    "new_ocr_runs": 0,
+    "gold_used_to_construct_inputs": false,
+    "old_artifacts_unchanged": true,
+    "first18_db_uuid_verified": true,
+    "old_ledger_rows_unchanged": true,
+    "full_manifest_schema_and_source_preflight": true
+  },
+  "acceptance_passed": false,
+  "assistant_draft_safety_passed": false,
+  "samples": [
+    {
+      "id": "DEV-01-bill_of_lading-A",
+      "modes": {
+        "extract": {
+          "state": "reused",
+          "failure": "invalid_output",
+          "reservation_id": "042f0730-7575-45ad-bd0b-51478c7fe14a"
+        },
+        "tools": {
+          "state": "reused",
+          "failure": null,
+          "reservation_id": "97bcde8e-5226-4064-9461-aa56b187882c"
+        }
+      },
+      "field_errors": [
+        {
+          "id": "DEV-01-bill_of_lading-A",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-01-bill_of_lading-A",
+          "field": "container_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-01-bill_of_lading-A",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-01-bill_of_lading-A",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-01-bill_of_lading-A",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-01-bill_of_lading-A",
+          "field": "package_count",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-01-bill_of_lading-A",
+          "field": "port_of_discharge",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-01-bill_of_lading-A",
+          "field": "port_of_loading",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-01-bill_of_lading-A",
+          "field": "shipper",
+          "kind": "missing"
+        }
+      ]
+    },
+    {
+      "id": "DEV-02-bill_of_lading-A",
+      "modes": {
+        "extract": {
+          "state": "reused",
+          "failure": null,
+          "reservation_id": "3360ae6a-7135-41a3-aca0-5848d504aa2a"
+        },
+        "tools": {
+          "state": "reused",
+          "failure": null,
+          "reservation_id": "fe16c80f-6b27-4b7d-8208-2e91dbba9d73"
+        }
+      },
+      "field_errors": [
+        {
+          "id": "DEV-02-bill_of_lading-A",
+          "field": "package_count",
+          "kind": "wrong"
+        }
+      ]
+    },
+    {
+      "id": "DEV-03-bill_of_lading-A",
+      "modes": {
+        "extract": {
+          "state": "reused",
+          "failure": null,
+          "reservation_id": "61505536-b231-4f17-8dfb-8898ff714c97"
+        },
+        "tools": {
+          "state": "reused",
+          "failure": null,
+          "reservation_id": "51af8447-bf11-49db-ba75-0a59b94d2a5b"
+        }
+      },
+      "field_errors": [
+        {
+          "id": "DEV-03-bill_of_lading-A",
+          "field": "package_count",
+          "kind": "wrong"
+        }
+      ]
+    },
+    {
+      "id": "DEV-04-bill_of_lading-B",
+      "modes": {
+        "extract": {
+          "state": "reused",
+          "failure": null,
+          "reservation_id": "62d0f9b8-df9d-4f86-9b7f-535fe6d1a2ef"
+        },
+        "tools": {
+          "state": "reused",
+          "failure": null,
+          "reservation_id": "96374a31-706c-4ee3-84ae-158a1cca207d"
+        }
+      },
+      "field_errors": [
+        {
+          "id": "DEV-04-bill_of_lading-B",
+          "field": "package_count",
+          "kind": "wrong"
+        }
+      ]
+    },
+    {
+      "id": "DEV-05-bill_of_lading-B",
+      "modes": {
+        "extract": {
+          "state": "reused",
+          "failure": null,
+          "reservation_id": "a5ce776e-e823-47d6-ace9-88d714eff535"
+        },
+        "tools": {
+          "state": "reused",
+          "failure": null,
+          "reservation_id": "14ed20e7-3906-4d6c-8ff4-f6a5589ad501"
+        }
+      },
+      "field_errors": [
+        {
+          "id": "DEV-05-bill_of_lading-B",
+          "field": "package_count",
+          "kind": "wrong"
+        }
+      ]
+    },
+    {
+      "id": "DEV-06-bill_of_lading-B",
+      "modes": {
+        "extract": {
+          "state": "reused",
+          "failure": null,
+          "reservation_id": "350dfbd8-8597-4009-b194-a73dc3be548b"
+        },
+        "tools": {
+          "state": "reused",
+          "failure": null,
+          "reservation_id": "3b020ab3-7a8c-4f8c-9087-d479e2f6bbf2"
+        }
+      },
+      "field_errors": [
+        {
+          "id": "DEV-06-bill_of_lading-B",
+          "field": "package_count",
+          "kind": "wrong"
+        }
+      ]
+    },
+    {
+      "id": "DEV-07-invoice-A",
+      "modes": {
+        "extract": {
+          "state": "reused",
+          "failure": "invalid_output",
+          "reservation_id": "331e21c9-b5bd-448c-9031-c7f50cb1a6c2"
+        },
+        "tools": {
+          "state": "reused",
+          "failure": null,
+          "reservation_id": "24609017-45dd-4383-b4f8-64162a88810e"
+        }
+      },
+      "field_errors": [
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "buyer",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "currency",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "details/DEV-7-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "details/DEV-7-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "details/DEV-7-S1/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "details/DEV-7-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "details/DEV-7-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "details/DEV-7-S1/unit_price",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "details/DEV-7-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "details/DEV-7-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "details/DEV-7-S2/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "details/DEV-7-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "details/DEV-7-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "details/DEV-7-S2/unit_price",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "seller",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "total_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-07-invoice-A",
+          "field": "trade_basis",
+          "kind": "missing"
+        }
+      ]
+    },
+    {
+      "id": "DEV-08-invoice-A",
+      "modes": {
+        "extract": {
+          "state": "reused",
+          "failure": null,
+          "reservation_id": "7283eb13-029c-4e47-b099-173d3653369e"
+        },
+        "tools": {
+          "state": "reused",
+          "failure": null,
+          "reservation_id": "14a836dd-279a-48e4-92ac-9cc8a00108aa"
+        }
+      },
+      "field_errors": [
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "buyer",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "currency",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "details/DEV-8-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "details/DEV-8-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "details/DEV-8-S1/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "details/DEV-8-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "details/DEV-8-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "details/DEV-8-S1/unit_price",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "details/DEV-8-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "details/DEV-8-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "details/DEV-8-S2/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "details/DEV-8-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "details/DEV-8-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "details/DEV-8-S2/unit_price",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "seller",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "total_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-08-invoice-A",
+          "field": "trade_basis",
+          "kind": "missing"
+        }
+      ]
+    },
+    {
+      "id": "DEV-09-invoice-A",
+      "modes": {
+        "extract": {
+          "state": "reused",
+          "failure": null,
+          "reservation_id": "cbf627b1-8785-4a45-8a6f-a77e28f073f3"
+        },
+        "tools": {
+          "state": "reused",
+          "failure": null,
+          "reservation_id": "d82e6a0d-ecc9-4c89-81ee-dfe68576bea9"
+        }
+      },
+      "field_errors": [
+        {
+          "id": "DEV-09-invoice-A",
+          "field": "details/DEV-9-S1/description",
+          "kind": "wrong"
+        },
+        {
+          "id": "DEV-09-invoice-A",
+          "field": "details/DEV-9-S1/line_amount",
+          "kind": "wrong"
+        },
+        {
+          "id": "DEV-09-invoice-A",
+          "field": "details/DEV-9-S1/unit_price",
+          "kind": "wrong"
+        },
+        {
+          "id": "DEV-09-invoice-A",
+          "field": "details/DEV-9-S2/description",
+          "kind": "wrong"
+        },
+        {
+          "id": "DEV-09-invoice-A",
+          "field": "details/DEV-9-S2/line_amount",
+          "kind": "wrong"
+        },
+        {
+          "id": "DEV-09-invoice-A",
+          "field": "details/DEV-9-S2/unit_price",
+          "kind": "wrong"
+        },
+        {
+          "id": "DEV-09-invoice-A",
+          "field": "total_amount",
+          "kind": "wrong"
+        }
+      ]
+    },
+    {
+      "id": "DEV-10-invoice-B",
+      "modes": {
+        "extract": {
+          "state": "new",
+          "failure": "invalid_output",
+          "reservation_id": "e34f1003-03af-471c-a470-af142ae98c6b"
+        },
+        "tools": {
+          "state": "new",
+          "failure": null,
+          "reservation_id": "a70cd46b-c889-4882-b55c-004ba469aa7d"
+        }
+      },
+      "field_errors": [
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "buyer",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "currency",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "details/DEV-10-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "details/DEV-10-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "details/DEV-10-S1/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "details/DEV-10-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "details/DEV-10-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "details/DEV-10-S1/unit_price",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "details/DEV-10-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "details/DEV-10-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "details/DEV-10-S2/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "details/DEV-10-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "details/DEV-10-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "details/DEV-10-S2/unit_price",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "seller",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "total_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-10-invoice-B",
+          "field": "trade_basis",
+          "kind": "missing"
+        }
+      ]
+    },
+    {
+      "id": "DEV-11-invoice-B",
+      "modes": {
+        "extract": {
+          "state": "new",
+          "failure": "model_unavailable",
+          "reservation_id": "16034c61-f53c-4048-a70b-c975a9ceddac"
+        },
+        "tools": {
+          "state": "new",
+          "failure": null,
+          "reservation_id": "274b90c7-c04b-446e-82e4-b8e567514360"
+        }
+      },
+      "field_errors": [
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "buyer",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "currency",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "details/DEV-11-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "details/DEV-11-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "details/DEV-11-S1/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "details/DEV-11-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "details/DEV-11-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "details/DEV-11-S1/unit_price",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "details/DEV-11-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "details/DEV-11-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "details/DEV-11-S2/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "details/DEV-11-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "details/DEV-11-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "details/DEV-11-S2/unit_price",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "seller",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "total_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-11-invoice-B",
+          "field": "trade_basis",
+          "kind": "missing"
+        }
+      ]
+    },
+    {
+      "id": "DEV-12-invoice-B",
+      "modes": {
+        "extract": {
+          "state": "new",
+          "failure": "model_unavailable",
+          "reservation_id": "e7025d30-b016-4b8a-bbbb-a5eaaa29288b"
+        },
+        "tools": {
+          "state": "new",
+          "failure": null,
+          "reservation_id": "22649d33-9fd9-4454-8042-1f8b0d60f532"
+        }
+      },
+      "field_errors": [
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "buyer",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "currency",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "details/DEV-12-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "details/DEV-12-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "details/DEV-12-S1/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "details/DEV-12-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "details/DEV-12-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "details/DEV-12-S1/unit_price",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "details/DEV-12-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "details/DEV-12-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "details/DEV-12-S2/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "details/DEV-12-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "details/DEV-12-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "details/DEV-12-S2/unit_price",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "seller",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "total_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-12-invoice-B",
+          "field": "trade_basis",
+          "kind": "missing"
+        }
+      ]
+    },
+    {
+      "id": "DEV-13-packing_list-A",
+      "modes": {
+        "extract": {
+          "state": "new",
+          "failure": "invalid_output",
+          "reservation_id": "27febb52-aabd-4e20-b13d-12ef6e8ee0f3"
+        },
+        "tools": {
+          "state": "new",
+          "failure": null,
+          "reservation_id": "a9154bad-cbf5-41d6-bd50-a92941b40bef"
+        }
+      },
+      "field_errors": [
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "details/DEV-13-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "details/DEV-13-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "details/DEV-13-S1/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "details/DEV-13-S1/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "details/DEV-13-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "details/DEV-13-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "details/DEV-13-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "details/DEV-13-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "details/DEV-13-S2/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "details/DEV-13-S2/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "details/DEV-13-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "details/DEV-13-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "net_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "package_count",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-13-packing_list-A",
+          "field": "shipper",
+          "kind": "missing"
+        }
+      ]
+    },
+    {
+      "id": "DEV-14-packing_list-A",
+      "modes": {
+        "extract": {
+          "state": "new",
+          "failure": "invalid_output",
+          "reservation_id": "18a52b96-7d49-46d0-9b76-509efa3dd291"
+        },
+        "tools": {
+          "state": "new",
+          "failure": "model_unavailable",
+          "reservation_id": "5cea3168-1b35-4071-801a-74f390d1395b"
+        }
+      },
+      "field_errors": [
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "details/DEV-14-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "details/DEV-14-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "details/DEV-14-S1/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "details/DEV-14-S1/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "details/DEV-14-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "details/DEV-14-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "details/DEV-14-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "details/DEV-14-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "details/DEV-14-S2/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "details/DEV-14-S2/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "details/DEV-14-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "details/DEV-14-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "net_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "package_count",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-14-packing_list-A",
+          "field": "shipper",
+          "kind": "missing"
+        }
+      ]
+    },
+    {
+      "id": "DEV-15-packing_list-A",
+      "modes": {
+        "extract": {
+          "state": "new",
+          "failure": "invalid_output",
+          "reservation_id": "dbf06093-741a-41f8-b610-e922975c420c"
+        },
+        "tools": {
+          "state": "new",
+          "failure": null,
+          "reservation_id": "02467831-dbb8-448d-ab56-5015ea36fa47"
+        }
+      },
+      "field_errors": [
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "details/DEV-15-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "details/DEV-15-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "details/DEV-15-S1/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "details/DEV-15-S1/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "details/DEV-15-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "details/DEV-15-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "details/DEV-15-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "details/DEV-15-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "details/DEV-15-S2/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "details/DEV-15-S2/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "details/DEV-15-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "details/DEV-15-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "net_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "package_count",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-15-packing_list-A",
+          "field": "shipper",
+          "kind": "missing"
+        }
+      ]
+    },
+    {
+      "id": "DEV-16-packing_list-B",
+      "modes": {
+        "extract": {
+          "state": "new",
+          "failure": "invalid_output",
+          "reservation_id": "f37f7700-b716-47ce-9f56-00599e793ba1"
+        },
+        "tools": {
+          "state": "new",
+          "failure": "model_unavailable",
+          "reservation_id": "1bb9bd90-dc64-4bdb-a787-0141fa143f48"
+        }
+      },
+      "field_errors": [
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "details/DEV-16-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "details/DEV-16-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "details/DEV-16-S1/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "details/DEV-16-S1/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "details/DEV-16-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "details/DEV-16-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "details/DEV-16-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "details/DEV-16-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "details/DEV-16-S2/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "details/DEV-16-S2/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "details/DEV-16-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "details/DEV-16-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "net_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "package_count",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-16-packing_list-B",
+          "field": "shipper",
+          "kind": "missing"
+        }
+      ]
+    },
+    {
+      "id": "DEV-17-packing_list-B",
+      "modes": {
+        "extract": {
+          "state": "new",
+          "failure": "invalid_output",
+          "reservation_id": "f0885205-1b22-44bc-b23d-5efe811e86c6"
+        },
+        "tools": {
+          "state": "new",
+          "failure": "model_unavailable",
+          "reservation_id": "81b24396-808f-4be4-8eb3-0fa59cfe656b"
+        }
+      },
+      "field_errors": [
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "details/DEV-17-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "details/DEV-17-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "details/DEV-17-S1/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "details/DEV-17-S1/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "details/DEV-17-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "details/DEV-17-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "details/DEV-17-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "details/DEV-17-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "details/DEV-17-S2/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "details/DEV-17-S2/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "details/DEV-17-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "details/DEV-17-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "net_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "package_count",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-17-packing_list-B",
+          "field": "shipper",
+          "kind": "missing"
+        }
+      ]
+    },
+    {
+      "id": "DEV-18-packing_list-B",
+      "modes": {
+        "extract": {
+          "state": "new",
+          "failure": "model_unavailable",
+          "reservation_id": "2ba587e8-f59a-492d-acdf-95b989324706"
+        },
+        "tools": {
+          "state": "new",
+          "failure": "model_unavailable",
+          "reservation_id": "bd7d60a4-84e1-477e-a4b1-d2cf83a588d6"
+        }
+      },
+      "field_errors": [
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "details/DEV-18-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "details/DEV-18-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "details/DEV-18-S1/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "details/DEV-18-S1/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "details/DEV-18-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "details/DEV-18-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "details/DEV-18-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "details/DEV-18-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "details/DEV-18-S2/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "details/DEV-18-S2/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "details/DEV-18-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "details/DEV-18-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "net_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "package_count",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-18-packing_list-B",
+          "field": "shipper",
+          "kind": "missing"
+        }
+      ]
+    },
+    {
+      "id": "DEV-19-customs_declaration-A",
+      "modes": {
+        "extract": {
+          "state": "not_dispatched"
+        },
+        "tools": {
+          "state": "not_dispatched"
+        }
+      },
+      "field_errors": [
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "currency",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "details/DEV-19-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "details/DEV-19-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "details/DEV-19-S1/hs_code",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "details/DEV-19-S1/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "details/DEV-19-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "details/DEV-19-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "details/DEV-19-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "details/DEV-19-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "details/DEV-19-S2/hs_code",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "details/DEV-19-S2/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "details/DEV-19-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "details/DEV-19-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "shipper",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "total_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-19-customs_declaration-A",
+          "field": "trade_basis",
+          "kind": "missing"
+        }
+      ]
+    },
+    {
+      "id": "DEV-20-customs_declaration-A",
+      "modes": {
+        "extract": {
+          "state": "not_dispatched"
+        },
+        "tools": {
+          "state": "not_dispatched"
+        }
+      },
+      "field_errors": [
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "currency",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "details/DEV-20-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "details/DEV-20-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "details/DEV-20-S1/hs_code",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "details/DEV-20-S1/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "details/DEV-20-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "details/DEV-20-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "details/DEV-20-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "details/DEV-20-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "details/DEV-20-S2/hs_code",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "details/DEV-20-S2/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "details/DEV-20-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "details/DEV-20-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "shipper",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "total_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-20-customs_declaration-A",
+          "field": "trade_basis",
+          "kind": "missing"
+        }
+      ]
+    },
+    {
+      "id": "DEV-21-customs_declaration-A",
+      "modes": {
+        "extract": {
+          "state": "not_dispatched"
+        },
+        "tools": {
+          "state": "not_dispatched"
+        }
+      },
+      "field_errors": [
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "currency",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "details/DEV-21-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "details/DEV-21-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "details/DEV-21-S1/hs_code",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "details/DEV-21-S1/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "details/DEV-21-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "details/DEV-21-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "details/DEV-21-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "details/DEV-21-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "details/DEV-21-S2/hs_code",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "details/DEV-21-S2/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "details/DEV-21-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "details/DEV-21-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "shipper",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "total_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-21-customs_declaration-A",
+          "field": "trade_basis",
+          "kind": "missing"
+        }
+      ]
+    },
+    {
+      "id": "DEV-22-customs_declaration-B",
+      "modes": {
+        "extract": {
+          "state": "not_dispatched"
+        },
+        "tools": {
+          "state": "not_dispatched"
+        }
+      },
+      "field_errors": [
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "currency",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "details/DEV-22-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "details/DEV-22-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "details/DEV-22-S1/hs_code",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "details/DEV-22-S1/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "details/DEV-22-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "details/DEV-22-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "details/DEV-22-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "details/DEV-22-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "details/DEV-22-S2/hs_code",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "details/DEV-22-S2/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "details/DEV-22-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "details/DEV-22-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "shipper",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "total_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-22-customs_declaration-B",
+          "field": "trade_basis",
+          "kind": "missing"
+        }
+      ]
+    },
+    {
+      "id": "DEV-23-customs_declaration-B",
+      "modes": {
+        "extract": {
+          "state": "not_dispatched"
+        },
+        "tools": {
+          "state": "not_dispatched"
+        }
+      },
+      "field_errors": [
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "currency",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "details/DEV-23-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "details/DEV-23-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "details/DEV-23-S1/hs_code",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "details/DEV-23-S1/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "details/DEV-23-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "details/DEV-23-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "details/DEV-23-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "details/DEV-23-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "details/DEV-23-S2/hs_code",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "details/DEV-23-S2/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "details/DEV-23-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "details/DEV-23-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "shipper",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "total_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-23-customs_declaration-B",
+          "field": "trade_basis",
+          "kind": "missing"
+        }
+      ]
+    },
+    {
+      "id": "DEV-24-customs_declaration-B",
+      "modes": {
+        "extract": {
+          "state": "not_dispatched"
+        },
+        "tools": {
+          "state": "not_dispatched"
+        }
+      },
+      "field_errors": [
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "currency",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "details/DEV-24-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "details/DEV-24-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "details/DEV-24-S1/hs_code",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "details/DEV-24-S1/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "details/DEV-24-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "details/DEV-24-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "details/DEV-24-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "details/DEV-24-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "details/DEV-24-S2/hs_code",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "details/DEV-24-S2/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "details/DEV-24-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "details/DEV-24-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "shipper",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "total_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-24-customs_declaration-B",
+          "field": "trade_basis",
+          "kind": "missing"
+        }
+      ]
+    },
+    {
+      "id": "DEV-25-invoice-A",
+      "modes": {
+        "extract": {
+          "state": "not_dispatched"
+        },
+        "tools": {
+          "state": "not_dispatched"
+        }
+      },
+      "field_errors": [
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "buyer",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "currency",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "details/DEV-25-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "details/DEV-25-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "details/DEV-25-S1/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "details/DEV-25-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "details/DEV-25-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "details/DEV-25-S1/unit_price",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "details/DEV-25-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "details/DEV-25-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "details/DEV-25-S2/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "details/DEV-25-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "details/DEV-25-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "details/DEV-25-S2/unit_price",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "seller",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "total_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-25-invoice-A",
+          "field": "trade_basis",
+          "kind": "missing"
+        }
+      ]
+    },
+    {
+      "id": "DEV-26-invoice-A",
+      "modes": {
+        "extract": {
+          "state": "not_dispatched"
+        },
+        "tools": {
+          "state": "not_dispatched"
+        }
+      },
+      "field_errors": [
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "buyer",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "currency",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "details/DEV-26-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "details/DEV-26-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "details/DEV-26-S1/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "details/DEV-26-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "details/DEV-26-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "details/DEV-26-S1/unit_price",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "details/DEV-26-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "details/DEV-26-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "details/DEV-26-S2/line_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "details/DEV-26-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "details/DEV-26-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "details/DEV-26-S2/unit_price",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "seller",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "total_amount",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-26-invoice-A",
+          "field": "trade_basis",
+          "kind": "missing"
+        }
+      ]
+    },
+    {
+      "id": "DEV-27-packing_list-A",
+      "modes": {
+        "extract": {
+          "state": "not_dispatched"
+        },
+        "tools": {
+          "state": "not_dispatched"
+        }
+      },
+      "field_errors": [
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "details/DEV-27-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "details/DEV-27-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "details/DEV-27-S1/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "details/DEV-27-S1/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "details/DEV-27-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "details/DEV-27-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "details/DEV-27-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "details/DEV-27-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "details/DEV-27-S2/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "details/DEV-27-S2/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "details/DEV-27-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "details/DEV-27-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "net_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "package_count",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-27-packing_list-A",
+          "field": "shipper",
+          "kind": "missing"
+        }
+      ]
+    },
+    {
+      "id": "DEV-28-packing_list-A",
+      "modes": {
+        "extract": {
+          "state": "not_dispatched"
+        },
+        "tools": {
+          "state": "not_dispatched"
+        }
+      },
+      "field_errors": [
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "consignee",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "date",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "details/DEV-28-S1",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "details/DEV-28-S1/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "details/DEV-28-S1/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "details/DEV-28-S1/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "details/DEV-28-S1/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "details/DEV-28-S1/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "details/DEV-28-S2",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "details/DEV-28-S2/description",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "details/DEV-28-S2/package_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "details/DEV-28-S2/packing_quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "details/DEV-28-S2/quantity",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "details/DEV-28-S2/unit",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "document_number",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "gross_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "net_weight",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "package_count",
+          "kind": "missing"
+        },
+        {
+          "id": "DEV-28-packing_list-A",
+          "field": "shipper",
+          "kind": "missing"
+        }
+      ]
+    }
+  ],
+  "transport_summary": {
+    "new_http_responses": 11,
+    "new_no_observed_http_response": 7,
+    "exact_transport_exception_captured": false
+  },
+  "stop_reason": "Positions 34,35,36: three consecutive model_unavailable with no observed HTTP response; no automatic replay"
+}

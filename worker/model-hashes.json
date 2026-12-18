@@ -1,0 +1,17 @@
+{
+  "whl/cls/ch_ppocr_mobile_v2.0_cls_infer/inference.pdiparams": "d1efda1b80e174b4fcb168a035ac96c1af4938892bd86a55f300a6027105d08c",
+  "whl/cls/ch_ppocr_mobile_v2.0_cls_infer/inference.pdiparams.info": "ee0c2eaa4c09814802bf520c01dfdbc1345dc2879dc9e67424d32c7b0ee88e59",
+  "whl/cls/ch_ppocr_mobile_v2.0_cls_infer/inference.pdmodel": "3c4337ec61722a20b1dca2e5bfaffc313c0592bc89ad6e0d45168224186f6683",
+  "whl/det/ch/ch_PP-OCRv4_det_infer/inference.pdiparams": "49ee815e30cff43cb1057d33bf0d94193e4d4f1ae28451cad15b40be830df915",
+  "whl/det/ch/ch_PP-OCRv4_det_infer/inference.pdiparams.info": "4e0f29e5fa476126f9efe0dc69f7ca7be960705ad549385d30c9604193463e69",
+  "whl/det/ch/ch_PP-OCRv4_det_infer/inference.pdmodel": "2ad68ed2768fe6c41166a5bc64680cc9f445390acb6528da449a4db2f7b90e14",
+  "whl/layout/picodet_lcnet_x1_0_fgd_layout_cdla_infer/inference.pdiparams": "f8b201421e2d1b990570366fcad2fc08c336e8ab297558e683b695da7c5aa709",
+  "whl/layout/picodet_lcnet_x1_0_fgd_layout_cdla_infer/inference.pdiparams.info": "800268836d6bf0ddf5b55c271e95fb451006ee23132f72427dd376965ad9e34b",
+  "whl/layout/picodet_lcnet_x1_0_fgd_layout_cdla_infer/inference.pdmodel": "9f542db747466ee2e1767384285cea4e068b777e8b63651805e543285c125ef7",
+  "whl/rec/ch/ch_PP-OCRv4_rec_infer/inference.pdiparams": "a6dbfa63e7ee161688523c954e9e293f77dc24044db81e836ff9c7f103fd191a",
+  "whl/rec/ch/ch_PP-OCRv4_rec_infer/inference.pdiparams.info": "0706cc669bdce382f582c139906076b170b112c51bf32573fe43438025777f12",
+  "whl/rec/ch/ch_PP-OCRv4_rec_infer/inference.pdmodel": "bf78f3898a004615e69c676259d8171bd7ae99000653b41fd72aaa36ae8bd304",
+  "whl/table/ch_ppstructure_mobile_v2.0_SLANet_infer/inference.pdiparams": "9d33d47b174bcb9fb63f94dac54a4d01a974da6d0c56ddb51cf0e38ed43f7a60",
+  "whl/table/ch_ppstructure_mobile_v2.0_SLANet_infer/inference.pdiparams.info": "fbdfa732173af232b0c06092a3a1303710b86b53967fa60ccedbe6317ef174b2",
+  "whl/table/ch_ppstructure_mobile_v2.0_SLANet_infer/inference.pdmodel": "30b0e95a70a75d3a4e42f5a1f3ae4bd3509274b37fca0bc29f2df7679f466003"
+}

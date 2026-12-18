@@ -1,0 +1,90 @@
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${TEST_POSTGRES_PASSWORD:?Set TEST_POSTGRES_PASSWORD in ignored test env}
+    volumes:
+      - test-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d app"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      PROJECT_NAME: "物流测试"
+      SECRET_KEY: ${TEST_SECRET_KEY:?Set TEST_SECRET_KEY in ignored test env}
+      DATABASE_URL: postgresql://postgres:${TEST_POSTGRES_PASSWORD:?Set TEST_POSTGRES_PASSWORD in ignored test env}@db:5432/app
+      FIRST_SUPERUSER: ${TEST_FIRST_SUPERUSER:?Set TEST_FIRST_SUPERUSER}
+      FIRST_SUPERUSER_PASSWORD: ${TEST_FIRST_SUPERUSER_PASSWORD:?Set TEST_FIRST_SUPERUSER_PASSWORD}
+      PYTHONPATH: /app:/app/backend
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/v1/utils/health-check/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    volumes:
+      - test-uploads:/app/uploads
+      - ./backend/app:/app/backend/app:ro
+      - ./backend/tests:/app/backend/tests:ro
+      - ./worker/app:/app/worker/app:ro
+      - ./samples/cases:/app/samples/cases:ro
+      - ./contracts:/app/contracts:ro
+      - ./eval:/app/eval:ro
+      - ./samples/development:/app/samples/development:ro
+      - ./samples/acceptance:/app/samples/acceptance:ro
+      - ./samples/negative:/app/samples/negative:ro
+    command: ["fastapi", "run", "--workers", "1"]
+  worker:
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://ocr_worker:${TEST_WORKER_DB_PASSWORD:?Set TEST_WORKER_DB_PASSWORD}@db:5432/app
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - test-uploads:/app/uploads:ro
+      - test-models:/models
+      - ./worker/app:/app/worker/app:ro
+      - ./worker/tests:/app/worker/tests:ro
+      - ./contracts:/app/contracts:ro
+      - ./samples/development/ocr-smoke:/app/samples/development/ocr-smoke:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    stop_grace_period: 120s
+  worker-tests:
+    extends:
+      service: worker
+    profiles: [tests]
+    user: "0:0"
+    environment:
+      TEST_ADMIN_DATABASE_URL: postgresql://postgres:${TEST_POSTGRES_PASSWORD:?Set TEST_POSTGRES_PASSWORD}@db:5432/app
+    volumes:
+      - test-uploads:/app/uploads
+    command: ["uv", "run", "--frozen", "pytest", "-q", "-p", "no:cacheprovider", "--tb=short"]
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "127.0.0.1:${TEST_FRONTEND_PORT:-18000}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+volumes:
+  test-db-data:
+  test-uploads:
+  test-models:

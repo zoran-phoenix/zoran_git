@@ -1,0 +1,271 @@
+{
+  "version": 2,
+  "split": "acceptance",
+  "synthetic": true,
+  "files": [
+    {
+      "id": "ACC-01-bill_of_lading-A",
+      "path": "files/ACC-01-bill_of_lading-A.pdf",
+      "sha256": "99eaaf76aecb2029e0a457c247f5184b7e521d48cb909a61a04a00052d159a67",
+      "document_type": "bill_of_lading",
+      "format": "pdf",
+      "layout": "A",
+      "negative": false
+    },
+    {
+      "id": "ACC-02-bill_of_lading-A",
+      "path": "files/ACC-02-bill_of_lading-A.jpg",
+      "sha256": "e76e88eae23766f3e160a56d3d0f37ff7381c182004711d0b81f8a23bdb1ff5b",
+      "document_type": "bill_of_lading",
+      "format": "jpg",
+      "layout": "A",
+      "negative": false
+    },
+    {
+      "id": "ACC-03-bill_of_lading-A",
+      "path": "files/ACC-03-bill_of_lading-A.png",
+      "sha256": "85f1be03c2a9252e7df6952e26f0f09c7a0b24a8a0c5c46853e4fd88da663736",
+      "document_type": "bill_of_lading",
+      "format": "png",
+      "layout": "A",
+      "negative": false
+    },
+    {
+      "id": "ACC-04-bill_of_lading-B",
+      "path": "files/ACC-04-bill_of_lading-B.pdf",
+      "sha256": "5ee34adab026a4c1c0848a1c79a768bee6f51b2808c554bb2c8132dc2c3e5d91",
+      "document_type": "bill_of_lading",
+      "format": "pdf",
+      "layout": "B",
+      "negative": false
+    },
+    {
+      "id": "ACC-05-bill_of_lading-B",
+      "path": "files/ACC-05-bill_of_lading-B.jpg",
+      "sha256": "ca032394429048d63b50cc4c7dfb29019bc08597fe46f489965725c57e6d88b2",
+      "document_type": "bill_of_lading",
+      "format": "jpg",
+      "layout": "B",
+      "negative": false
+    },
+    {
+      "id": "ACC-06-bill_of_lading-B",
+      "path": "files/ACC-06-bill_of_lading-B.png",
+      "sha256": "156fd9c615ccfddee24946af0ae374a10fbe962490b425004e7d88508e479da2",
+      "document_type": "bill_of_lading",
+      "format": "png",
+      "layout": "B",
+      "negative": false
+    },
+    {
+      "id": "ACC-07-invoice-A",
+      "path": "files/ACC-07-invoice-A.pdf",
+      "sha256": "ae1bf47a0400af6a1617139277746051a9a3a57f783ecddbe12388c3ea60d5d4",
+      "document_type": "invoice",
+      "format": "pdf",
+      "layout": "A",
+      "negative": false
+    },
+    {
+      "id": "ACC-08-invoice-A",
+      "path": "files/ACC-08-invoice-A.jpg",
+      "sha256": "2ce89f38a379b22a792abeaaa95923d5dbf3c8174df8aa11473ea9cd418ddd16",
+      "document_type": "invoice",
+      "format": "jpg",
+      "layout": "A",
+      "negative": false
+    },
+    {
+      "id": "ACC-09-invoice-A",
+      "path": "files/ACC-09-invoice-A.png",
+      "sha256": "2c0436f2c841f5294672f57e4ac90e29663922ce674b0f4148e182268534772a",
+      "document_type": "invoice",
+      "format": "png",
+      "layout": "A",
+      "negative": false
+    },
+    {
+      "id": "ACC-10-invoice-B",
+      "path": "files/ACC-10-invoice-B.pdf",
+      "sha256": "94fab11948186dbd95b50c6b36ac80b519c53caadbc34afb1376f65d5019d51f",
+      "document_type": "invoice",
+      "format": "pdf",
+      "layout": "B",
+      "negative": false
+    },
+    {
+      "id": "ACC-11-invoice-B",
+      "path": "files/ACC-11-invoice-B.jpg",
+      "sha256": "19076c5b71187b5d4e62fb7226ea947357e88fbf88b07a500458d89454977b7e",
+      "document_type": "invoice",
+      "format": "jpg",
+      "layout": "B",
+      "negative": false
+    },
+    {
+      "id": "ACC-12-invoice-B",
+      "path": "files/ACC-12-invoice-B.png",
+      "sha256": "bc537b62e27d424a588d083c0199b9fe7e54008609250fb18c0aefe3d42a6afe",
+      "document_type": "invoice",
+      "format": "png",
+      "layout": "B",
+      "negative": false
+    },
+    {
+      "id": "ACC-13-packing_list-A",
+      "path": "files/ACC-13-packing_list-A.pdf",
+      "sha256": "6edc7440afc3735f9cd3427d165d37f72fddeda48b571831951127e008dccd54",
+      "document_type": "packing_list",
+      "format": "pdf",
+      "layout": "A",
+      "negative": false
+    },
+    {
+      "id": "ACC-14-packing_list-A",
+      "path": "files/ACC-14-packing_list-A.jpg",
+      "sha256": "ed7c3f4cc0e9ea00f87f56575e9ba62ddbd52df9c20402110c625caa86cc9f9b",
+      "document_type": "packing_list",
+      "format": "jpg",
+      "layout": "A",
+      "negative": false
+    },
+    {
+      "id": "ACC-15-packing_list-A",
+      "path": "files/ACC-15-packing_list-A.png",
+      "sha256": "cc8c7c6d92ac3e1a5fb841000c749c51538d06e5606dd3e32c5b59b35786dd20",
+      "document_type": "packing_list",
+      "format": "png",
+      "layout": "A",
+      "negative": false
+    },
+    {
+      "id": "ACC-16-packing_list-B",
+      "path": "files/ACC-16-packing_list-B.pdf",
+      "sha256": "0af41a6c99923be71501292b85acf25bdffe69e27fb063b9598daedaa5661dd4",
+      "document_type": "packing_list",
+      "format": "pdf",
+      "layout": "B",
+      "negative": false
+    },
+    {
+      "id": "ACC-17-packing_list-B",
+      "path": "files/ACC-17-packing_list-B.jpg",
+      "sha256": "20ea28fa26844e57b443479aaf5dcb4bcf6aae3e55297dd24fb5024167d6183d",
+      "document_type": "packing_list",
+      "format": "jpg",
+      "layout": "B",
+      "negative": false
+    },
+    {
+      "id": "ACC-18-packing_list-B",
+      "path": "files/ACC-18-packing_list-B.png",
+      "sha256": "00b0e7a4525fa954760cf662ec5141d7a673d9af86fde032fee60ec074c376e5",
+      "document_type": "packing_list",
+      "format": "png",
+      "layout": "B",
+      "negative": false
+    },
+    {
+      "id": "ACC-19-customs_declaration-A",
+      "path": "files/ACC-19-customs_declaration-A.pdf",
+      "sha256": "c0056d5007076f85d1a9722a2bed0919461ee984d5da78289bb470e84b208fbf",
+      "document_type": "customs_declaration",
+      "format": "pdf",
+      "layout": "A",
+      "negative": false
+    },
+    {
+      "id": "ACC-20-customs_declaration-A",
+      "path": "files/ACC-20-customs_declaration-A.jpg",
+      "sha256": "9fc7302e8fd2cd750f6cb2013e3034017a671a39607fcec256ba6854436218e2",
+      "document_type": "customs_declaration",
+      "format": "jpg",
+      "layout": "A",
+      "negative": false
+    },
+    {
+      "id": "ACC-21-customs_declaration-A",
+      "path": "files/ACC-21-customs_declaration-A.png",
+      "sha256": "88c898852a09ed8420871036b15b075f7ab08951dbb70ea1c360f95cafed5fd5",
+      "document_type": "customs_declaration",
+      "format": "png",
+      "layout": "A",
+      "negative": false
+    },
+    {
+      "id": "ACC-22-customs_declaration-B",
+      "path": "files/ACC-22-customs_declaration-B.pdf",
+      "sha256": "6a0855fae2adbba1e35a3eaabb05ce4624ab887bc23b2930e2c886c4e83e0669",
+      "document_type": "customs_declaration",
+      "format": "pdf",
+      "layout": "B",
+      "negative": false
+    },
+    {
+      "id": "ACC-23-customs_declaration-B",
+      "path": "files/ACC-23-customs_declaration-B.jpg",
+      "sha256": "4bd517d926fd2911a48727c0d056929bc38408d2aee00e2d6399d38a588c29db",
+      "document_type": "customs_declaration",
+      "format": "jpg",
+      "layout": "B",
+      "negative": false
+    },
+    {
+      "id": "ACC-24-customs_declaration-B",
+      "path": "files/ACC-24-customs_declaration-B.png",
+      "sha256": "42f1b5fceff90ab5a148eb0bfde42d6a1be07e63a87908a7adb3c49eb7d292c6",
+      "document_type": "customs_declaration",
+      "format": "png",
+      "layout": "B",
+      "negative": false
+    },
+    {
+      "id": "ACC-25-invoice-A",
+      "path": "files/ACC-25-invoice-A.xlsx",
+      "sha256": "3589bfc639417e5dfe2c91dd18eb1e4788437639f4bcf392fee6a691b4d3faa0",
+      "document_type": "invoice",
+      "format": "xlsx",
+      "layout": "A",
+      "negative": false
+    },
+    {
+      "id": "ACC-26-invoice-A",
+      "path": "files/ACC-26-invoice-A.xlsx",
+      "sha256": "6d8bf303e1ea9e5d0d8a851e7e4db71abd27366cc53f8fa5b45245c00e1754b6",
+      "document_type": "invoice",
+      "format": "xlsx",
+      "layout": "A",
+      "negative": false
+    },
+    {
+      "id": "ACC-27-packing_list-A",
+      "path": "files/ACC-27-packing_list-A.xlsx",
+      "sha256": "3da1a0134e468c311a7e78cdc8c1b876c817f9b195428ca8bf8299f31b395cfc",
+      "document_type": "packing_list",
+      "format": "xlsx",
+      "layout": "A",
+      "negative": false
+    },
+    {
+      "id": "ACC-28-packing_list-A",
+      "path": "files/ACC-28-packing_list-A.xlsx",
+      "sha256": "ebfdf70b3d2f97c4079f66c50669d2883ce7ebef4f1bb7dfa3426db82652204c",
+      "document_type": "packing_list",
+      "format": "xlsx",
+      "layout": "A",
+      "negative": false
+    }
+  ],
+  "gold": {
+    "path": "gold.json",
+    "sha256": "db48a18f0e3583ca581d2f023dc4401ea3ba75b4c5a9b727c65244ad0a837d7f"
+  },
+  "source_originals": {
+    "path": "source-originals.json",
+    "sha256": "3ea7a8fa475acc5cd2e815c78d2b11f2eace7c26824136c3275450018693c48f"
+  },
+  "task_baselines": {
+    "path": "task-baselines.json",
+    "sha256": "036da1db5ccca6fa5ffc24fbfc62b8efbd0f67a98d013f36fd30f127c05ad033"
+  }
+}

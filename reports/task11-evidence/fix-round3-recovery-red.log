@@ -1,0 +1,24 @@
+   Building app @ file:///app/backend
+      Built app @ file:///app/backend
+Uninstalled 1 package in 0.62ms
+Installed 1 package in 0.45ms
+Bytecode compiled 3635 files in 137ms
+.F                                                                       [100%]
+=================================== FAILURES ===================================
+___ test_eval_cli_executes_full_frozen_plan_with_pg_doubles[recovery_pause] ____
+tests/integration/test_model_boundary.py:760: in test_eval_cli_executes_full_frozen_plan_with_pg_doubles
+    assert recovered["real_model_calls"] == len(rows)
+E   AssertionError: assert 1 == 112
+E    +  where 112 = len([UsageReservation(input_price=Decimal('1.000000000000'), status='settled', output_price=Decimal('2.000000000000'), est...datetime.datetime(2026, 12, 10, 10, 30, 36, 873481, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')), timeout_seconds=60), ...])
+=============================== warnings summary ===============================
+../.venv/lib/python3.14/site-packages/anyio/pytest_plugin.py:14
+  /app/.venv/lib/python3.14/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/integration/test_model_boundary.py::test_eval_cli_executes_full_frozen_plan_with_pg_doubles[recovery_pause]
+1 failed, 1 passed, 59 deselected, 1 warning in 9.14s

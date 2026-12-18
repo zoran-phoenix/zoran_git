@@ -1,0 +1,7 @@
+   Building app @ file:///app/backend
+      Built app @ file:///app/backend
+Uninstalled 1 package in 0.67ms
+Installed 1 package in 0.53ms
+Bytecode compiled 3635 files in 135ms
+
+Expected blocked exit=2; actual=2

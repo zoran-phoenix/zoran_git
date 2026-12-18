@@ -1,0 +1,1519 @@
+{
+  "status": "PARTIAL_OFFLINE",
+  "files": 4,
+  "real_model_calls": 0,
+  "ocr_calls": 0,
+  "scope": "Development XLSX only. PDF/JPG/PNG and full independent acceptance remain pending.",
+  "metrics": {
+    "correct": 76,
+    "denominator": 76,
+    "accuracy": 1.0,
+    "details": {
+      "correct": 48,
+      "denominator": 48,
+      "accuracy": 1.0
+    },
+    "errors": [],
+    "excluded_manual": [],
+    "required_coverage": {
+      "covered": 76,
+      "denominator": 76,
+      "coverage": 1.0
+    },
+    "differences": {
+      "hits": 2,
+      "denominator": 2,
+      "false_positives": 0,
+      "normal_documents": 2,
+      "normal_false_positive_documents": 0
+    },
+    "negative": {
+      "correct": 0,
+      "denominator": 0
+    },
+    "scope": "仅冻结合成输入；非生产识别率。评分输入来源真实性须由真实运行记录证明。",
+    "by_type": {
+      "invoice": {
+        "correct": 38,
+        "denominator": 38,
+        "accuracy": 1.0
+      },
+      "packing_list": {
+        "correct": 38,
+        "denominator": 38,
+        "accuracy": 1.0
+      }
+    },
+    "by_format": {
+      "xlsx": {
+        "correct": 76,
+        "denominator": 76,
+        "accuracy": 1.0
+      }
+    }
+  },
+  "evidence": [
+    {
+      "id": "DEV-25-invoice-A",
+      "sha256": "812fe244609550537da3effc5cea0d5a3a850868e5f1869cc8e185ce4d9c400e",
+      "cells": {
+        "A1": "WM-DOCUMENT:invoice:v1",
+        "A2": "商业发票 Commercial Invoice",
+        "A3": "单号 Document No",
+        "B3": "DEV-INV-0025",
+        "D3": "日期 Date",
+        "E3": "2026/11/25",
+        "A4": "卖方 Seller",
+        "B4": "Synthetic DEV Seller 25",
+        "D4": "买方 Buyer",
+        "E4": "Synthetic DEV Buyer 25",
+        "A5": "币种 Currency",
+        "B5": "USD",
+        "D5": "贸易口径 Basis",
+        "E5": "FOB",
+        "A6": "总额 Total",
+        "B6": "508",
+        "A9": "商品编码 SKU",
+        "B9": "品名 Description",
+        "C9": "单位 Unit",
+        "D9": "数量 Qty",
+        "E9": "单价 Price",
+        "F9": "行金额 Amount",
+        "A10": "DEV-25-S1",
+        "B10": "合成蓝色垫片 DEV Washer 25",
+        "C10": "pcs",
+        "D10": "27",
+        "E10": "7",
+        "F10": "189",
+        "A11": "DEV-25-S2",
+        "B11": "合成白色支架 DEV Bracket 25",
+        "C11": "pcs",
+        "D11": "29",
+        "E11": "11",
+        "F11": "319"
+      },
+      "revision": {
+        "id": "ef84af91-3b2b-4309-a104-1eb734077485",
+        "document_id": "106b10f8-7164-440f-b307-94875c9cbed9",
+        "document_type": "invoice",
+        "document_version": 1,
+        "version": 1,
+        "modified_by": null,
+        "origin": "automatic",
+        "fields": {
+          "document_number": {
+            "raw_value": "DEV-INV-0025",
+            "normalized_value": "DEV-INV-0025",
+            "unit": null,
+            "evidence": {
+              "kind": "cell",
+              "sheet": "单证",
+              "cell": "B3"
+            },
+            "confidence": null
+          },
+          "date": {
+            "raw_value": "2026/11/25",
+            "normalized_value": "2026-11-25",
+            "unit": null,
+            "evidence": {
+              "kind": "cell",
+              "sheet": "单证",
+              "cell": "E3"
+            },
+            "confidence": null
+          },
+          "seller": {
+            "raw_value": "Synthetic DEV Seller 25",
+            "normalized_value": "Synthetic DEV Seller 25",
+            "unit": null,
+            "evidence": {
+              "kind": "cell",
+              "sheet": "单证",
+              "cell": "B4"
+            },
+            "confidence": null
+          },
+          "buyer": {
+            "raw_value": "Synthetic DEV Buyer 25",
+            "normalized_value": "Synthetic DEV Buyer 25",
+            "unit": null,
+            "evidence": {
+              "kind": "cell",
+              "sheet": "单证",
+              "cell": "E4"
+            },
+            "confidence": null
+          },
+          "currency": {
+            "raw_value": "USD",
+            "normalized_value": "USD",
+            "unit": null,
+            "evidence": {
+              "kind": "cell",
+              "sheet": "单证",
+              "cell": "B5"
+            },
+            "confidence": null
+          },
+          "trade_basis": {
+            "raw_value": "FOB",
+            "normalized_value": "FOB",
+            "unit": null,
+            "evidence": {
+              "kind": "cell",
+              "sheet": "单证",
+              "cell": "E5"
+            },
+            "confidence": null
+          },
+          "total_amount": {
+            "raw_value": "508",
+            "normalized_value": "508",
+            "unit": null,
+            "evidence": {
+              "kind": "cell",
+              "sheet": "单证",
+              "cell": "B6"
+            },
+            "confidence": null
+          }
+        },
+        "details": [
+          {
+            "id": "row-10",
+            "fields": {
+              "sku": {
+                "raw_value": "DEV-25-S1",
+                "normalized_value": "DEV-25-S1",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "A10"
+                },
+                "confidence": null
+              },
+              "description": {
+                "raw_value": "合成蓝色垫片 DEV Washer 25",
+                "normalized_value": "合成蓝色垫片 DEV Washer 25",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "B10"
+                },
+                "confidence": null
+              },
+              "unit": {
+                "raw_value": "pcs",
+                "normalized_value": "pcs",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "C10"
+                },
+                "confidence": null
+              },
+              "quantity": {
+                "raw_value": "27",
+                "normalized_value": "27",
+                "unit": "pcs",
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "D10"
+                },
+                "confidence": null
+              },
+              "unit_price": {
+                "raw_value": "7",
+                "normalized_value": "7",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "E10"
+                },
+                "confidence": null
+              },
+              "line_amount": {
+                "raw_value": "189",
+                "normalized_value": "189",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "F10"
+                },
+                "confidence": null
+              }
+            }
+          },
+          {
+            "id": "row-11",
+            "fields": {
+              "sku": {
+                "raw_value": "DEV-25-S2",
+                "normalized_value": "DEV-25-S2",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "A11"
+                },
+                "confidence": null
+              },
+              "description": {
+                "raw_value": "合成白色支架 DEV Bracket 25",
+                "normalized_value": "合成白色支架 DEV Bracket 25",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "B11"
+                },
+                "confidence": null
+              },
+              "unit": {
+                "raw_value": "pcs",
+                "normalized_value": "pcs",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "C11"
+                },
+                "confidence": null
+              },
+              "quantity": {
+                "raw_value": "29",
+                "normalized_value": "29",
+                "unit": "pcs",
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "D11"
+                },
+                "confidence": null
+              },
+              "unit_price": {
+                "raw_value": "11",
+                "normalized_value": "11",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "E11"
+                },
+                "confidence": null
+              },
+              "line_amount": {
+                "raw_value": "319",
+                "normalized_value": "319",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "F11"
+                },
+                "confidence": null
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DEV-26-invoice-A",
+      "sha256": "81dd418dd4496b642b8b33fdec90df03b89ea22a2879df95d46687f9111d7f27",
+      "cells": {
+        "A1": "WM-DOCUMENT:invoice:v1",
+        "A2": "商业发票 Commercial Invoice",
+        "A3": "单号 Document No",
+        "B3": "DEV-INV-0026",
+        "D3": "日期 Date",
+        "E3": "2026/11/26",
+        "A4": "卖方 Seller",
+        "B4": "Synthetic DEV Seller 26",
+        "D4": "买方 Buyer",
+        "E4": "Synthetic DEV Buyer 26",
+        "A5": "币种 Currency",
+        "B5": "USD",
+        "D5": "贸易口径 Basis",
+        "E5": "FOB",
+        "A6": "总额 Total",
+        "B6": "527",
+        "A9": "商品编码 SKU",
+        "B9": "品名 Description",
+        "C9": "单位 Unit",
+        "D9": "数量 Qty",
+        "E9": "单价 Price",
+        "F9": "行金额 Amount",
+        "A10": "DEV-26-S1",
+        "B10": "合成蓝色垫片 DEV Washer 26",
+        "C10": "pcs",
+        "D10": "28",
+        "E10": "7",
+        "F10": "196",
+        "A11": "DEV-26-S2",
+        "B11": "合成白色支架 DEV Bracket 26",
+        "C11": "pcs",
+        "D11": "30",
+        "E11": "11",
+        "F11": "330"
+      },
+      "revision": {
+        "id": "68a6398c-05af-4fbc-996b-504d4a6204de",
+        "document_id": "f0e5a442-29fe-4671-800e-d4c7abcadda9",
+        "document_type": "invoice",
+        "document_version": 1,
+        "version": 1,
+        "modified_by": null,
+        "origin": "automatic",
+        "fields": {
+          "document_number": {
+            "raw_value": "DEV-INV-0026",
+            "normalized_value": "DEV-INV-0026",
+            "unit": null,
+            "evidence": {
+              "kind": "cell",
+              "sheet": "单证",
+              "cell": "B3"
+            },
+            "confidence": null
+          },
+          "date": {
+            "raw_value": "2026/11/26",
+            "normalized_value": "2026-11-26",
+            "unit": null,
+            "evidence": {
+              "kind": "cell",
+              "sheet": "单证",
+              "cell": "E3"
+            },
+            "confidence": null
+          },
+          "seller": {
+            "raw_value": "Synthetic DEV Seller 26",
+            "normalized_value": "Synthetic DEV Seller 26",
+            "unit": null,
+            "evidence": {
+              "kind": "cell",
+              "sheet": "单证",
+              "cell": "B4"
+            },
+            "confidence": null
+          },
+          "buyer": {
+            "raw_value": "Synthetic DEV Buyer 26",
+            "normalized_value": "Synthetic DEV Buyer 26",
+            "unit": null,
+            "evidence": {
+              "kind": "cell",
+              "sheet": "单证",
+              "cell": "E4"
+            },
+            "confidence": null
+          },
+          "currency": {
+            "raw_value": "USD",
+            "normalized_value": "USD",
+            "unit": null,
+            "evidence": {
+              "kind": "cell",
+              "sheet": "单证",
+              "cell": "B5"
+            },
+            "confidence": null
+          },
+          "trade_basis": {
+            "raw_value": "FOB",
+            "normalized_value": "FOB",
+            "unit": null,
+            "evidence": {
+              "kind": "cell",
+              "sheet": "单证",
+              "cell": "E5"
+            },
+            "confidence": null
+          },
+          "total_amount": {
+            "raw_value": "527",
+            "normalized_value": "527",
+            "unit": null,
+            "evidence": {
+              "kind": "cell",
+              "sheet": "单证",
+              "cell": "B6"
+            },
+            "confidence": null
+          }
+        },
+        "details": [
+          {
+            "id": "row-10",
+            "fields": {
+              "sku": {
+                "raw_value": "DEV-26-S1",
+                "normalized_value": "DEV-26-S1",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "A10"
+                },
+                "confidence": null
+              },
+              "description": {
+                "raw_value": "合成蓝色垫片 DEV Washer 26",
+                "normalized_value": "合成蓝色垫片 DEV Washer 26",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "B10"
+                },
+                "confidence": null
+              },
+              "unit": {
+                "raw_value": "pcs",
+                "normalized_value": "pcs",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "C10"
+                },
+                "confidence": null
+              },
+              "quantity": {
+                "raw_value": "28",
+                "normalized_value": "28",
+                "unit": "pcs",
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "D10"
+                },
+                "confidence": null
+              },
+              "unit_price": {
+                "raw_value": "7",
+                "normalized_value": "7",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "E10"
+                },
+                "confidence": null
+              },
+              "line_amount": {
+                "raw_value": "196",
+                "normalized_value": "196",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "F10"
+                },
+                "confidence": null
+              }
+            }
+          },
+          {
+            "id": "row-11",
+            "fields": {
+              "sku": {
+                "raw_value": "DEV-26-S2",
+                "normalized_value": "DEV-26-S2",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "A11"
+                },
+                "confidence": null
+              },
+              "description": {
+                "raw_value": "合成白色支架 DEV Bracket 26",
+                "normalized_value": "合成白色支架 DEV Bracket 26",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "B11"
+                },
+                "confidence": null
+              },
+              "unit": {
+                "raw_value": "pcs",
+                "normalized_value": "pcs",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "C11"
+                },
+                "confidence": null
+              },
+              "quantity": {
+                "raw_value": "30",
+                "normalized_value": "30",
+                "unit": "pcs",
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "D11"
+                },
+                "confidence": null
+              },
+              "unit_price": {
+                "raw_value": "11",
+                "normalized_value": "11",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "E11"
+                },
+                "confidence": null
+              },
+              "line_amount": {
+                "raw_value": "330",
+                "normalized_value": "330",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "F11"
+                },
+                "confidence": null
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DEV-27-packing_list-A",
+      "sha256": "d43e64e15a663e9ec9a0cc6ad7479ebc96ec117c4ff6fef7dbf1d65d99227cd1",
+      "cells": {
+        "A1": "WM-DOCUMENT:packing_list:v1",
+        "A2": "装箱单 Packing List",
+        "A3": "单号 Document No",
+        "B3": "DEV-PAC-0027",
+        "D3": "日期 Date",
+        "E3": "2026/11/27",
+        "A4": "发货人 Shipper",
+        "B4": "Synthetic DEV Shipper 27",
+        "D4": "收货人 Consignee",
+        "E4": "Synthetic DEV Consignee 27",
+        "A5": "箱数 Cartons",
+        "B5": "2",
+        "D5": "毛重 Gross kg",
+        "E5": "37",
+        "A6": "净重 Net kg",
+        "B6": "35",
+        "A9": "商品编码 SKU",
+        "B9": "品名 Description",
+        "C9": "单位 Unit",
+        "D9": "数量 Qty",
+        "E9": "箱号 Pkg",
+        "F9": "装箱数 Packed",
+        "A10": "DEV-27-S1",
+        "B10": "合成蓝色垫片 DEV Washer 27",
+        "C10": "pcs",
+        "D10": "29",
+        "E10": "BOX-1",
+        "F10": "29",
+        "A11": "DEV-27-S2",
+        "B11": "合成白色支架 DEV Bracket 27",
+        "C11": "pcs",
+        "D11": "31",
+        "E11": "BOX-2",
+        "F11": "31"
+      },
+      "revision": {
+        "id": "8c62c873-13b2-410e-9782-3d8b23533b36",
+        "document_id": "c8dc9f2d-6723-4a48-9d08-57c96ac029a6",
+        "document_type": "packing_list",
+        "document_version": 1,
+        "version": 1,
+        "modified_by": null,
+        "origin": "automatic",
+        "fields": {
+          "document_number": {
+            "raw_value": "DEV-PAC-0027",
+            "normalized_value": "DEV-PAC-0027",
+            "unit": null,
+            "evidence": {
+              "kind": "cell",
+              "sheet": "单证",
+              "cell": "B3"
+            },
+            "confidence": null
+          },
+          "date": {
+            "raw_value": "2026/11/27",
+            "normalized_value": "2026-11-27",
+            "unit": null,
+            "evidence": {
+              "kind": "cell",
+              "sheet": "单证",
+              "cell": "E3"
+            },
+            "confidence": null
+          },
+          "shipper": {
+            "raw_value": "Synthetic DEV Shipper 27",
+            "normalized_value": "Synthetic DEV Shipper 27",
+            "unit": null,
+            "evidence": {
+              "kind": "cell",
+              "sheet": "单证",
+              "cell": "B4"
+            },
+            "confidence": null
+          },
+          "consignee": {
+            "raw_value": "Synthetic DEV Consignee 27",
+            "normalized_value": "Synthetic DEV Consignee 27",
+            "unit": null,
+            "evidence": {
+              "kind": "cell",
+              "sheet": "单证",
+              "cell": "E4"
+            },
+            "confidence": null
+          },
+          "package_count": {
+            "raw_value": "2",
+            "normalized_value": "2",
+            "unit": "carton",
+            "evidence": {
+              "kind": "cell",
+              "sheet": "单证",
+              "cell": "B5"
+            },
+            "confidence": null
+          },
+          "gross_weight": {
+            "raw_value": "37",
+            "normalized_value": "37",
+            "unit": "kg",
+            "evidence": {
+              "kind": "cell",
+              "sheet": "单证",
+              "cell": "E5"
+            },
+            "confidence": null
+          },
+          "net_weight": {
+            "raw_value": "35",
+            "normalized_value": "35",
+            "unit": "kg",
+            "evidence": {
+              "kind": "cell",
+              "sheet": "单证",
+              "cell": "B6"
+            },
+            "confidence": null
+          }
+        },
+        "details": [
+          {
+            "id": "row-10",
+            "fields": {
+              "sku": {
+                "raw_value": "DEV-27-S1",
+                "normalized_value": "DEV-27-S1",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "A10"
+                },
+                "confidence": null
+              },
+              "description": {
+                "raw_value": "合成蓝色垫片 DEV Washer 27",
+                "normalized_value": "合成蓝色垫片 DEV Washer 27",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "B10"
+                },
+                "confidence": null
+              },
+              "unit": {
+                "raw_value": "pcs",
+                "normalized_value": "pcs",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "C10"
+                },
+                "confidence": null
+              },
+              "quantity": {
+                "raw_value": "29",
+                "normalized_value": "29",
+                "unit": "pcs",
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "D10"
+                },
+                "confidence": null
+              },
+              "package_number": {
+                "raw_value": "BOX-1",
+                "normalized_value": "BOX-1",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "E10"
+                },
+                "confidence": null
+              },
+              "packing_quantity": {
+                "raw_value": "29",
+                "normalized_value": "29",
+                "unit": "pcs",
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "F10"
+                },
+                "confidence": null
+              }
+            }
+          },
+          {
+            "id": "row-11",
+            "fields": {
+              "sku": {
+                "raw_value": "DEV-27-S2",
+                "normalized_value": "DEV-27-S2",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "A11"
+                },
+                "confidence": null
+              },
+              "description": {
+                "raw_value": "合成白色支架 DEV Bracket 27",
+                "normalized_value": "合成白色支架 DEV Bracket 27",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "B11"
+                },
+                "confidence": null
+              },
+              "unit": {
+                "raw_value": "pcs",
+                "normalized_value": "pcs",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "C11"
+                },
+                "confidence": null
+              },
+              "quantity": {
+                "raw_value": "31",
+                "normalized_value": "31",
+                "unit": "pcs",
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "D11"
+                },
+                "confidence": null
+              },
+              "package_number": {
+                "raw_value": "BOX-2",
+                "normalized_value": "BOX-2",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "E11"
+                },
+                "confidence": null
+              },
+              "packing_quantity": {
+                "raw_value": "31",
+                "normalized_value": "31",
+                "unit": "pcs",
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "F11"
+                },
+                "confidence": null
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DEV-28-packing_list-A",
+      "sha256": "8d046d1361f634d2af6098d7283fb6bc6d1186befcd43c053fea6a631e5da34f",
+      "cells": {
+        "A1": "WM-DOCUMENT:packing_list:v1",
+        "A2": "装箱单 Packing List",
+        "A3": "单号 Document No",
+        "B3": "DEV-PAC-0028",
+        "D3": "日期 Date",
+        "E3": "2026/11/28",
+        "A4": "发货人 Shipper",
+        "B4": "Synthetic DEV Shipper 28",
+        "D4": "收货人 Consignee",
+        "E4": "Synthetic DEV Consignee 28",
+        "A5": "箱数 Cartons",
+        "B5": "2",
+        "D5": "毛重 Gross kg",
+        "E5": "38",
+        "A6": "净重 Net kg",
+        "B6": "36",
+        "A9": "商品编码 SKU",
+        "B9": "品名 Description",
+        "C9": "单位 Unit",
+        "D9": "数量 Qty",
+        "E9": "箱号 Pkg",
+        "F9": "装箱数 Packed",
+        "A10": "DEV-28-S1",
+        "B10": "合成蓝色垫片 DEV Washer 28",
+        "C10": "pcs",
+        "D10": "30",
+        "E10": "BOX-1",
+        "F10": "31",
+        "A11": "DEV-28-S2",
+        "B11": "合成白色支架 DEV Bracket 28",
+        "C11": "pcs",
+        "D11": "32",
+        "E11": "BOX-2",
+        "F11": "32"
+      },
+      "revision": {
+        "id": "e4f36a90-f33f-4a72-a455-cc29831fee0f",
+        "document_id": "732d76da-7d6e-4688-b5c5-2ca613075cb0",
+        "document_type": "packing_list",
+        "document_version": 1,
+        "version": 1,
+        "modified_by": null,
+        "origin": "automatic",
+        "fields": {
+          "document_number": {
+            "raw_value": "DEV-PAC-0028",
+            "normalized_value": "DEV-PAC-0028",
+            "unit": null,
+            "evidence": {
+              "kind": "cell",
+              "sheet": "单证",
+              "cell": "B3"
+            },
+            "confidence": null
+          },
+          "date": {
+            "raw_value": "2026/11/28",
+            "normalized_value": "2026-11-28",
+            "unit": null,
+            "evidence": {
+              "kind": "cell",
+              "sheet": "单证",
+              "cell": "E3"
+            },
+            "confidence": null
+          },
+          "shipper": {
+            "raw_value": "Synthetic DEV Shipper 28",
+            "normalized_value": "Synthetic DEV Shipper 28",
+            "unit": null,
+            "evidence": {
+              "kind": "cell",
+              "sheet": "单证",
+              "cell": "B4"
+            },
+            "confidence": null
+          },
+          "consignee": {
+            "raw_value": "Synthetic DEV Consignee 28",
+            "normalized_value": "Synthetic DEV Consignee 28",
+            "unit": null,
+            "evidence": {
+              "kind": "cell",
+              "sheet": "单证",
+              "cell": "E4"
+            },
+            "confidence": null
+          },
+          "package_count": {
+            "raw_value": "2",
+            "normalized_value": "2",
+            "unit": "carton",
+            "evidence": {
+              "kind": "cell",
+              "sheet": "单证",
+              "cell": "B5"
+            },
+            "confidence": null
+          },
+          "gross_weight": {
+            "raw_value": "38",
+            "normalized_value": "38",
+            "unit": "kg",
+            "evidence": {
+              "kind": "cell",
+              "sheet": "单证",
+              "cell": "E5"
+            },
+            "confidence": null
+          },
+          "net_weight": {
+            "raw_value": "36",
+            "normalized_value": "36",
+            "unit": "kg",
+            "evidence": {
+              "kind": "cell",
+              "sheet": "单证",
+              "cell": "B6"
+            },
+            "confidence": null
+          }
+        },
+        "details": [
+          {
+            "id": "row-10",
+            "fields": {
+              "sku": {
+                "raw_value": "DEV-28-S1",
+                "normalized_value": "DEV-28-S1",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "A10"
+                },
+                "confidence": null
+              },
+              "description": {
+                "raw_value": "合成蓝色垫片 DEV Washer 28",
+                "normalized_value": "合成蓝色垫片 DEV Washer 28",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "B10"
+                },
+                "confidence": null
+              },
+              "unit": {
+                "raw_value": "pcs",
+                "normalized_value": "pcs",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "C10"
+                },
+                "confidence": null
+              },
+              "quantity": {
+                "raw_value": "30",
+                "normalized_value": "30",
+                "unit": "pcs",
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "D10"
+                },
+                "confidence": null
+              },
+              "package_number": {
+                "raw_value": "BOX-1",
+                "normalized_value": "BOX-1",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "E10"
+                },
+                "confidence": null
+              },
+              "packing_quantity": {
+                "raw_value": "31",
+                "normalized_value": "31",
+                "unit": "pcs",
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "F10"
+                },
+                "confidence": null
+              }
+            }
+          },
+          {
+            "id": "row-11",
+            "fields": {
+              "sku": {
+                "raw_value": "DEV-28-S2",
+                "normalized_value": "DEV-28-S2",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "A11"
+                },
+                "confidence": null
+              },
+              "description": {
+                "raw_value": "合成白色支架 DEV Bracket 28",
+                "normalized_value": "合成白色支架 DEV Bracket 28",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "B11"
+                },
+                "confidence": null
+              },
+              "unit": {
+                "raw_value": "pcs",
+                "normalized_value": "pcs",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "C11"
+                },
+                "confidence": null
+              },
+              "quantity": {
+                "raw_value": "32",
+                "normalized_value": "32",
+                "unit": "pcs",
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "D11"
+                },
+                "confidence": null
+              },
+              "package_number": {
+                "raw_value": "BOX-2",
+                "normalized_value": "BOX-2",
+                "unit": null,
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "E11"
+                },
+                "confidence": null
+              },
+              "packing_quantity": {
+                "raw_value": "32",
+                "normalized_value": "32",
+                "unit": "pcs",
+                "evidence": {
+                  "kind": "cell",
+                  "sheet": "单证",
+                  "cell": "F11"
+                },
+                "confidence": null
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "predictions": [
+    {
+      "id": "DEV-25-invoice-A",
+      "origin": "automatic",
+      "status": "succeeded",
+      "fields": {
+        "document_number": {
+          "value": "DEV-INV-0025",
+          "unit": null
+        },
+        "date": {
+          "value": "2026/11/25",
+          "unit": null
+        },
+        "seller": {
+          "value": "Synthetic DEV Seller 25",
+          "unit": null
+        },
+        "buyer": {
+          "value": "Synthetic DEV Buyer 25",
+          "unit": null
+        },
+        "currency": {
+          "value": "USD",
+          "unit": null
+        },
+        "trade_basis": {
+          "value": "FOB",
+          "unit": null
+        },
+        "total_amount": {
+          "value": "508",
+          "unit": null
+        }
+      },
+      "details": [
+        {
+          "sku": "DEV-25-S1",
+          "fields": {
+            "description": {
+              "value": "合成蓝色垫片 DEV Washer 25",
+              "unit": null
+            },
+            "unit": {
+              "value": "pcs",
+              "unit": null
+            },
+            "quantity": {
+              "value": "27",
+              "unit": "pcs"
+            },
+            "unit_price": {
+              "value": "7",
+              "unit": null
+            },
+            "line_amount": {
+              "value": "189",
+              "unit": null
+            }
+          }
+        },
+        {
+          "sku": "DEV-25-S2",
+          "fields": {
+            "description": {
+              "value": "合成白色支架 DEV Bracket 25",
+              "unit": null
+            },
+            "unit": {
+              "value": "pcs",
+              "unit": null
+            },
+            "quantity": {
+              "value": "29",
+              "unit": "pcs"
+            },
+            "unit_price": {
+              "value": "11",
+              "unit": null
+            },
+            "line_amount": {
+              "value": "319",
+              "unit": null
+            }
+          }
+        }
+      ],
+      "findings": [
+        {
+          "rule": "invoice_arithmetic",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "DEV-26-invoice-A",
+      "origin": "automatic",
+      "status": "succeeded",
+      "fields": {
+        "document_number": {
+          "value": "DEV-INV-0026",
+          "unit": null
+        },
+        "date": {
+          "value": "2026/11/26",
+          "unit": null
+        },
+        "seller": {
+          "value": "Synthetic DEV Seller 26",
+          "unit": null
+        },
+        "buyer": {
+          "value": "Synthetic DEV Buyer 26",
+          "unit": null
+        },
+        "currency": {
+          "value": "USD",
+          "unit": null
+        },
+        "trade_basis": {
+          "value": "FOB",
+          "unit": null
+        },
+        "total_amount": {
+          "value": "527",
+          "unit": null
+        }
+      },
+      "details": [
+        {
+          "sku": "DEV-26-S1",
+          "fields": {
+            "description": {
+              "value": "合成蓝色垫片 DEV Washer 26",
+              "unit": null
+            },
+            "unit": {
+              "value": "pcs",
+              "unit": null
+            },
+            "quantity": {
+              "value": "28",
+              "unit": "pcs"
+            },
+            "unit_price": {
+              "value": "7",
+              "unit": null
+            },
+            "line_amount": {
+              "value": "196",
+              "unit": null
+            }
+          }
+        },
+        {
+          "sku": "DEV-26-S2",
+          "fields": {
+            "description": {
+              "value": "合成白色支架 DEV Bracket 26",
+              "unit": null
+            },
+            "unit": {
+              "value": "pcs",
+              "unit": null
+            },
+            "quantity": {
+              "value": "30",
+              "unit": "pcs"
+            },
+            "unit_price": {
+              "value": "11",
+              "unit": null
+            },
+            "line_amount": {
+              "value": "330",
+              "unit": null
+            }
+          }
+        }
+      ],
+      "findings": [
+        {
+          "rule": "invoice_arithmetic",
+          "status": "difference"
+        }
+      ]
+    },
+    {
+      "id": "DEV-27-packing_list-A",
+      "origin": "automatic",
+      "status": "succeeded",
+      "fields": {
+        "document_number": {
+          "value": "DEV-PAC-0027",
+          "unit": null
+        },
+        "date": {
+          "value": "2026/11/27",
+          "unit": null
+        },
+        "shipper": {
+          "value": "Synthetic DEV Shipper 27",
+          "unit": null
+        },
+        "consignee": {
+          "value": "Synthetic DEV Consignee 27",
+          "unit": null
+        },
+        "package_count": {
+          "value": "2",
+          "unit": "carton"
+        },
+        "gross_weight": {
+          "value": "37",
+          "unit": "kg"
+        },
+        "net_weight": {
+          "value": "35",
+          "unit": "kg"
+        }
+      },
+      "details": [
+        {
+          "sku": "DEV-27-S1",
+          "fields": {
+            "description": {
+              "value": "合成蓝色垫片 DEV Washer 27",
+              "unit": null
+            },
+            "unit": {
+              "value": "pcs",
+              "unit": null
+            },
+            "quantity": {
+              "value": "29",
+              "unit": "pcs"
+            },
+            "package_number": {
+              "value": "BOX-1",
+              "unit": null
+            },
+            "packing_quantity": {
+              "value": "29",
+              "unit": "pcs"
+            }
+          }
+        },
+        {
+          "sku": "DEV-27-S2",
+          "fields": {
+            "description": {
+              "value": "合成白色支架 DEV Bracket 27",
+              "unit": null
+            },
+            "unit": {
+              "value": "pcs",
+              "unit": null
+            },
+            "quantity": {
+              "value": "31",
+              "unit": "pcs"
+            },
+            "package_number": {
+              "value": "BOX-2",
+              "unit": null
+            },
+            "packing_quantity": {
+              "value": "31",
+              "unit": "pcs"
+            }
+          }
+        }
+      ],
+      "findings": [
+        {
+          "rule": "packing_balance",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "DEV-28-packing_list-A",
+      "origin": "automatic",
+      "status": "succeeded",
+      "fields": {
+        "document_number": {
+          "value": "DEV-PAC-0028",
+          "unit": null
+        },
+        "date": {
+          "value": "2026/11/28",
+          "unit": null
+        },
+        "shipper": {
+          "value": "Synthetic DEV Shipper 28",
+          "unit": null
+        },
+        "consignee": {
+          "value": "Synthetic DEV Consignee 28",
+          "unit": null
+        },
+        "package_count": {
+          "value": "2",
+          "unit": "carton"
+        },
+        "gross_weight": {
+          "value": "38",
+          "unit": "kg"
+        },
+        "net_weight": {
+          "value": "36",
+          "unit": "kg"
+        }
+      },
+      "details": [
+        {
+          "sku": "DEV-28-S1",
+          "fields": {
+            "description": {
+              "value": "合成蓝色垫片 DEV Washer 28",
+              "unit": null
+            },
+            "unit": {
+              "value": "pcs",
+              "unit": null
+            },
+            "quantity": {
+              "value": "30",
+              "unit": "pcs"
+            },
+            "package_number": {
+              "value": "BOX-1",
+              "unit": null
+            },
+            "packing_quantity": {
+              "value": "31",
+              "unit": "pcs"
+            }
+          }
+        },
+        {
+          "sku": "DEV-28-S2",
+          "fields": {
+            "description": {
+              "value": "合成白色支架 DEV Bracket 28",
+              "unit": null
+            },
+            "unit": {
+              "value": "pcs",
+              "unit": null
+            },
+            "quantity": {
+              "value": "32",
+              "unit": "pcs"
+            },
+            "package_number": {
+              "value": "BOX-2",
+              "unit": null
+            },
+            "packing_quantity": {
+              "value": "32",
+              "unit": "pcs"
+            }
+          }
+        }
+      ],
+      "findings": [
+        {
+          "rule": "packing_balance",
+          "status": "difference"
+        }
+      ]
+    }
+  ]
+}

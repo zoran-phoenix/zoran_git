@@ -1,0 +1,2488 @@
+[
+  {
+    "id": "ACC-01-bill_of_lading-A",
+    "document_type": "bill_of_lading",
+    "format": "pdf",
+    "layout": "A",
+    "fields": {
+      "document_number": {
+        "value": "ACC-BIL-0101"
+      },
+      "date": {
+        "value": "2026-12-01"
+      },
+      "shipper": {
+        "value": "Synthetic ACC Shipper 101"
+      },
+      "consignee": {
+        "value": "Synthetic ACC Consignee 101"
+      },
+      "port_of_loading": {
+        "value": "SYNTHETIC NINGBO PORT"
+      },
+      "port_of_discharge": {
+        "value": "SYNTHETIC OAK PORT"
+      },
+      "package_count": {
+        "value": "2",
+        "unit": "carton"
+      },
+      "gross_weight": {
+        "value": "111",
+        "unit": "kg"
+      },
+      "container_number": {
+        "value": "SYNTH-ACC-101"
+      }
+    },
+    "details": [],
+    "required": [
+      "document_number",
+      "shipper",
+      "consignee",
+      "port_of_loading",
+      "port_of_discharge",
+      "package_count",
+      "gross_weight",
+      "container_number"
+    ],
+    "differences": [],
+    "negative": false
+  },
+  {
+    "id": "ACC-02-bill_of_lading-A",
+    "document_type": "bill_of_lading",
+    "format": "jpg",
+    "layout": "A",
+    "fields": {
+      "document_number": {
+        "value": "ACC-BIL-0102"
+      },
+      "date": {
+        "value": "2026-12-02"
+      },
+      "shipper": {
+        "value": "Synthetic ACC Shipper 102"
+      },
+      "consignee": {
+        "value": "Synthetic ACC Consignee 102"
+      },
+      "port_of_loading": {
+        "value": "SYNTHETIC NINGBO PORT"
+      },
+      "port_of_discharge": {
+        "value": "SYNTHETIC OAK PORT"
+      },
+      "package_count": {
+        "value": "2",
+        "unit": "carton"
+      },
+      "gross_weight": {
+        "value": "112",
+        "unit": "kg"
+      },
+      "container_number": {
+        "value": "SYNTH-ACC-102"
+      }
+    },
+    "details": [],
+    "required": [
+      "document_number",
+      "shipper",
+      "consignee",
+      "port_of_loading",
+      "port_of_discharge",
+      "package_count",
+      "gross_weight",
+      "container_number"
+    ],
+    "differences": [],
+    "negative": false
+  },
+  {
+    "id": "ACC-03-bill_of_lading-A",
+    "document_type": "bill_of_lading",
+    "format": "png",
+    "layout": "A",
+    "fields": {
+      "document_number": {
+        "value": "ACC-BIL-0103"
+      },
+      "date": {
+        "value": "2026-12-03"
+      },
+      "shipper": {
+        "value": "Synthetic ACC Shipper 103"
+      },
+      "consignee": {
+        "value": "Synthetic ACC Consignee 103"
+      },
+      "port_of_loading": {
+        "value": "SYNTHETIC NINGBO PORT"
+      },
+      "port_of_discharge": {
+        "value": "SYNTHETIC OAK PORT"
+      },
+      "package_count": {
+        "value": "2",
+        "unit": "carton"
+      },
+      "gross_weight": {
+        "value": "113",
+        "unit": "kg"
+      },
+      "container_number": {
+        "value": "SYNTH-ACC-103"
+      }
+    },
+    "details": [],
+    "required": [
+      "document_number",
+      "shipper",
+      "consignee",
+      "port_of_loading",
+      "port_of_discharge",
+      "package_count",
+      "gross_weight",
+      "container_number"
+    ],
+    "differences": [],
+    "negative": false
+  },
+  {
+    "id": "ACC-04-bill_of_lading-B",
+    "document_type": "bill_of_lading",
+    "format": "pdf",
+    "layout": "B",
+    "fields": {
+      "document_number": {
+        "value": "ACC-BIL-0104"
+      },
+      "date": {
+        "value": "2026-12-04"
+      },
+      "shipper": {
+        "value": "Synthetic ACC Shipper 104"
+      },
+      "consignee": {
+        "value": "Synthetic ACC Consignee 104"
+      },
+      "port_of_loading": {
+        "value": "SYNTHETIC NINGBO PORT"
+      },
+      "port_of_discharge": {
+        "value": "SYNTHETIC OAK PORT"
+      },
+      "package_count": {
+        "value": "2",
+        "unit": "carton"
+      },
+      "gross_weight": {
+        "value": "114",
+        "unit": "kg"
+      },
+      "container_number": {
+        "value": "SYNTH-ACC-104"
+      }
+    },
+    "details": [],
+    "required": [
+      "document_number",
+      "shipper",
+      "consignee",
+      "port_of_loading",
+      "port_of_discharge",
+      "package_count",
+      "gross_weight",
+      "container_number"
+    ],
+    "differences": [],
+    "negative": false
+  },
+  {
+    "id": "ACC-05-bill_of_lading-B",
+    "document_type": "bill_of_lading",
+    "format": "jpg",
+    "layout": "B",
+    "fields": {
+      "document_number": {
+        "value": "ACC-BIL-0105"
+      },
+      "date": {
+        "value": "2026-12-05"
+      },
+      "shipper": {
+        "value": "Synthetic ACC Shipper 105"
+      },
+      "consignee": {
+        "value": "Synthetic ACC Consignee 105"
+      },
+      "port_of_loading": {
+        "value": "SYNTHETIC NINGBO PORT"
+      },
+      "port_of_discharge": {
+        "value": "SYNTHETIC OAK PORT"
+      },
+      "package_count": {
+        "value": "2",
+        "unit": "carton"
+      },
+      "gross_weight": {
+        "value": "115",
+        "unit": "kg"
+      },
+      "container_number": {
+        "value": "SYNTH-ACC-105"
+      }
+    },
+    "details": [],
+    "required": [
+      "document_number",
+      "shipper",
+      "consignee",
+      "port_of_loading",
+      "port_of_discharge",
+      "package_count",
+      "gross_weight",
+      "container_number"
+    ],
+    "differences": [],
+    "negative": false
+  },
+  {
+    "id": "ACC-06-bill_of_lading-B",
+    "document_type": "bill_of_lading",
+    "format": "png",
+    "layout": "B",
+    "fields": {
+      "document_number": {
+        "value": "ACC-BIL-0106"
+      },
+      "date": {
+        "value": "2026-12-06"
+      },
+      "shipper": {
+        "value": "Synthetic ACC Shipper 106"
+      },
+      "consignee": {
+        "value": "Synthetic ACC Consignee 106"
+      },
+      "port_of_loading": {
+        "value": "SYNTHETIC NINGBO PORT"
+      },
+      "port_of_discharge": {
+        "value": "SYNTHETIC OAK PORT"
+      },
+      "package_count": {
+        "value": "2",
+        "unit": "carton"
+      },
+      "gross_weight": {
+        "value": "116",
+        "unit": "kg"
+      },
+      "container_number": {
+        "value": "SYNTH-ACC-106"
+      }
+    },
+    "details": [],
+    "required": [
+      "document_number",
+      "shipper",
+      "consignee",
+      "port_of_loading",
+      "port_of_discharge",
+      "package_count",
+      "gross_weight",
+      "container_number"
+    ],
+    "differences": [],
+    "negative": false
+  },
+  {
+    "id": "ACC-07-invoice-A",
+    "document_type": "invoice",
+    "format": "pdf",
+    "layout": "A",
+    "fields": {
+      "document_number": {
+        "value": "ACC-INV-0107"
+      },
+      "date": {
+        "value": "2026-12-07"
+      },
+      "seller": {
+        "value": "Synthetic ACC Seller 107"
+      },
+      "buyer": {
+        "value": "Synthetic ACC Buyer 107"
+      },
+      "currency": {
+        "value": "USD"
+      },
+      "trade_basis": {
+        "value": "FOB"
+      },
+      "total_amount": {
+        "value": "3304"
+      }
+    },
+    "details": [
+      {
+        "sku": "ACC-107-S1",
+        "fields": {
+          "description": {
+            "value": "合成蓝色垫片 ACC Washer 7"
+          },
+          "quantity": {
+            "value": "109",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "line_amount": {
+            "value": "1417"
+          },
+          "unit_price": {
+            "value": "13"
+          }
+        }
+      },
+      {
+        "sku": "ACC-107-S2",
+        "fields": {
+          "description": {
+            "value": "合成白色支架 ACC Bracket 7"
+          },
+          "quantity": {
+            "value": "111",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "line_amount": {
+            "value": "1887"
+          },
+          "unit_price": {
+            "value": "17"
+          }
+        }
+      }
+    ],
+    "required": [
+      "document_number",
+      "date",
+      "seller",
+      "buyer",
+      "currency",
+      "trade_basis",
+      "total_amount",
+      "details/ACC-107-S1/description",
+      "details/ACC-107-S1/quantity",
+      "details/ACC-107-S1/unit",
+      "details/ACC-107-S1/line_amount",
+      "details/ACC-107-S1/unit_price",
+      "details/ACC-107-S2/description",
+      "details/ACC-107-S2/quantity",
+      "details/ACC-107-S2/unit",
+      "details/ACC-107-S2/line_amount",
+      "details/ACC-107-S2/unit_price",
+      "details/ACC-107-S1",
+      "details/ACC-107-S2"
+    ],
+    "differences": [],
+    "negative": false
+  },
+  {
+    "id": "ACC-08-invoice-A",
+    "document_type": "invoice",
+    "format": "jpg",
+    "layout": "A",
+    "fields": {
+      "document_number": {
+        "value": "ACC-INV-0108"
+      },
+      "date": {
+        "value": "2026-12-08"
+      },
+      "seller": {
+        "value": "Synthetic ACC Seller 108"
+      },
+      "buyer": {
+        "value": "Synthetic ACC Buyer 108"
+      },
+      "currency": {
+        "value": "USD"
+      },
+      "trade_basis": {
+        "value": "FOB"
+      },
+      "total_amount": {
+        "value": "3334"
+      }
+    },
+    "details": [
+      {
+        "sku": "ACC-108-S1",
+        "fields": {
+          "description": {
+            "value": "合成蓝色垫片 ACC Washer 8"
+          },
+          "quantity": {
+            "value": "110",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "line_amount": {
+            "value": "1430"
+          },
+          "unit_price": {
+            "value": "13"
+          }
+        }
+      },
+      {
+        "sku": "ACC-108-S2",
+        "fields": {
+          "description": {
+            "value": "合成白色支架 ACC Bracket 8"
+          },
+          "quantity": {
+            "value": "112",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "line_amount": {
+            "value": "1904"
+          },
+          "unit_price": {
+            "value": "17"
+          }
+        }
+      }
+    ],
+    "required": [
+      "document_number",
+      "date",
+      "seller",
+      "buyer",
+      "currency",
+      "trade_basis",
+      "total_amount",
+      "details/ACC-108-S1/description",
+      "details/ACC-108-S1/quantity",
+      "details/ACC-108-S1/unit",
+      "details/ACC-108-S1/line_amount",
+      "details/ACC-108-S1/unit_price",
+      "details/ACC-108-S2/description",
+      "details/ACC-108-S2/quantity",
+      "details/ACC-108-S2/unit",
+      "details/ACC-108-S2/line_amount",
+      "details/ACC-108-S2/unit_price",
+      "details/ACC-108-S1",
+      "details/ACC-108-S2"
+    ],
+    "differences": [],
+    "negative": false
+  },
+  {
+    "id": "ACC-09-invoice-A",
+    "document_type": "invoice",
+    "format": "png",
+    "layout": "A",
+    "fields": {
+      "document_number": {
+        "value": "ACC-INV-0109"
+      },
+      "date": {
+        "value": "2026-12-09"
+      },
+      "seller": {
+        "value": "Synthetic ACC Seller 109"
+      },
+      "buyer": {
+        "value": "Synthetic ACC Buyer 109"
+      },
+      "currency": {
+        "value": "USD"
+      },
+      "trade_basis": {
+        "value": "FOB"
+      },
+      "total_amount": {
+        "value": "3364"
+      }
+    },
+    "details": [
+      {
+        "sku": "ACC-109-S1",
+        "fields": {
+          "description": {
+            "value": "合成蓝色垫片 ACC Washer 9"
+          },
+          "quantity": {
+            "value": "111",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "line_amount": {
+            "value": "1443"
+          },
+          "unit_price": {
+            "value": "13"
+          }
+        }
+      },
+      {
+        "sku": "ACC-109-S2",
+        "fields": {
+          "description": {
+            "value": "合成白色支架 ACC Bracket 9"
+          },
+          "quantity": {
+            "value": "113",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "line_amount": {
+            "value": "1921"
+          },
+          "unit_price": {
+            "value": "17"
+          }
+        }
+      }
+    ],
+    "required": [
+      "document_number",
+      "date",
+      "seller",
+      "buyer",
+      "currency",
+      "trade_basis",
+      "total_amount",
+      "details/ACC-109-S1/description",
+      "details/ACC-109-S1/quantity",
+      "details/ACC-109-S1/unit",
+      "details/ACC-109-S1/line_amount",
+      "details/ACC-109-S1/unit_price",
+      "details/ACC-109-S2/description",
+      "details/ACC-109-S2/quantity",
+      "details/ACC-109-S2/unit",
+      "details/ACC-109-S2/line_amount",
+      "details/ACC-109-S2/unit_price",
+      "details/ACC-109-S1",
+      "details/ACC-109-S2"
+    ],
+    "differences": [],
+    "negative": false
+  },
+  {
+    "id": "ACC-10-invoice-B",
+    "document_type": "invoice",
+    "format": "pdf",
+    "layout": "B",
+    "fields": {
+      "document_number": {
+        "value": "ACC-INV-0110"
+      },
+      "date": {
+        "value": "2026-12-10"
+      },
+      "seller": {
+        "value": "Synthetic ACC Seller 110"
+      },
+      "buyer": {
+        "value": "Synthetic ACC Buyer 110"
+      },
+      "currency": {
+        "value": "USD"
+      },
+      "trade_basis": {
+        "value": "FOB"
+      },
+      "total_amount": {
+        "value": "3394"
+      }
+    },
+    "details": [
+      {
+        "sku": "ACC-110-S1",
+        "fields": {
+          "description": {
+            "value": "合成蓝色垫片 ACC Washer 10"
+          },
+          "quantity": {
+            "value": "112",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "line_amount": {
+            "value": "1456"
+          },
+          "unit_price": {
+            "value": "13"
+          }
+        }
+      },
+      {
+        "sku": "ACC-110-S2",
+        "fields": {
+          "description": {
+            "value": "合成白色支架 ACC Bracket 10"
+          },
+          "quantity": {
+            "value": "114",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "line_amount": {
+            "value": "1938"
+          },
+          "unit_price": {
+            "value": "17"
+          }
+        }
+      }
+    ],
+    "required": [
+      "document_number",
+      "date",
+      "seller",
+      "buyer",
+      "currency",
+      "trade_basis",
+      "total_amount",
+      "details/ACC-110-S1/description",
+      "details/ACC-110-S1/quantity",
+      "details/ACC-110-S1/unit",
+      "details/ACC-110-S1/line_amount",
+      "details/ACC-110-S1/unit_price",
+      "details/ACC-110-S2/description",
+      "details/ACC-110-S2/quantity",
+      "details/ACC-110-S2/unit",
+      "details/ACC-110-S2/line_amount",
+      "details/ACC-110-S2/unit_price",
+      "details/ACC-110-S1",
+      "details/ACC-110-S2"
+    ],
+    "differences": [],
+    "negative": false
+  },
+  {
+    "id": "ACC-11-invoice-B",
+    "document_type": "invoice",
+    "format": "jpg",
+    "layout": "B",
+    "fields": {
+      "document_number": {
+        "value": "ACC-INV-0111"
+      },
+      "date": {
+        "value": "2026-12-11"
+      },
+      "seller": {
+        "value": "Synthetic ACC Seller 111"
+      },
+      "buyer": {
+        "value": "Synthetic ACC Buyer 111"
+      },
+      "currency": {
+        "value": "USD"
+      },
+      "trade_basis": {
+        "value": "FOB"
+      },
+      "total_amount": {
+        "value": "3424"
+      }
+    },
+    "details": [
+      {
+        "sku": "ACC-111-S1",
+        "fields": {
+          "description": {
+            "value": "合成蓝色垫片 ACC Washer 11"
+          },
+          "quantity": {
+            "value": "113",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "line_amount": {
+            "value": "1469"
+          },
+          "unit_price": {
+            "value": "13"
+          }
+        }
+      },
+      {
+        "sku": "ACC-111-S2",
+        "fields": {
+          "description": {
+            "value": "合成白色支架 ACC Bracket 11"
+          },
+          "quantity": {
+            "value": "115",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "line_amount": {
+            "value": "1955"
+          },
+          "unit_price": {
+            "value": "17"
+          }
+        }
+      }
+    ],
+    "required": [
+      "document_number",
+      "date",
+      "seller",
+      "buyer",
+      "currency",
+      "trade_basis",
+      "total_amount",
+      "details/ACC-111-S1/description",
+      "details/ACC-111-S1/quantity",
+      "details/ACC-111-S1/unit",
+      "details/ACC-111-S1/line_amount",
+      "details/ACC-111-S1/unit_price",
+      "details/ACC-111-S2/description",
+      "details/ACC-111-S2/quantity",
+      "details/ACC-111-S2/unit",
+      "details/ACC-111-S2/line_amount",
+      "details/ACC-111-S2/unit_price",
+      "details/ACC-111-S1",
+      "details/ACC-111-S2"
+    ],
+    "differences": [],
+    "negative": false
+  },
+  {
+    "id": "ACC-12-invoice-B",
+    "document_type": "invoice",
+    "format": "png",
+    "layout": "B",
+    "fields": {
+      "document_number": {
+        "value": "ACC-INV-0112"
+      },
+      "date": {
+        "value": "2026-12-12"
+      },
+      "seller": {
+        "value": "Synthetic ACC Seller 112"
+      },
+      "buyer": {
+        "value": "Synthetic ACC Buyer 112"
+      },
+      "currency": {
+        "value": "USD"
+      },
+      "trade_basis": {
+        "value": "FOB"
+      },
+      "total_amount": {
+        "value": "3454"
+      }
+    },
+    "details": [
+      {
+        "sku": "ACC-112-S1",
+        "fields": {
+          "description": {
+            "value": "合成蓝色垫片 ACC Washer 12"
+          },
+          "quantity": {
+            "value": "114",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "line_amount": {
+            "value": "1482"
+          },
+          "unit_price": {
+            "value": "13"
+          }
+        }
+      },
+      {
+        "sku": "ACC-112-S2",
+        "fields": {
+          "description": {
+            "value": "合成白色支架 ACC Bracket 12"
+          },
+          "quantity": {
+            "value": "116",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "line_amount": {
+            "value": "1972"
+          },
+          "unit_price": {
+            "value": "17"
+          }
+        }
+      }
+    ],
+    "required": [
+      "document_number",
+      "date",
+      "seller",
+      "buyer",
+      "currency",
+      "trade_basis",
+      "total_amount",
+      "details/ACC-112-S1/description",
+      "details/ACC-112-S1/quantity",
+      "details/ACC-112-S1/unit",
+      "details/ACC-112-S1/line_amount",
+      "details/ACC-112-S1/unit_price",
+      "details/ACC-112-S2/description",
+      "details/ACC-112-S2/quantity",
+      "details/ACC-112-S2/unit",
+      "details/ACC-112-S2/line_amount",
+      "details/ACC-112-S2/unit_price",
+      "details/ACC-112-S1",
+      "details/ACC-112-S2"
+    ],
+    "differences": [],
+    "negative": false
+  },
+  {
+    "id": "ACC-13-packing_list-A",
+    "document_type": "packing_list",
+    "format": "pdf",
+    "layout": "A",
+    "fields": {
+      "document_number": {
+        "value": "ACC-PAC-0113"
+      },
+      "date": {
+        "value": "2026-12-13"
+      },
+      "shipper": {
+        "value": "Synthetic ACC Shipper 113"
+      },
+      "consignee": {
+        "value": "Synthetic ACC Consignee 113"
+      },
+      "package_count": {
+        "value": "2",
+        "unit": "carton"
+      },
+      "gross_weight": {
+        "value": "123",
+        "unit": "kg"
+      },
+      "net_weight": {
+        "value": "121",
+        "unit": "kg"
+      }
+    },
+    "details": [
+      {
+        "sku": "ACC-113-S1",
+        "fields": {
+          "description": {
+            "value": "合成蓝色垫片 ACC Washer 13"
+          },
+          "quantity": {
+            "value": "115",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "package_number": {
+            "value": "BOX-1"
+          },
+          "packing_quantity": {
+            "value": "115",
+            "unit": "pcs"
+          }
+        }
+      },
+      {
+        "sku": "ACC-113-S2",
+        "fields": {
+          "description": {
+            "value": "合成白色支架 ACC Bracket 13"
+          },
+          "quantity": {
+            "value": "117",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "package_number": {
+            "value": "BOX-2"
+          },
+          "packing_quantity": {
+            "value": "117",
+            "unit": "pcs"
+          }
+        }
+      }
+    ],
+    "required": [
+      "document_number",
+      "date",
+      "shipper",
+      "consignee",
+      "package_count",
+      "gross_weight",
+      "net_weight",
+      "details/ACC-113-S1/description",
+      "details/ACC-113-S1/quantity",
+      "details/ACC-113-S1/unit",
+      "details/ACC-113-S1/package_number",
+      "details/ACC-113-S1/packing_quantity",
+      "details/ACC-113-S2/description",
+      "details/ACC-113-S2/quantity",
+      "details/ACC-113-S2/unit",
+      "details/ACC-113-S2/package_number",
+      "details/ACC-113-S2/packing_quantity",
+      "details/ACC-113-S1",
+      "details/ACC-113-S2"
+    ],
+    "differences": [],
+    "negative": false
+  },
+  {
+    "id": "ACC-14-packing_list-A",
+    "document_type": "packing_list",
+    "format": "jpg",
+    "layout": "A",
+    "fields": {
+      "document_number": {
+        "value": "ACC-PAC-0114"
+      },
+      "date": {
+        "value": "2026-12-14"
+      },
+      "shipper": {
+        "value": "Synthetic ACC Shipper 114"
+      },
+      "consignee": {
+        "value": "Synthetic ACC Consignee 114"
+      },
+      "package_count": {
+        "value": "2",
+        "unit": "carton"
+      },
+      "gross_weight": {
+        "value": "124",
+        "unit": "kg"
+      },
+      "net_weight": {
+        "value": "122",
+        "unit": "kg"
+      }
+    },
+    "details": [
+      {
+        "sku": "ACC-114-S1",
+        "fields": {
+          "description": {
+            "value": "合成蓝色垫片 ACC Washer 14"
+          },
+          "quantity": {
+            "value": "116",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "package_number": {
+            "value": "BOX-1"
+          },
+          "packing_quantity": {
+            "value": "116",
+            "unit": "pcs"
+          }
+        }
+      },
+      {
+        "sku": "ACC-114-S2",
+        "fields": {
+          "description": {
+            "value": "合成白色支架 ACC Bracket 14"
+          },
+          "quantity": {
+            "value": "118",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "package_number": {
+            "value": "BOX-2"
+          },
+          "packing_quantity": {
+            "value": "118",
+            "unit": "pcs"
+          }
+        }
+      }
+    ],
+    "required": [
+      "document_number",
+      "date",
+      "shipper",
+      "consignee",
+      "package_count",
+      "gross_weight",
+      "net_weight",
+      "details/ACC-114-S1/description",
+      "details/ACC-114-S1/quantity",
+      "details/ACC-114-S1/unit",
+      "details/ACC-114-S1/package_number",
+      "details/ACC-114-S1/packing_quantity",
+      "details/ACC-114-S2/description",
+      "details/ACC-114-S2/quantity",
+      "details/ACC-114-S2/unit",
+      "details/ACC-114-S2/package_number",
+      "details/ACC-114-S2/packing_quantity",
+      "details/ACC-114-S1",
+      "details/ACC-114-S2"
+    ],
+    "differences": [],
+    "negative": false
+  },
+  {
+    "id": "ACC-15-packing_list-A",
+    "document_type": "packing_list",
+    "format": "png",
+    "layout": "A",
+    "fields": {
+      "document_number": {
+        "value": "ACC-PAC-0115"
+      },
+      "date": {
+        "value": "2026-12-15"
+      },
+      "shipper": {
+        "value": "Synthetic ACC Shipper 115"
+      },
+      "consignee": {
+        "value": "Synthetic ACC Consignee 115"
+      },
+      "package_count": {
+        "value": "2",
+        "unit": "carton"
+      },
+      "gross_weight": {
+        "value": "125",
+        "unit": "kg"
+      },
+      "net_weight": {
+        "value": "123",
+        "unit": "kg"
+      }
+    },
+    "details": [
+      {
+        "sku": "ACC-115-S1",
+        "fields": {
+          "description": {
+            "value": "合成蓝色垫片 ACC Washer 15"
+          },
+          "quantity": {
+            "value": "117",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "package_number": {
+            "value": "BOX-1"
+          },
+          "packing_quantity": {
+            "value": "117",
+            "unit": "pcs"
+          }
+        }
+      },
+      {
+        "sku": "ACC-115-S2",
+        "fields": {
+          "description": {
+            "value": "合成白色支架 ACC Bracket 15"
+          },
+          "quantity": {
+            "value": "119",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "package_number": {
+            "value": "BOX-2"
+          },
+          "packing_quantity": {
+            "value": "119",
+            "unit": "pcs"
+          }
+        }
+      }
+    ],
+    "required": [
+      "document_number",
+      "date",
+      "shipper",
+      "consignee",
+      "package_count",
+      "gross_weight",
+      "net_weight",
+      "details/ACC-115-S1/description",
+      "details/ACC-115-S1/quantity",
+      "details/ACC-115-S1/unit",
+      "details/ACC-115-S1/package_number",
+      "details/ACC-115-S1/packing_quantity",
+      "details/ACC-115-S2/description",
+      "details/ACC-115-S2/quantity",
+      "details/ACC-115-S2/unit",
+      "details/ACC-115-S2/package_number",
+      "details/ACC-115-S2/packing_quantity",
+      "details/ACC-115-S1",
+      "details/ACC-115-S2"
+    ],
+    "differences": [],
+    "negative": false
+  },
+  {
+    "id": "ACC-16-packing_list-B",
+    "document_type": "packing_list",
+    "format": "pdf",
+    "layout": "B",
+    "fields": {
+      "document_number": {
+        "value": "ACC-PAC-0116"
+      },
+      "date": {
+        "value": "2026-12-16"
+      },
+      "shipper": {
+        "value": "Synthetic ACC Shipper 116"
+      },
+      "consignee": {
+        "value": "Synthetic ACC Consignee 116"
+      },
+      "package_count": {
+        "value": "2",
+        "unit": "carton"
+      },
+      "gross_weight": {
+        "value": "126",
+        "unit": "kg"
+      },
+      "net_weight": {
+        "value": "124",
+        "unit": "kg"
+      }
+    },
+    "details": [
+      {
+        "sku": "ACC-116-S1",
+        "fields": {
+          "description": {
+            "value": "合成蓝色垫片 ACC Washer 16"
+          },
+          "quantity": {
+            "value": "118",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "package_number": {
+            "value": "BOX-1"
+          },
+          "packing_quantity": {
+            "value": "118",
+            "unit": "pcs"
+          }
+        }
+      },
+      {
+        "sku": "ACC-116-S2",
+        "fields": {
+          "description": {
+            "value": "合成白色支架 ACC Bracket 16"
+          },
+          "quantity": {
+            "value": "120",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "package_number": {
+            "value": "BOX-2"
+          },
+          "packing_quantity": {
+            "value": "120",
+            "unit": "pcs"
+          }
+        }
+      }
+    ],
+    "required": [
+      "document_number",
+      "date",
+      "shipper",
+      "consignee",
+      "package_count",
+      "gross_weight",
+      "net_weight",
+      "details/ACC-116-S1/description",
+      "details/ACC-116-S1/quantity",
+      "details/ACC-116-S1/unit",
+      "details/ACC-116-S1/package_number",
+      "details/ACC-116-S1/packing_quantity",
+      "details/ACC-116-S2/description",
+      "details/ACC-116-S2/quantity",
+      "details/ACC-116-S2/unit",
+      "details/ACC-116-S2/package_number",
+      "details/ACC-116-S2/packing_quantity",
+      "details/ACC-116-S1",
+      "details/ACC-116-S2"
+    ],
+    "differences": [],
+    "negative": false
+  },
+  {
+    "id": "ACC-17-packing_list-B",
+    "document_type": "packing_list",
+    "format": "jpg",
+    "layout": "B",
+    "fields": {
+      "document_number": {
+        "value": "ACC-PAC-0117"
+      },
+      "date": {
+        "value": "2026-12-17"
+      },
+      "shipper": {
+        "value": "Synthetic ACC Shipper 117"
+      },
+      "consignee": {
+        "value": "Synthetic ACC Consignee 117"
+      },
+      "package_count": {
+        "value": "2",
+        "unit": "carton"
+      },
+      "gross_weight": {
+        "value": "127",
+        "unit": "kg"
+      },
+      "net_weight": {
+        "value": "125",
+        "unit": "kg"
+      }
+    },
+    "details": [
+      {
+        "sku": "ACC-117-S1",
+        "fields": {
+          "description": {
+            "value": "合成蓝色垫片 ACC Washer 17"
+          },
+          "quantity": {
+            "value": "119",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "package_number": {
+            "value": "BOX-1"
+          },
+          "packing_quantity": {
+            "value": "119",
+            "unit": "pcs"
+          }
+        }
+      },
+      {
+        "sku": "ACC-117-S2",
+        "fields": {
+          "description": {
+            "value": "合成白色支架 ACC Bracket 17"
+          },
+          "quantity": {
+            "value": "121",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "package_number": {
+            "value": "BOX-2"
+          },
+          "packing_quantity": {
+            "value": "121",
+            "unit": "pcs"
+          }
+        }
+      }
+    ],
+    "required": [
+      "document_number",
+      "date",
+      "shipper",
+      "consignee",
+      "package_count",
+      "gross_weight",
+      "net_weight",
+      "details/ACC-117-S1/description",
+      "details/ACC-117-S1/quantity",
+      "details/ACC-117-S1/unit",
+      "details/ACC-117-S1/package_number",
+      "details/ACC-117-S1/packing_quantity",
+      "details/ACC-117-S2/description",
+      "details/ACC-117-S2/quantity",
+      "details/ACC-117-S2/unit",
+      "details/ACC-117-S2/package_number",
+      "details/ACC-117-S2/packing_quantity",
+      "details/ACC-117-S1",
+      "details/ACC-117-S2"
+    ],
+    "differences": [],
+    "negative": false
+  },
+  {
+    "id": "ACC-18-packing_list-B",
+    "document_type": "packing_list",
+    "format": "png",
+    "layout": "B",
+    "fields": {
+      "document_number": {
+        "value": "ACC-PAC-0118"
+      },
+      "date": {
+        "value": "2026-12-18"
+      },
+      "shipper": {
+        "value": "Synthetic ACC Shipper 118"
+      },
+      "consignee": {
+        "value": "Synthetic ACC Consignee 118"
+      },
+      "package_count": {
+        "value": "2",
+        "unit": "carton"
+      },
+      "gross_weight": {
+        "value": "128",
+        "unit": "kg"
+      },
+      "net_weight": {
+        "value": "126",
+        "unit": "kg"
+      }
+    },
+    "details": [
+      {
+        "sku": "ACC-118-S1",
+        "fields": {
+          "description": {
+            "value": "合成蓝色垫片 ACC Washer 18"
+          },
+          "quantity": {
+            "value": "120",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "package_number": {
+            "value": "BOX-1"
+          },
+          "packing_quantity": {
+            "value": "120",
+            "unit": "pcs"
+          }
+        }
+      },
+      {
+        "sku": "ACC-118-S2",
+        "fields": {
+          "description": {
+            "value": "合成白色支架 ACC Bracket 18"
+          },
+          "quantity": {
+            "value": "122",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "package_number": {
+            "value": "BOX-2"
+          },
+          "packing_quantity": {
+            "value": "122",
+            "unit": "pcs"
+          }
+        }
+      }
+    ],
+    "required": [
+      "document_number",
+      "date",
+      "shipper",
+      "consignee",
+      "package_count",
+      "gross_weight",
+      "net_weight",
+      "details/ACC-118-S1/description",
+      "details/ACC-118-S1/quantity",
+      "details/ACC-118-S1/unit",
+      "details/ACC-118-S1/package_number",
+      "details/ACC-118-S1/packing_quantity",
+      "details/ACC-118-S2/description",
+      "details/ACC-118-S2/quantity",
+      "details/ACC-118-S2/unit",
+      "details/ACC-118-S2/package_number",
+      "details/ACC-118-S2/packing_quantity",
+      "details/ACC-118-S1",
+      "details/ACC-118-S2"
+    ],
+    "differences": [],
+    "negative": false
+  },
+  {
+    "id": "ACC-19-customs_declaration-A",
+    "document_type": "customs_declaration",
+    "format": "pdf",
+    "layout": "A",
+    "fields": {
+      "document_number": {
+        "value": "ACC-CUS-0119"
+      },
+      "date": {
+        "value": "2026-12-19"
+      },
+      "shipper": {
+        "value": "Synthetic ACC Shipper 119"
+      },
+      "consignee": {
+        "value": "Synthetic ACC Consignee 119"
+      },
+      "currency": {
+        "value": "USD"
+      },
+      "trade_basis": {
+        "value": "FOB"
+      },
+      "total_amount": {
+        "value": "3664"
+      },
+      "gross_weight": {
+        "value": "129",
+        "unit": "kg"
+      }
+    },
+    "details": [
+      {
+        "sku": "ACC-119-S1",
+        "fields": {
+          "description": {
+            "value": "合成蓝色垫片 ACC Washer 19"
+          },
+          "quantity": {
+            "value": "121",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "line_amount": {
+            "value": "1573"
+          },
+          "hs_code": {
+            "value": "7318150000"
+          }
+        }
+      },
+      {
+        "sku": "ACC-119-S2",
+        "fields": {
+          "description": {
+            "value": "合成白色支架 ACC Bracket 19"
+          },
+          "quantity": {
+            "value": "123",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "line_amount": {
+            "value": "2091"
+          },
+          "hs_code": {
+            "value": "3926909000"
+          }
+        }
+      }
+    ],
+    "required": [
+      "document_number",
+      "date",
+      "shipper",
+      "consignee",
+      "currency",
+      "trade_basis",
+      "total_amount",
+      "gross_weight",
+      "details/ACC-119-S1/description",
+      "details/ACC-119-S1/quantity",
+      "details/ACC-119-S1/unit",
+      "details/ACC-119-S1/line_amount",
+      "details/ACC-119-S1/hs_code",
+      "details/ACC-119-S2/description",
+      "details/ACC-119-S2/quantity",
+      "details/ACC-119-S2/unit",
+      "details/ACC-119-S2/line_amount",
+      "details/ACC-119-S2/hs_code",
+      "details/ACC-119-S1",
+      "details/ACC-119-S2"
+    ],
+    "differences": [],
+    "negative": false
+  },
+  {
+    "id": "ACC-20-customs_declaration-A",
+    "document_type": "customs_declaration",
+    "format": "jpg",
+    "layout": "A",
+    "fields": {
+      "document_number": {
+        "value": "ACC-CUS-0120"
+      },
+      "date": {
+        "value": "2026-12-20"
+      },
+      "shipper": {
+        "value": "Synthetic ACC Shipper 120"
+      },
+      "consignee": {
+        "value": "Synthetic ACC Consignee 120"
+      },
+      "currency": {
+        "value": "USD"
+      },
+      "trade_basis": {
+        "value": "FOB"
+      },
+      "total_amount": {
+        "value": "3694"
+      },
+      "gross_weight": {
+        "value": "130",
+        "unit": "kg"
+      }
+    },
+    "details": [
+      {
+        "sku": "ACC-120-S1",
+        "fields": {
+          "description": {
+            "value": "合成蓝色垫片 ACC Washer 20"
+          },
+          "quantity": {
+            "value": "122",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "line_amount": {
+            "value": "1586"
+          },
+          "hs_code": {
+            "value": "7318150000"
+          }
+        }
+      },
+      {
+        "sku": "ACC-120-S2",
+        "fields": {
+          "description": {
+            "value": "合成白色支架 ACC Bracket 20"
+          },
+          "quantity": {
+            "value": "124",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "line_amount": {
+            "value": "2108"
+          },
+          "hs_code": {
+            "value": "3926909000"
+          }
+        }
+      }
+    ],
+    "required": [
+      "document_number",
+      "date",
+      "shipper",
+      "consignee",
+      "currency",
+      "trade_basis",
+      "total_amount",
+      "gross_weight",
+      "details/ACC-120-S1/description",
+      "details/ACC-120-S1/quantity",
+      "details/ACC-120-S1/unit",
+      "details/ACC-120-S1/line_amount",
+      "details/ACC-120-S1/hs_code",
+      "details/ACC-120-S2/description",
+      "details/ACC-120-S2/quantity",
+      "details/ACC-120-S2/unit",
+      "details/ACC-120-S2/line_amount",
+      "details/ACC-120-S2/hs_code",
+      "details/ACC-120-S1",
+      "details/ACC-120-S2"
+    ],
+    "differences": [],
+    "negative": false
+  },
+  {
+    "id": "ACC-21-customs_declaration-A",
+    "document_type": "customs_declaration",
+    "format": "png",
+    "layout": "A",
+    "fields": {
+      "document_number": {
+        "value": "ACC-CUS-0121"
+      },
+      "date": {
+        "value": "2026-12-21"
+      },
+      "shipper": {
+        "value": "Synthetic ACC Shipper 121"
+      },
+      "consignee": {
+        "value": "Synthetic ACC Consignee 121"
+      },
+      "currency": {
+        "value": "USD"
+      },
+      "trade_basis": {
+        "value": "FOB"
+      },
+      "total_amount": {
+        "value": "3724"
+      },
+      "gross_weight": {
+        "value": "131",
+        "unit": "kg"
+      }
+    },
+    "details": [
+      {
+        "sku": "ACC-121-S1",
+        "fields": {
+          "description": {
+            "value": "合成蓝色垫片 ACC Washer 21"
+          },
+          "quantity": {
+            "value": "123",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "line_amount": {
+            "value": "1599"
+          },
+          "hs_code": {
+            "value": "7318150000"
+          }
+        }
+      },
+      {
+        "sku": "ACC-121-S2",
+        "fields": {
+          "description": {
+            "value": "合成白色支架 ACC Bracket 21"
+          },
+          "quantity": {
+            "value": "125",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "line_amount": {
+            "value": "2125"
+          },
+          "hs_code": {
+            "value": "3926909000"
+          }
+        }
+      }
+    ],
+    "required": [
+      "document_number",
+      "date",
+      "shipper",
+      "consignee",
+      "currency",
+      "trade_basis",
+      "total_amount",
+      "gross_weight",
+      "details/ACC-121-S1/description",
+      "details/ACC-121-S1/quantity",
+      "details/ACC-121-S1/unit",
+      "details/ACC-121-S1/line_amount",
+      "details/ACC-121-S1/hs_code",
+      "details/ACC-121-S2/description",
+      "details/ACC-121-S2/quantity",
+      "details/ACC-121-S2/unit",
+      "details/ACC-121-S2/line_amount",
+      "details/ACC-121-S2/hs_code",
+      "details/ACC-121-S1",
+      "details/ACC-121-S2"
+    ],
+    "differences": [],
+    "negative": false
+  },
+  {
+    "id": "ACC-22-customs_declaration-B",
+    "document_type": "customs_declaration",
+    "format": "pdf",
+    "layout": "B",
+    "fields": {
+      "document_number": {
+        "value": "ACC-CUS-0122"
+      },
+      "date": {
+        "value": "2026-12-22"
+      },
+      "shipper": {
+        "value": "Synthetic ACC Shipper 122"
+      },
+      "consignee": {
+        "value": "Synthetic ACC Consignee 122"
+      },
+      "currency": {
+        "value": "USD"
+      },
+      "trade_basis": {
+        "value": "FOB"
+      },
+      "total_amount": {
+        "value": "3754"
+      },
+      "gross_weight": {
+        "value": "132",
+        "unit": "kg"
+      }
+    },
+    "details": [
+      {
+        "sku": "ACC-122-S1",
+        "fields": {
+          "description": {
+            "value": "合成蓝色垫片 ACC Washer 22"
+          },
+          "quantity": {
+            "value": "124",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "line_amount": {
+            "value": "1612"
+          },
+          "hs_code": {
+            "value": "7318150000"
+          }
+        }
+      },
+      {
+        "sku": "ACC-122-S2",
+        "fields": {
+          "description": {
+            "value": "合成白色支架 ACC Bracket 22"
+          },
+          "quantity": {
+            "value": "126",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "line_amount": {
+            "value": "2142"
+          },
+          "hs_code": {
+            "value": "3926909000"
+          }
+        }
+      }
+    ],
+    "required": [
+      "document_number",
+      "date",
+      "shipper",
+      "consignee",
+      "currency",
+      "trade_basis",
+      "total_amount",
+      "gross_weight",
+      "details/ACC-122-S1/description",
+      "details/ACC-122-S1/quantity",
+      "details/ACC-122-S1/unit",
+      "details/ACC-122-S1/line_amount",
+      "details/ACC-122-S1/hs_code",
+      "details/ACC-122-S2/description",
+      "details/ACC-122-S2/quantity",
+      "details/ACC-122-S2/unit",
+      "details/ACC-122-S2/line_amount",
+      "details/ACC-122-S2/hs_code",
+      "details/ACC-122-S1",
+      "details/ACC-122-S2"
+    ],
+    "differences": [],
+    "negative": false
+  },
+  {
+    "id": "ACC-23-customs_declaration-B",
+    "document_type": "customs_declaration",
+    "format": "jpg",
+    "layout": "B",
+    "fields": {
+      "document_number": {
+        "value": "ACC-CUS-0123"
+      },
+      "date": {
+        "value": "2026-12-23"
+      },
+      "shipper": {
+        "value": "Synthetic ACC Shipper 123"
+      },
+      "consignee": {
+        "value": "Synthetic ACC Consignee 123"
+      },
+      "currency": {
+        "value": "USD"
+      },
+      "trade_basis": {
+        "value": "FOB"
+      },
+      "total_amount": {
+        "value": "3784"
+      },
+      "gross_weight": {
+        "value": "133",
+        "unit": "kg"
+      }
+    },
+    "details": [
+      {
+        "sku": "ACC-123-S1",
+        "fields": {
+          "description": {
+            "value": "合成蓝色垫片 ACC Washer 23"
+          },
+          "quantity": {
+            "value": "125",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "line_amount": {
+            "value": "1625"
+          },
+          "hs_code": {
+            "value": "7318150000"
+          }
+        }
+      },
+      {
+        "sku": "ACC-123-S2",
+        "fields": {
+          "description": {
+            "value": "合成白色支架 ACC Bracket 23"
+          },
+          "quantity": {
+            "value": "127",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "line_amount": {
+            "value": "2159"
+          },
+          "hs_code": {
+            "value": "3926909000"
+          }
+        }
+      }
+    ],
+    "required": [
+      "document_number",
+      "date",
+      "shipper",
+      "consignee",
+      "currency",
+      "trade_basis",
+      "total_amount",
+      "gross_weight",
+      "details/ACC-123-S1/description",
+      "details/ACC-123-S1/quantity",
+      "details/ACC-123-S1/unit",
+      "details/ACC-123-S1/line_amount",
+      "details/ACC-123-S1/hs_code",
+      "details/ACC-123-S2/description",
+      "details/ACC-123-S2/quantity",
+      "details/ACC-123-S2/unit",
+      "details/ACC-123-S2/line_amount",
+      "details/ACC-123-S2/hs_code",
+      "details/ACC-123-S1",
+      "details/ACC-123-S2"
+    ],
+    "differences": [],
+    "negative": false
+  },
+  {
+    "id": "ACC-24-customs_declaration-B",
+    "document_type": "customs_declaration",
+    "format": "png",
+    "layout": "B",
+    "fields": {
+      "document_number": {
+        "value": "ACC-CUS-0124"
+      },
+      "date": {
+        "value": "2026-12-24"
+      },
+      "shipper": {
+        "value": "Synthetic ACC Shipper 124"
+      },
+      "consignee": {
+        "value": "Synthetic ACC Consignee 124"
+      },
+      "currency": {
+        "value": "USD"
+      },
+      "trade_basis": {
+        "value": "FOB"
+      },
+      "total_amount": {
+        "value": "3814"
+      },
+      "gross_weight": {
+        "value": "134",
+        "unit": "kg"
+      }
+    },
+    "details": [
+      {
+        "sku": "ACC-124-S1",
+        "fields": {
+          "description": {
+            "value": "合成蓝色垫片 ACC Washer 24"
+          },
+          "quantity": {
+            "value": "126",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "line_amount": {
+            "value": "1638"
+          },
+          "hs_code": {
+            "value": "7318150000"
+          }
+        }
+      },
+      {
+        "sku": "ACC-124-S2",
+        "fields": {
+          "description": {
+            "value": "合成白色支架 ACC Bracket 24"
+          },
+          "quantity": {
+            "value": "128",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "line_amount": {
+            "value": "2176"
+          },
+          "hs_code": {
+            "value": "3926909000"
+          }
+        }
+      }
+    ],
+    "required": [
+      "document_number",
+      "date",
+      "shipper",
+      "consignee",
+      "currency",
+      "trade_basis",
+      "total_amount",
+      "gross_weight",
+      "details/ACC-124-S1/description",
+      "details/ACC-124-S1/quantity",
+      "details/ACC-124-S1/unit",
+      "details/ACC-124-S1/line_amount",
+      "details/ACC-124-S1/hs_code",
+      "details/ACC-124-S2/description",
+      "details/ACC-124-S2/quantity",
+      "details/ACC-124-S2/unit",
+      "details/ACC-124-S2/line_amount",
+      "details/ACC-124-S2/hs_code",
+      "details/ACC-124-S1",
+      "details/ACC-124-S2"
+    ],
+    "differences": [],
+    "negative": false
+  },
+  {
+    "id": "ACC-25-invoice-A",
+    "document_type": "invoice",
+    "format": "xlsx",
+    "layout": "A",
+    "fields": {
+      "document_number": {
+        "value": "ACC-INV-0125"
+      },
+      "date": {
+        "value": "2026-12-25"
+      },
+      "seller": {
+        "value": "Synthetic ACC Seller 125"
+      },
+      "buyer": {
+        "value": "Synthetic ACC Buyer 125"
+      },
+      "currency": {
+        "value": "USD"
+      },
+      "trade_basis": {
+        "value": "FOB"
+      },
+      "total_amount": {
+        "value": "3844"
+      }
+    },
+    "details": [
+      {
+        "sku": "ACC-125-S1",
+        "fields": {
+          "description": {
+            "value": "合成蓝色垫片 ACC Washer 25"
+          },
+          "quantity": {
+            "value": "127",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "line_amount": {
+            "value": "1651"
+          },
+          "unit_price": {
+            "value": "13"
+          }
+        }
+      },
+      {
+        "sku": "ACC-125-S2",
+        "fields": {
+          "description": {
+            "value": "合成白色支架 ACC Bracket 25"
+          },
+          "quantity": {
+            "value": "129",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "line_amount": {
+            "value": "2193"
+          },
+          "unit_price": {
+            "value": "17"
+          }
+        }
+      }
+    ],
+    "required": [
+      "document_number",
+      "date",
+      "seller",
+      "buyer",
+      "currency",
+      "trade_basis",
+      "total_amount",
+      "details/ACC-125-S1/description",
+      "details/ACC-125-S1/quantity",
+      "details/ACC-125-S1/unit",
+      "details/ACC-125-S1/line_amount",
+      "details/ACC-125-S1/unit_price",
+      "details/ACC-125-S2/description",
+      "details/ACC-125-S2/quantity",
+      "details/ACC-125-S2/unit",
+      "details/ACC-125-S2/line_amount",
+      "details/ACC-125-S2/unit_price",
+      "details/ACC-125-S1",
+      "details/ACC-125-S2"
+    ],
+    "differences": [],
+    "negative": false
+  },
+  {
+    "id": "ACC-26-invoice-A",
+    "document_type": "invoice",
+    "format": "xlsx",
+    "layout": "A",
+    "fields": {
+      "document_number": {
+        "value": "ACC-INV-0126"
+      },
+      "date": {
+        "value": "2026-12-26"
+      },
+      "seller": {
+        "value": "Synthetic ACC Seller 126"
+      },
+      "buyer": {
+        "value": "Synthetic ACC Buyer 126"
+      },
+      "currency": {
+        "value": "USD"
+      },
+      "trade_basis": {
+        "value": "FOB"
+      },
+      "total_amount": {
+        "value": "3875"
+      }
+    },
+    "details": [
+      {
+        "sku": "ACC-126-S1",
+        "fields": {
+          "description": {
+            "value": "合成蓝色垫片 ACC Washer 26"
+          },
+          "quantity": {
+            "value": "128",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "line_amount": {
+            "value": "1664"
+          },
+          "unit_price": {
+            "value": "13"
+          }
+        }
+      },
+      {
+        "sku": "ACC-126-S2",
+        "fields": {
+          "description": {
+            "value": "合成白色支架 ACC Bracket 26"
+          },
+          "quantity": {
+            "value": "130",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "line_amount": {
+            "value": "2210"
+          },
+          "unit_price": {
+            "value": "17"
+          }
+        }
+      }
+    ],
+    "required": [
+      "document_number",
+      "date",
+      "seller",
+      "buyer",
+      "currency",
+      "trade_basis",
+      "total_amount",
+      "details/ACC-126-S1/description",
+      "details/ACC-126-S1/quantity",
+      "details/ACC-126-S1/unit",
+      "details/ACC-126-S1/line_amount",
+      "details/ACC-126-S1/unit_price",
+      "details/ACC-126-S2/description",
+      "details/ACC-126-S2/quantity",
+      "details/ACC-126-S2/unit",
+      "details/ACC-126-S2/line_amount",
+      "details/ACC-126-S2/unit_price",
+      "details/ACC-126-S1",
+      "details/ACC-126-S2"
+    ],
+    "differences": [
+      "invoice_arithmetic"
+    ],
+    "negative": false
+  },
+  {
+    "id": "ACC-27-packing_list-A",
+    "document_type": "packing_list",
+    "format": "xlsx",
+    "layout": "A",
+    "fields": {
+      "document_number": {
+        "value": "ACC-PAC-0127"
+      },
+      "date": {
+        "value": "2026-12-27"
+      },
+      "shipper": {
+        "value": "Synthetic ACC Shipper 127"
+      },
+      "consignee": {
+        "value": "Synthetic ACC Consignee 127"
+      },
+      "package_count": {
+        "value": "2",
+        "unit": "carton"
+      },
+      "gross_weight": {
+        "value": "137",
+        "unit": "kg"
+      },
+      "net_weight": {
+        "value": "135",
+        "unit": "kg"
+      }
+    },
+    "details": [
+      {
+        "sku": "ACC-127-S1",
+        "fields": {
+          "description": {
+            "value": "合成蓝色垫片 ACC Washer 27"
+          },
+          "quantity": {
+            "value": "129",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "package_number": {
+            "value": "BOX-1"
+          },
+          "packing_quantity": {
+            "value": "129",
+            "unit": "pcs"
+          }
+        }
+      },
+      {
+        "sku": "ACC-127-S2",
+        "fields": {
+          "description": {
+            "value": "合成白色支架 ACC Bracket 27"
+          },
+          "quantity": {
+            "value": "131",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "package_number": {
+            "value": "BOX-2"
+          },
+          "packing_quantity": {
+            "value": "131",
+            "unit": "pcs"
+          }
+        }
+      }
+    ],
+    "required": [
+      "document_number",
+      "date",
+      "shipper",
+      "consignee",
+      "package_count",
+      "gross_weight",
+      "net_weight",
+      "details/ACC-127-S1/description",
+      "details/ACC-127-S1/quantity",
+      "details/ACC-127-S1/unit",
+      "details/ACC-127-S1/package_number",
+      "details/ACC-127-S1/packing_quantity",
+      "details/ACC-127-S2/description",
+      "details/ACC-127-S2/quantity",
+      "details/ACC-127-S2/unit",
+      "details/ACC-127-S2/package_number",
+      "details/ACC-127-S2/packing_quantity",
+      "details/ACC-127-S1",
+      "details/ACC-127-S2"
+    ],
+    "differences": [],
+    "negative": false
+  },
+  {
+    "id": "ACC-28-packing_list-A",
+    "document_type": "packing_list",
+    "format": "xlsx",
+    "layout": "A",
+    "fields": {
+      "document_number": {
+        "value": "ACC-PAC-0128"
+      },
+      "date": {
+        "value": "2026-12-28"
+      },
+      "shipper": {
+        "value": "Synthetic ACC Shipper 128"
+      },
+      "consignee": {
+        "value": "Synthetic ACC Consignee 128"
+      },
+      "package_count": {
+        "value": "2",
+        "unit": "carton"
+      },
+      "gross_weight": {
+        "value": "138",
+        "unit": "kg"
+      },
+      "net_weight": {
+        "value": "136",
+        "unit": "kg"
+      }
+    },
+    "details": [
+      {
+        "sku": "ACC-128-S1",
+        "fields": {
+          "description": {
+            "value": "合成蓝色垫片 ACC Washer 28"
+          },
+          "quantity": {
+            "value": "130",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "package_number": {
+            "value": "BOX-1"
+          },
+          "packing_quantity": {
+            "value": "131",
+            "unit": "pcs"
+          }
+        }
+      },
+      {
+        "sku": "ACC-128-S2",
+        "fields": {
+          "description": {
+            "value": "合成白色支架 ACC Bracket 28"
+          },
+          "quantity": {
+            "value": "132",
+            "unit": "pcs"
+          },
+          "unit": {
+            "value": "pcs"
+          },
+          "package_number": {
+            "value": "BOX-2"
+          },
+          "packing_quantity": {
+            "value": "132",
+            "unit": "pcs"
+          }
+        }
+      }
+    ],
+    "required": [
+      "document_number",
+      "date",
+      "shipper",
+      "consignee",
+      "package_count",
+      "gross_weight",
+      "net_weight",
+      "details/ACC-128-S1/description",
+      "details/ACC-128-S1/quantity",
+      "details/ACC-128-S1/unit",
+      "details/ACC-128-S1/package_number",
+      "details/ACC-128-S1/packing_quantity",
+      "details/ACC-128-S2/description",
+      "details/ACC-128-S2/quantity",
+      "details/ACC-128-S2/unit",
+      "details/ACC-128-S2/package_number",
+      "details/ACC-128-S2/packing_quantity",
+      "details/ACC-128-S1",
+      "details/ACC-128-S2"
+    ],
+    "differences": [
+      "packing_balance"
+    ],
+    "negative": false
+  }
+]

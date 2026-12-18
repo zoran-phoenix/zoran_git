@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wm:job-v1",
+  "title": "API Python 3.14 / worker Python 3.11 job envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "job_id",
+    "owner_id",
+    "shipment_id",
+    "input_versions",
+    "stage",
+    "payload"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "job_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "owner_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "shipment_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "input_versions": {
+      "type": "object",
+      "required": [
+        "shipment"
+      ],
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "stage": {
+      "enum": [
+        "ocr",
+        "structure",
+        "audit",
+        "draft"
+      ]
+    },
+    "payload": {
+      "type": "object",
+      "description": "JSON only. UUID, Decimal and UTC timestamps are strings. No application-source imports or internal file paths; resolve document_id through trusted worker storage access."
+    }
+  },
+  "$defs": {
+    "bbox": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "number",
+        "minimum": 0
+      }
+    },
+    "ocr": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "pages"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "pages": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "page",
+              "width",
+              "height",
+              "tokens",
+              "tables"
+            ],
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "tokens": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "text",
+                    "bbox"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "bbox": {
+                      "$ref": "#/$defs/bbox"
+                    }
+                  }
+                }
+              },
+              "tables": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "bbox",
+                    "html",
+                    "token_ids",
+                    "cells",
+                    "text_regions"
+                  ],
+                  "properties": {
+                    "bbox": {
+                      "$ref": "#/$defs/bbox"
+                    },
+                    "html": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "token_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "cells": {
+                      "type": "array",
+                      "description": "Cells enclosed by detected ruled borders in page coordinates; empty when no closed grid is detected",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "text",
+                          "bbox"
+                        ],
+                        "properties": {
+                          "text": {
+                            "type": "string"
+                          },
+                          "bbox": {
+                            "$ref": "#/$defs/bbox"
+                          }
+                        }
+                      }
+                    },
+                    "text_regions": {
+                      "type": "array",
+                      "description": "Table-crop OCR text regions; these are not grid cells",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "text",
+                          "bbox"
+                        ],
+                        "properties": {
+                          "text": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "bbox": {
+                            "$ref": "#/$defs/bbox"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "ocrStageResult": {
+      "$ref": "#/$defs/ocr"
+    }
+  }
+}

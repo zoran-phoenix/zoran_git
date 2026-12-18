@@ -1,0 +1,506 @@
+[
+  {
+    "id": "DEV-01-bill_of_lading-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "76",
+    "items": [
+      {
+        "sku": "DEV-1-S1",
+        "quantity": "3",
+        "unit": "pcs"
+      },
+      {
+        "sku": "DEV-1-S2",
+        "quantity": "5",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "DEV-02-bill_of_lading-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "94",
+    "items": [
+      {
+        "sku": "DEV-2-S1",
+        "quantity": "4",
+        "unit": "pcs"
+      },
+      {
+        "sku": "DEV-2-S2",
+        "quantity": "6",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "DEV-03-bill_of_lading-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "112",
+    "items": [
+      {
+        "sku": "DEV-3-S1",
+        "quantity": "5",
+        "unit": "pcs"
+      },
+      {
+        "sku": "DEV-3-S2",
+        "quantity": "7",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "DEV-04-bill_of_lading-B",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "130",
+    "items": [
+      {
+        "sku": "DEV-4-S1",
+        "quantity": "6",
+        "unit": "pcs"
+      },
+      {
+        "sku": "DEV-4-S2",
+        "quantity": "8",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "DEV-05-bill_of_lading-B",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "148",
+    "items": [
+      {
+        "sku": "DEV-5-S1",
+        "quantity": "7",
+        "unit": "pcs"
+      },
+      {
+        "sku": "DEV-5-S2",
+        "quantity": "9",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "DEV-06-bill_of_lading-B",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "166",
+    "items": [
+      {
+        "sku": "DEV-6-S1",
+        "quantity": "8",
+        "unit": "pcs"
+      },
+      {
+        "sku": "DEV-6-S2",
+        "quantity": "10",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "DEV-07-invoice-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "184",
+    "items": [
+      {
+        "sku": "DEV-7-S1",
+        "quantity": "9",
+        "unit": "pcs"
+      },
+      {
+        "sku": "DEV-7-S2",
+        "quantity": "11",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "DEV-08-invoice-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "202",
+    "items": [
+      {
+        "sku": "DEV-8-S1",
+        "quantity": "10",
+        "unit": "pcs"
+      },
+      {
+        "sku": "DEV-8-S2",
+        "quantity": "12",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "DEV-09-invoice-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "220",
+    "items": [
+      {
+        "sku": "DEV-9-S1",
+        "quantity": "11",
+        "unit": "pcs"
+      },
+      {
+        "sku": "DEV-9-S2",
+        "quantity": "13",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "DEV-10-invoice-B",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "238",
+    "items": [
+      {
+        "sku": "DEV-10-S1",
+        "quantity": "12",
+        "unit": "pcs"
+      },
+      {
+        "sku": "DEV-10-S2",
+        "quantity": "14",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "DEV-11-invoice-B",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "256",
+    "items": [
+      {
+        "sku": "DEV-11-S1",
+        "quantity": "13",
+        "unit": "pcs"
+      },
+      {
+        "sku": "DEV-11-S2",
+        "quantity": "15",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "DEV-12-invoice-B",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "274",
+    "items": [
+      {
+        "sku": "DEV-12-S1",
+        "quantity": "14",
+        "unit": "pcs"
+      },
+      {
+        "sku": "DEV-12-S2",
+        "quantity": "16",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "DEV-13-packing_list-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "292",
+    "items": [
+      {
+        "sku": "DEV-13-S1",
+        "quantity": "15",
+        "unit": "pcs"
+      },
+      {
+        "sku": "DEV-13-S2",
+        "quantity": "17",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "DEV-14-packing_list-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "310",
+    "items": [
+      {
+        "sku": "DEV-14-S1",
+        "quantity": "16",
+        "unit": "pcs"
+      },
+      {
+        "sku": "DEV-14-S2",
+        "quantity": "18",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "DEV-15-packing_list-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "328",
+    "items": [
+      {
+        "sku": "DEV-15-S1",
+        "quantity": "17",
+        "unit": "pcs"
+      },
+      {
+        "sku": "DEV-15-S2",
+        "quantity": "19",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "DEV-16-packing_list-B",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "346",
+    "items": [
+      {
+        "sku": "DEV-16-S1",
+        "quantity": "18",
+        "unit": "pcs"
+      },
+      {
+        "sku": "DEV-16-S2",
+        "quantity": "20",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "DEV-17-packing_list-B",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "364",
+    "items": [
+      {
+        "sku": "DEV-17-S1",
+        "quantity": "19",
+        "unit": "pcs"
+      },
+      {
+        "sku": "DEV-17-S2",
+        "quantity": "21",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "DEV-18-packing_list-B",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "382",
+    "items": [
+      {
+        "sku": "DEV-18-S1",
+        "quantity": "20",
+        "unit": "pcs"
+      },
+      {
+        "sku": "DEV-18-S2",
+        "quantity": "22",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "DEV-19-customs_declaration-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "400",
+    "items": [
+      {
+        "sku": "DEV-19-S1",
+        "quantity": "21",
+        "unit": "pcs"
+      },
+      {
+        "sku": "DEV-19-S2",
+        "quantity": "23",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "DEV-20-customs_declaration-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "418",
+    "items": [
+      {
+        "sku": "DEV-20-S1",
+        "quantity": "22",
+        "unit": "pcs"
+      },
+      {
+        "sku": "DEV-20-S2",
+        "quantity": "24",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "DEV-21-customs_declaration-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "436",
+    "items": [
+      {
+        "sku": "DEV-21-S1",
+        "quantity": "23",
+        "unit": "pcs"
+      },
+      {
+        "sku": "DEV-21-S2",
+        "quantity": "25",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "DEV-22-customs_declaration-B",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "454",
+    "items": [
+      {
+        "sku": "DEV-22-S1",
+        "quantity": "24",
+        "unit": "pcs"
+      },
+      {
+        "sku": "DEV-22-S2",
+        "quantity": "26",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "DEV-23-customs_declaration-B",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "472",
+    "items": [
+      {
+        "sku": "DEV-23-S1",
+        "quantity": "25",
+        "unit": "pcs"
+      },
+      {
+        "sku": "DEV-23-S2",
+        "quantity": "27",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "DEV-24-customs_declaration-B",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "490",
+    "items": [
+      {
+        "sku": "DEV-24-S1",
+        "quantity": "26",
+        "unit": "pcs"
+      },
+      {
+        "sku": "DEV-24-S2",
+        "quantity": "28",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "DEV-25-invoice-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "508",
+    "items": [
+      {
+        "sku": "DEV-25-S1",
+        "quantity": "27",
+        "unit": "pcs"
+      },
+      {
+        "sku": "DEV-25-S2",
+        "quantity": "29",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "DEV-26-invoice-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "526",
+    "items": [
+      {
+        "sku": "DEV-26-S1",
+        "quantity": "28",
+        "unit": "pcs"
+      },
+      {
+        "sku": "DEV-26-S2",
+        "quantity": "30",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "DEV-27-packing_list-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "544",
+    "items": [
+      {
+        "sku": "DEV-27-S1",
+        "quantity": "29",
+        "unit": "pcs"
+      },
+      {
+        "sku": "DEV-27-S2",
+        "quantity": "31",
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "id": "DEV-28-packing_list-A",
+    "currency": "USD",
+    "trade_basis": "FOB",
+    "total_amount": "562",
+    "items": [
+      {
+        "sku": "DEV-28-S1",
+        "quantity": "30",
+        "unit": "pcs"
+      },
+      {
+        "sku": "DEV-28-S2",
+        "quantity": "32",
+        "unit": "pcs"
+      }
+    ]
+  }
+]
